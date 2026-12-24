@@ -4,6 +4,7 @@ import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
 import 'constants.dart';
+import 'focus_ring_border.dart';
 
 /// Outline width of a checkbox box, from the mock stylesheet.
 const double _checkboxOutline = 2;
@@ -41,6 +42,12 @@ ThemeData applyInputs(
   // The padding and a line of fieldLineHeight make the field [control] high.
   final vertical = (control - fieldLineHeight) / 2;
 
+  final iconBox = BoxConstraints(
+    minWidth: control,
+    minHeight: control,
+    maxHeight: control,
+  );
+
   final inputTheme = InputDecorationTheme(
     // Dense lifts Material's own 48 minimum: the content padding sets the
     // height, so that a field is as high as a button.
@@ -58,6 +65,10 @@ ThemeData applyInputs(
     disabledBorder: border(c.border),
     labelStyle: label,
     floatingLabelStyle: label,
+    // An icon, or an icon button, beside the text is never higher than the
+    // control: a field with one is as high as a field without.
+    prefixIconConstraints: iconBox,
+    suffixIconConstraints: iconBox,
     hintStyle: body.copyWith(color: c.muted),
     helperStyle: small.copyWith(color: c.muted),
     errorStyle: small.copyWith(color: c.error),
@@ -67,6 +78,8 @@ ThemeData applyInputs(
   // track at the fill's.
   final dimmed = c.text.withValues(alpha: disabledLabelOpacity);
   final faint = c.text.withValues(alpha: disabledFillOpacity);
+  // Material 3's toggles ignore ThemeData.focusColor: the overlay is theirs.
+  final focus = focusedOverlay(c.focusOverlay);
 
   return base.copyWith(
     inputDecorationTheme: inputTheme,
@@ -106,6 +119,7 @@ ThemeData applyInputs(
       ),
     ),
     checkboxTheme: CheckboxThemeData(
+      overlayColor: focus,
       fillColor: WidgetStateProperty.resolveWith((s) {
         if (!s.contains(WidgetState.selected)) return null;
 
@@ -125,6 +139,7 @@ ThemeData applyInputs(
       }),
     ),
     radioTheme: RadioThemeData(
+      overlayColor: focus,
       fillColor: WidgetStateProperty.resolveWith((s) {
         if (s.contains(WidgetState.disabled)) return dimmed;
 
@@ -132,6 +147,7 @@ ThemeData applyInputs(
       }),
     ),
     switchTheme: SwitchThemeData(
+      overlayColor: focus,
       thumbColor: WidgetStateProperty.resolveWith((s) {
         if (s.contains(WidgetState.disabled)) return dimmed;
 

@@ -74,3 +74,9 @@ test('given the fonts stylesheet on disk, when its urls are read, then each name
   assert.equal(urls.length, 7);
   for (const u of urls) assert.ok(existsSync(fileURLToPath(new URL(u, pathToFileURL(root('css/fonts.css'))))), u);
 });
+
+test('given the tokens, when dart is rendered, then an accent compares by its two colours', () => {
+  const d = renderDart(loadTokens());
+  assert.match(d, /bool operator ==\(Object other\) =>\s*other is BifrostAccent && other\.light == light && other\.dark == dark;/);
+  assert.match(d, /int get hashCode => Object\.hash\(light, dark\);/);
+});

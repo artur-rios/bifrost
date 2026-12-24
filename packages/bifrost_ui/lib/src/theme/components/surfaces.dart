@@ -4,6 +4,11 @@ import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
 import 'constants.dart';
+import 'focus_ring_border.dart';
+
+/// Material's own minimum width of a dialog, kept so a short confirmation
+/// does not shrink to its title.
+const double _dialogMinWidth = 280;
 
 /// Themes the cards, the floating surfaces (dialog, sheet, menus, tooltip,
 /// snack bar) and the dividers, scrollbars, progress indicators and badges.
@@ -45,7 +50,10 @@ ThemeData applySurfaces(
       shape: dialogShape,
       titleTextStyle: headline,
       contentTextStyle: body,
-      constraints: const BoxConstraints(maxWidth: BifrostSizes.dialogMax),
+      constraints: const BoxConstraints(
+        minWidth: _dialogMinWidth,
+        maxWidth: BifrostSizes.dialogMax,
+      ),
     ),
     bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: floating,
@@ -67,6 +75,10 @@ ThemeData applySurfaces(
         elevation: const WidgetStatePropertyAll(floatingElevation),
         shape: WidgetStatePropertyAll(menuShape),
       ),
+    ),
+    // Menu items are buttons, whose Material 3 overlay ignores focusColor.
+    menuButtonTheme: MenuButtonThemeData(
+      style: ButtonStyle(overlayColor: focusedOverlay(c.focusOverlay)),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: floating,

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:bifrost_ui/src/theme/components/focus_ring_border.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,6 +26,13 @@ Material _materialOf(WidgetTester t, Finder of) {
     find.descendant(of: of, matching: find.byType(Material)).first,
   );
 }
+
+/// A pill: a stadium, inside the theme's focus-ring border.
+final Matcher _isPill = isA<FocusRingBorder>().having(
+  (b) => b.shape,
+  'shape',
+  isA<StadiumBorder>(),
+);
 
 InputBorder _borderOf(WidgetTester t) {
   final decorator = t.widget<InputDecorator>(find.byType(InputDecorator));
@@ -121,7 +129,7 @@ void main() {
           .height,
       44,
     );
-    expect(material.shape, isA<StadiumBorder>());
+    expect(material.shape, _isPill);
     expect(material.color, const Color(0xFF1459B3));
   });
 
@@ -174,7 +182,7 @@ void main() {
       expect(material.color, colors.raised);
       expect(label, colors.text);
       expect(contrast(material.color!, label), greaterThanOrEqualTo(4.5));
-      expect(material.shape, isA<StadiumBorder>());
+      expect(material.shape, _isPill);
       expect(
         t
             .getSize(
@@ -491,7 +499,7 @@ void main() {
   });
 
   testWidgets(
-    'GivenAFilledButton_WhenFocused_ThenItsOutlineIsTwoPixelsOfTextColour',
+    'GivenAFilledButton_WhenFocused_ThenItsRingIsTwoPixelsOfAccentTwoOutside',
     (t) async {
       await _pump(
         t,
@@ -504,9 +512,11 @@ void main() {
       await t.pump();
 
       final shape = _materialOf(t, find.byType(FilledButton)).shape;
-      final side = (shape! as StadiumBorder).side;
-      expect(side.width, 2);
-      expect(side.color, const Color(0xFF0A0A0A));
+      expect(shape, _isPill);
+      final ring = shape! as FocusRingBorder;
+      expect(ring.ring, const Color(0xFF1459B3));
+      expect(ring.ringWidth, 2);
+      expect(ring.gap, 2);
     },
   );
 
@@ -596,9 +606,9 @@ void main() {
       );
 
       final shape = _materialOf(t, find.byType(OutlinedButton)).shape;
-      expect(shape, isA<StadiumBorder>());
-      expect((shape! as StadiumBorder).side.width, 1);
-      expect((shape as StadiumBorder).side.color, const Color(0xFF858585));
+      expect(shape, _isPill);
+      expect((shape! as OutlinedBorder).side.width, 1);
+      expect((shape as OutlinedBorder).side.color, const Color(0xFF858585));
     },
   );
 

@@ -123,6 +123,13 @@ export function renderDart(t) {
   final Color dark;
 
   Color of(Brightness b) => b == Brightness.dark ? dark : light;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BifrostAccent && other.light == light && other.dark == dark;
+
+  @override
+  int get hashCode => Object.hash(light, dark);
 }`);
   out.push(cls('BifrostAccents', APPS.map((app) =>
     call(2, `static const ${app} = BifrostAccent(`, THEMES.map((th) => `${th}: ${color(t.color.accent[app][th])}`), ');').join('\n'))));

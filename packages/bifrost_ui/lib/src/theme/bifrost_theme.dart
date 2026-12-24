@@ -12,18 +12,35 @@ import 'components/navigation.dart';
 import 'components/surfaces.dart';
 import 'text_theme.dart';
 
-/// The opacity of the text colour used as the focus overlay of components
-/// that draw no outline, so it passes 3:1 against its surface.
-const double _focusOverlay = 0.16;
-
 /// Builds the [ThemeData] of an app from its [BifrostAccent].
+///
+/// The same arguments return the same instance: an app that asks for its theme
+/// in a `build` method hands [MaterialApp] an identical theme on every rebuild,
+/// so the theme does not animate and nothing that depends on it rebuilds.
 abstract final class BifrostTheme {
+  static final Map<(Brightness, BifrostAccent, double), ThemeData> _cache =
+      <(Brightness, BifrostAccent, double), ThemeData>{};
+
   static ThemeData light({required BifrostAccent accent, bool? touchTargets}) {
-    return _build(Brightness.light, accent, _controlHeight(touchTargets));
+    return _cached(Brightness.light, accent, _controlHeight(touchTargets));
   }
 
   static ThemeData dark({required BifrostAccent accent, bool? touchTargets}) {
-    return _build(Brightness.dark, accent, _controlHeight(touchTargets));
+    return _cached(Brightness.dark, accent, _controlHeight(touchTargets));
+  }
+
+  // Every argument of the factories is in the key: the brightness, the
+  // accent and the control height that touchTargets resolves to.
+  static ThemeData _cached(
+    Brightness brightness,
+    BifrostAccent accent,
+    double controlHeight,
+  ) {
+    return _cache.putIfAbsent((
+      brightness,
+      accent,
+      controlHeight,
+    ), () => _build(brightness, accent, controlHeight));
   }
 
   /// Touch targets are the default on the web and on phones.
@@ -60,6 +77,7 @@ abstract final class BifrostTheme {
         ),
       ),
       scaffoldBackgroundColor: colors.background,
+      dividerColor: colors.border,
       fontFamily: BifrostFonts.sans,
       package: BifrostFonts.package,
       textTheme: bifrostTextTheme(colors),
@@ -67,7 +85,7 @@ abstract final class BifrostTheme {
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
       splashFactory: InkRipple.splashFactory,
-      focusColor: colors.text.withValues(alpha: _focusOverlay),
+      focusColor: colors.focusOverlay,
       pageTransitionsTheme: bifrostPageTransitions(),
     );
     var themed = base;

@@ -26,6 +26,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
     required this.error,
     required this.info,
     required this.onError,
+    required this.focusOverlay,
   });
 
   /// Resolves the tokens of [brightness] for the app's [accent].
@@ -58,6 +59,9 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
       error: s.error,
       info: s.info,
       onError: s.onError,
+      focusOverlay: n.text.withValues(
+        alpha: dark ? BifrostFocusOverlay.dark : BifrostFocusOverlay.light,
+      ),
     );
   }
 
@@ -92,11 +96,54 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
   final Color info;
   final Color onError;
 
+  /// The overlay of a focused control that draws no ring (list tiles,
+  /// toggles, navigation items, rows): the text colour at the opacity that
+  /// passes 3:1 against background, surface and ground.
+  final Color focusOverlay;
+
   /// [c] at the tint opacity over [background].
   Color tint(Color c) => _tintOver(background, c);
 
   static Color _tintOver(Color background, Color c) =>
       Color.alphaBlend(c.withValues(alpha: bifrostTint), background);
+
+  List<Color> get _all => <Color>[
+    ground,
+    background,
+    surface,
+    raised,
+    hover,
+    border,
+    fieldBorder,
+    text,
+    muted,
+    inverse,
+    onInverse,
+    accent,
+    onAccent,
+    accentTint,
+    success,
+    warning,
+    error,
+    info,
+    onError,
+    focusOverlay,
+  ];
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! BifrostColors) return false;
+    final a = _all;
+    final b = other._all;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hashAll(_all);
 
   @override
   BifrostColors copyWith({
@@ -119,6 +166,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
     Color? error,
     Color? info,
     Color? onError,
+    Color? focusOverlay,
   }) {
     return BifrostColors(
       ground: ground ?? this.ground,
@@ -140,6 +188,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
       error: error ?? this.error,
       info: info ?? this.info,
       onError: onError ?? this.onError,
+      focusOverlay: focusOverlay ?? this.focusOverlay,
     );
   }
 
@@ -167,6 +216,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
       error: mix(error, other.error),
       info: mix(info, other.info),
       onError: mix(onError, other.onError),
+      focusOverlay: mix(focusOverlay, other.focusOverlay),
     );
   }
 }

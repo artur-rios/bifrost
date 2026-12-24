@@ -99,6 +99,13 @@ class BifrostAccent {
   final Color dark;
 
   Color of(Brightness b) => b == Brightness.dark ? dark : light;
+
+  @override
+  bool operator ==(Object other) =>
+      other is BifrostAccent && other.light == light && other.dark == dark;
+
+  @override
+  int get hashCode => Object.hash(light, dark);
 }
 
 abstract final class BifrostAccents {

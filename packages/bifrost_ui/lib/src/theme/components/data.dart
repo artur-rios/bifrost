@@ -23,6 +23,8 @@ ThemeData applyData(
     listTileTheme: ListTileThemeData(
       titleTextStyle: title,
       subtitleTextStyle: small,
+      // Material falls back to labelSmall, the tracked bold label.
+      leadingAndTrailingTextStyle: small,
       iconColor: c.muted,
       // ListTile gives title and subtitle the same colour once selected, so
       // a selected tile reads in the text colour throughout.

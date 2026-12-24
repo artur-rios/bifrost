@@ -4,6 +4,7 @@ import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
 import 'constants.dart';
+import 'focus_ring_border.dart';
 
 /// Horizontal padding of a button, from the mock stylesheet.
 const double _buttonPadding = 22;
@@ -20,22 +21,10 @@ ThemeData applyActions(
   const padding = EdgeInsets.symmetric(horizontal: _buttonPadding);
   final minimum = Size(0, control);
 
-  // The focus ring is the component's own border: Material cannot offset an
-  // outline from a button.
-  OutlinedBorder pillWith(Set<WidgetState> s, Color ring) {
-    if (s.contains(WidgetState.focused)) {
-      return StadiumBorder(
-        side: BorderSide(color: ring, width: BifrostSizes.focusRing),
-      );
-    }
-    return const StadiumBorder();
-  }
-
-  OutlinedBorder pill(Set<WidgetState> s) => pillWith(s, c.accent);
-
-  // Accent on an accent fill would be invisible: the filled button's ring is
-  // the text colour.
-  OutlinedBorder filledPill(Set<WidgetState> s) => pillWith(s, c.text);
+  // The focus ring is the component's own border, painted 2 px outside it:
+  // in the accent, which an accent fill does not hide behind the gap.
+  final pill = ringWhenFocused(const StadiumBorder(), c.accent);
+  final circle = ringWhenFocused(const CircleBorder(), c.accent);
 
   Color? disabledFill(Set<WidgetState> s, Color enabled) {
     return s.contains(WidgetState.disabled)
@@ -55,14 +44,9 @@ ThemeData applyActions(
   );
 
   // The outline of an outlined control: dimmed like its label when disabled.
-  BorderSide outline(Set<WidgetState> s) {
-    if (s.contains(WidgetState.disabled)) return disabledSide;
-    if (s.contains(WidgetState.focused)) {
-      return BorderSide(color: c.accent, width: BifrostSizes.focusRing);
-    }
-
-    return outlineSide;
-  }
+  // Focus does not change it: the ring outside shows focus.
+  BorderSide outline(Set<WidgetState> s) =>
+      s.contains(WidgetState.disabled) ? disabledSide : outlineSide;
 
   return base.copyWith(
     filledButtonTheme: FilledButtonThemeData(
@@ -71,7 +55,7 @@ ThemeData applyActions(
         padding: const WidgetStatePropertyAll(padding),
         textStyle: WidgetStatePropertyAll(label),
         elevation: const WidgetStatePropertyAll(0),
-        shape: WidgetStateProperty.resolveWith(filledPill),
+        shape: WidgetStateProperty.resolveWith(pill),
         // Enabled, the colours come from the colour scheme, per variant:
         // accent on onAccent for the filled button, raised on text for the
         // tonal one. Forcing one pair here would paint both the same.
@@ -107,7 +91,7 @@ ThemeData applyActions(
         minimumSize: WidgetStatePropertyAll(minimum),
         padding: const WidgetStatePropertyAll(padding),
         textStyle: WidgetStatePropertyAll(label),
-        shape: const WidgetStatePropertyAll(StadiumBorder()),
+        shape: WidgetStateProperty.resolveWith(pill),
         side: WidgetStateProperty.resolveWith(outline),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => disabledText(s, c.text),
@@ -128,16 +112,7 @@ ThemeData applyActions(
     iconButtonTheme: IconButtonThemeData(
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(Size.square(control)),
-        shape: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.focused)
-              ? CircleBorder(
-                  side: BorderSide(
-                    color: c.accent,
-                    width: BifrostSizes.focusRing,
-                  ),
-                )
-              : const CircleBorder(),
-        ),
+        shape: WidgetStateProperty.resolveWith(circle),
         // Enabled, the icon keeps Material's own colour for its variant: muted
         // for a plain icon button, on the accent for a filled one. A single
         // colour here would paint the filled variant's icon dark on the accent.
@@ -152,25 +127,29 @@ ThemeData applyActions(
       style: ButtonStyle(
         minimumSize: WidgetStatePropertyAll(minimum),
         textStyle: WidgetStatePropertyAll(label),
-        shape: const WidgetStatePropertyAll(StadiumBorder()),
+        // The ring goes round the whole control; the focused segment shows
+        // the focus overlay.
+        shape: WidgetStateProperty.resolveWith(pill),
         side: WidgetStateProperty.resolveWith(outline),
+        overlayColor: focusedOverlay(c.focusOverlay),
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? c.accentTint
               : Colors.transparent,
         ),
+        // The selected segment shows its state by more than the faint tint:
+        // its label and icon are the accent (gated on the tint at 4.5:1).
         foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => disabledText(s, c.text),
+          (s) => disabledText(
+            s,
+            s.contains(WidgetState.selected) ? c.accent : c.text,
+          ),
         ),
       ),
     ),
     chipTheme: ChipThemeData(
-      shape: const StadiumBorder(),
-      side: WidgetStateBorderSide.resolveWith(
-        (s) => s.contains(WidgetState.focused)
-            ? BorderSide(color: c.accent, width: BifrostSizes.focusRing)
-            : BorderSide(color: c.border),
-      ),
+      shape: WidgetStateOutlinedBorder.resolveWith(pill),
+      side: BorderSide(color: c.border),
       backgroundColor: Colors.transparent,
       selectedColor: c.accentTint,
       disabledColor: Colors.transparent,
@@ -185,7 +164,7 @@ ThemeData applyActions(
       focusElevation: 0,
       hoverElevation: 0,
       highlightElevation: 0,
-      shape: const StadiumBorder(),
+      shape: WidgetStateOutlinedBorder.resolveWith(pill),
       extendedTextStyle: label,
     ),
   );

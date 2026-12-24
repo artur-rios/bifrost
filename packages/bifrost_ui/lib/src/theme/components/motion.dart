@@ -22,11 +22,10 @@ class _BifrostPageTransitionsBuilder extends PageTransitionsBuilder {
     Widget child,
   ) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
+    // A tween drive adds no listener to the route's animation; a
+    // CurvedAnimation made here would add one on every frame.
     return FadeTransition(
-      opacity: CurvedAnimation(
-        parent: animation,
-        curve: BifrostMotion.standard,
-      ),
+      opacity: animation.drive(CurveTween(curve: BifrostMotion.standard)),
       child: child,
     );
   }

@@ -4,6 +4,7 @@ import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
 import 'constants.dart';
+import 'focus_ring_border.dart';
 
 /// Height of the bottom navigation bar, from the mock stylesheet.
 const double _navigationBarHeight = 64;
@@ -45,6 +46,7 @@ ThemeData applyNavigation(
       surfaceTintColor: transparent,
       elevation: 0,
       indicatorColor: c.raised,
+      overlayColor: focusedOverlay(c.focusOverlay),
       iconTheme: WidgetStateProperty.resolveWith(navIcon),
       labelTextStyle: WidgetStateProperty.resolveWith(navLabel),
     ),
@@ -73,7 +75,7 @@ ThemeData applyNavigation(
       unselectedLabelStyle: strong,
       indicatorColor: c.accent,
       dividerColor: c.border,
-      overlayColor: WidgetStatePropertyAll(c.hover),
+      overlayColor: focusedOverlay(c.focusOverlay, otherwise: c.hover),
     ),
   );
 }
