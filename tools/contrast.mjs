@@ -18,6 +18,10 @@ export function contrastPairs(tokens) {
         add(null, `${fg} on ${bg}`, n[fg], n[bg], 4.5);
       }
     }
+    // The control parts that must reach 3:1. fieldBorder is the outline of
+    // fields, checkboxes, radios and a switch's track, on the panel tones
+    // below; it is not drawn on `container`. A switch's off thumb sits on its
+    // `container` track and is `muted`: that pair is gated above, at 4.5:1.
     for (const bg of ['background', 'surface', 'raised']) {
       add(null, `fieldBorder on ${bg}`, n.fieldBorder, n[bg], 3);
     }

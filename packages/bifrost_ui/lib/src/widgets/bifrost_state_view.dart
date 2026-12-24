@@ -77,7 +77,7 @@ class BifrostEmptyState extends StatelessWidget {
           ExcludeSemantics(
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: colors.raised,
+                color: colors.container,
                 shape: BoxShape.circle,
               ),
               child: SizedBox.square(

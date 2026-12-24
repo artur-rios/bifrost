@@ -151,7 +151,10 @@ ThemeData applyInputs(
       thumbColor: WidgetStateProperty.resolveWith((s) {
         if (s.contains(WidgetState.disabled)) return dimmed;
 
-        return s.contains(WidgetState.selected) ? c.onAccent : c.fieldBorder;
+        // Off, the thumb is muted on the container track: the gate holds that
+        // pair at 4.5:1, past the 3:1 a control part needs. fieldBorder would
+        // fall under 3:1 on container in light.
+        return s.contains(WidgetState.selected) ? c.onAccent : c.muted;
       }),
       trackColor: WidgetStateProperty.resolveWith((s) {
         if (s.contains(WidgetState.disabled)) return faint;
