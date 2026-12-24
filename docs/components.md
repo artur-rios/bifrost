@@ -56,7 +56,9 @@ Things an adopter should know, because they differ from stock Material:
     the button, so it changes neither its size nor its layout, and on a filled button it sits on the page,
     not on the fill.
   - A segmented control: the same ring around the whole control (Material draws its segments as plain
-    rectangles), and the focus overlay on the focused segment.
+    rectangles), and the focus overlay on the focused segment. A focused selected segment drops its accent
+    tint and draws its label and check in the text colour, the gated pair on the overlay; the tint and
+    the accent come back when the focus leaves.
   - Text fields and selects: the outline turns accent and `BifrostSizes.focusRing` wide, on the field's
     edge.
   - Checkboxes, radios, switches, list tiles, table rows, navigation bar and rail items, tabs and menu

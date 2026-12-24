@@ -23,7 +23,7 @@ FilledButton(
 )
 ```
 
- An app's own colours, sizes and spacing
+An app's own colours, sizes and spacing
 come from `BifrostColors`, `BifrostSpace`, `BifrostSizes` and the other token classes. An app keeps its
 own widgets, keys and tests: Bifrost themes the Material widgets already in the tree.
 

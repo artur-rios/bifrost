@@ -57,7 +57,7 @@ Details that matter:
 - Navigation labels use the `navLabel` type style (`BifrostTypeScale.navLabel`, 12 on a 16 px line). The
   bottom bar keeps each label on one line and ends it in an ellipsis. The collapsed rail gives a label up to
   two centred lines in the rail's width, clamps its text scale at 1.3 as Material's bar does, and shows the
-  full label as a tooltip. The extended rail's labels are one line in the body style.
+  full label as a tooltip. The extended rail's labels are one line in the strong body style (`bodyStrong`).
 - The `brand` starts at the same inset as the rail's icons.
 - The sidebar's width is `BifrostSizes.sidebar` (272 px).
 - In compact windows, `BifrostPageHeader` puts the actions below the title; from medium up they sit at its

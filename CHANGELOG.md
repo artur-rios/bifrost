@@ -19,7 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   for the Material components, `BifrostColors`, the type scale in every `TextTheme` slot,
   `BifrostTextStyles` for the mono and strong body styles, and reduced-motion page transitions. Focus is an
   accent ring outside buttons, chips and segmented controls, an accent outline on fields, and a focus
-  overlay held at 3:1 on toggles, rows, tabs, menus and navigation items.
+  overlay on toggles, rows, tabs, menus and navigation items, which the contrast gate holds at 3:1 against
+  the background, surface and ground tones.
 - The shell and layout widgets: `BifrostScaffold`, `BifrostPageHeader`, `BifrostPanel`, the
   `BifrostWindowClass` helpers and `BifrostWindowClassScope`, through which an app's own window-class
   boundaries reach every shared widget.
