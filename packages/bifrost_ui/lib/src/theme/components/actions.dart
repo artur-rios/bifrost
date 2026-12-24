@@ -50,6 +50,19 @@ ThemeData applyActions(
   }
 
   final outlineSide = BorderSide(color: c.fieldBorder);
+  final disabledSide = BorderSide(
+    color: c.fieldBorder.withValues(alpha: disabledLabelOpacity),
+  );
+
+  // The outline of an outlined control: dimmed like its label when disabled.
+  BorderSide outline(Set<WidgetState> s) {
+    if (s.contains(WidgetState.disabled)) return disabledSide;
+    if (s.contains(WidgetState.focused)) {
+      return BorderSide(color: c.accent, width: BifrostSizes.focusRing);
+    }
+
+    return outlineSide;
+  }
 
   return base.copyWith(
     filledButtonTheme: FilledButtonThemeData(
@@ -95,11 +108,7 @@ ThemeData applyActions(
         padding: const WidgetStatePropertyAll(padding),
         textStyle: WidgetStatePropertyAll(label),
         shape: const WidgetStatePropertyAll(StadiumBorder()),
-        side: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.focused)
-              ? BorderSide(color: c.accent, width: BifrostSizes.focusRing)
-              : outlineSide,
-        ),
+        side: WidgetStateProperty.resolveWith(outline),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => disabledText(s, c.text),
         ),
@@ -144,11 +153,7 @@ ThemeData applyActions(
         minimumSize: WidgetStatePropertyAll(minimum),
         textStyle: WidgetStatePropertyAll(label),
         shape: const WidgetStatePropertyAll(StadiumBorder()),
-        side: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.focused)
-              ? BorderSide(color: c.accent, width: BifrostSizes.focusRing)
-              : outlineSide,
-        ),
+        side: WidgetStateProperty.resolveWith(outline),
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? c.accentTint

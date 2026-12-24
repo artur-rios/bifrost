@@ -73,12 +73,10 @@ ThemeData applyInputs(
     errorStyle: small.copyWith(color: c.error),
   );
 
-  // On: accent; off: the field border as an outline.
-  WidgetStateProperty<Color?> onAccent() {
-    return WidgetStateProperty.resolveWith(
-      (s) => s.contains(WidgetState.selected) ? c.accent : c.fieldBorder,
-    );
-  }
+  // A disabled selection control: the text colour at the label's opacity, its
+  // track at the fill's.
+  final dimmed = c.text.withValues(alpha: disabledLabelOpacity);
+  final faint = c.text.withValues(alpha: disabledFillOpacity);
 
   return base.copyWith(
     inputDecorationTheme: inputTheme,
@@ -120,27 +118,47 @@ ThemeData applyInputs(
       ),
     ),
     checkboxTheme: CheckboxThemeData(
-      fillColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.accent : null,
+      fillColor: WidgetStateProperty.resolveWith((s) {
+        if (!s.contains(WidgetState.selected)) return null;
+
+        return s.contains(WidgetState.disabled) ? dimmed : c.accent;
+      }),
+      checkColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.disabled) ? c.background : c.onAccent,
       ),
-      checkColor: WidgetStatePropertyAll(c.onAccent),
-      side: WidgetStateBorderSide.resolveWith(
-        (s) => s.contains(WidgetState.selected)
+      side: WidgetStateBorderSide.resolveWith((s) {
+        if (s.contains(WidgetState.disabled)) {
+          return BorderSide(color: dimmed, width: _checkboxOutline);
+        }
+
+        return s.contains(WidgetState.selected)
             ? BorderSide(color: c.accent, width: _checkboxOutline)
-            : BorderSide(color: c.fieldBorder, width: _checkboxOutline),
-      ),
+            : BorderSide(color: c.fieldBorder, width: _checkboxOutline);
+      }),
     ),
-    radioTheme: RadioThemeData(fillColor: onAccent()),
+    radioTheme: RadioThemeData(
+      fillColor: WidgetStateProperty.resolveWith((s) {
+        if (s.contains(WidgetState.disabled)) return dimmed;
+
+        return s.contains(WidgetState.selected) ? c.accent : c.fieldBorder;
+      }),
+    ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.onAccent : c.fieldBorder,
-      ),
-      trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.accent : c.raised,
-      ),
-      trackOutlineColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? c.accent : c.fieldBorder,
-      ),
+      thumbColor: WidgetStateProperty.resolveWith((s) {
+        if (s.contains(WidgetState.disabled)) return dimmed;
+
+        return s.contains(WidgetState.selected) ? c.onAccent : c.fieldBorder;
+      }),
+      trackColor: WidgetStateProperty.resolveWith((s) {
+        if (s.contains(WidgetState.disabled)) return faint;
+
+        return s.contains(WidgetState.selected) ? c.accent : c.raised;
+      }),
+      trackOutlineColor: WidgetStateProperty.resolveWith((s) {
+        if (s.contains(WidgetState.disabled)) return faint;
+
+        return s.contains(WidgetState.selected) ? c.accent : c.fieldBorder;
+      }),
     ),
   );
 }

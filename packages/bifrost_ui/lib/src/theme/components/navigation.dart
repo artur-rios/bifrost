@@ -21,6 +21,7 @@ ThemeData applyNavigation(
 
   TextStyle navLabel(Set<WidgetState> s) => small.copyWith(
     fontWeight: navigationLabelWeight,
+    overflow: TextOverflow.ellipsis,
     color: s.contains(WidgetState.selected) ? c.text : c.muted,
   );
 

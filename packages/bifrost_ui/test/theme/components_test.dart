@@ -244,6 +244,116 @@ void main() {
     });
   }
 
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+      'GivenALongNavigationLabel_WhenRenderedAtTextScale${scale.round()}_'
+      'ThenItStaysOnOneLineAndNothingOverflows',
+      (t) async {
+        t.view.physicalSize = const Size(360, 760);
+        t.view.devicePixelRatio = 1;
+        addTearDown(t.view.reset);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: _light(touch: true),
+            builder: (context, app) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: app!,
+            ),
+            home: Scaffold(
+              bottomNavigationBar: NavigationBar(
+                selectedIndex: 0,
+                destinations: const [
+                  NavigationDestination(
+                    icon: Icon(Icons.home),
+                    label: 'Administration settings',
+                  ),
+                  NavigationDestination(icon: Icon(Icons.search), label: 'Two'),
+                  NavigationDestination(icon: Icon(Icons.edit), label: 'Three'),
+                  NavigationDestination(icon: Icon(Icons.star), label: 'Four'),
+                  NavigationDestination(icon: Icon(Icons.info), label: 'Five'),
+                ],
+              ),
+            ),
+          ),
+        );
+
+        double height(String text) =>
+            t.renderObject<RenderParagraph>(find.text(text)).size.height;
+
+        expect(height('Administration settings'), height('Two'));
+        expect(t.takeException(), isNull);
+      },
+    );
+  }
+
+  for (final dark in [false, true]) {
+    final mode = dark ? 'Dark' : 'Light';
+    final disabled = <WidgetState>{WidgetState.disabled};
+    final disabledOn = <WidgetState>{
+      WidgetState.disabled,
+      WidgetState.selected,
+    };
+    final enabledOn = <WidgetState>{WidgetState.selected};
+
+    test(
+      'GivenADisabledOutlinedButton_WhenThemed${mode}_ThenItsBorderIsDimmed',
+      () {
+        final theme = dark ? _dark() : _light();
+        final colors = theme.extension<BifrostColors>()!;
+        final side = theme.outlinedButtonTheme.style!.side!.resolve(disabled)!;
+
+        expect(side.color.a, closeTo(0.38, 0.001));
+        expect(side.color.withValues(alpha: 1), colors.fieldBorder);
+      },
+    );
+
+    test('GivenADisabledCheckbox_WhenThemed${mode}_ThenItReadsAsDisabled', () {
+      final theme = dark ? _dark() : _light();
+      final colors = theme.extension<BifrostColors>()!;
+      final box = theme.checkboxTheme;
+
+      // Off: the outline is dimmed. On: the fill is dimmed, not the accent.
+      final off = box.side! as WidgetStateBorderSide;
+      expect(off.resolve(disabled)!.color.a, closeTo(0.38, 0.001));
+      expect(box.fillColor!.resolve(disabledOn)!.a, closeTo(0.38, 0.001));
+      expect(
+        box.fillColor!.resolve(disabledOn)!.withValues(alpha: 1),
+        colors.text,
+      );
+      expect(box.fillColor!.resolve(enabledOn), colors.accent);
+      expect(box.checkColor!.resolve(disabledOn), colors.background);
+    });
+
+    test('GivenADisabledRadio_WhenThemed${mode}_ThenItReadsAsDisabled', () {
+      final theme = dark ? _dark() : _light();
+      final colors = theme.extension<BifrostColors>()!;
+      final fill = theme.radioTheme.fillColor!;
+
+      expect(fill.resolve(disabled)!.a, closeTo(0.38, 0.001));
+      expect(fill.resolve(disabledOn)!.a, closeTo(0.38, 0.001));
+      expect(fill.resolve(disabledOn)!.withValues(alpha: 1), colors.text);
+      expect(fill.resolve(enabledOn), colors.accent);
+    });
+
+    test('GivenADisabledSwitch_WhenThemed${mode}_ThenItReadsAsDisabled', () {
+      final theme = dark ? _dark() : _light();
+      final colors = theme.extension<BifrostColors>()!;
+      final sw = theme.switchTheme;
+
+      for (final states in [disabled, disabledOn]) {
+        expect(sw.thumbColor!.resolve(states)!.a, closeTo(0.38, 0.001));
+        expect(
+          sw.thumbColor!.resolve(states)!.withValues(alpha: 1),
+          colors.text,
+        );
+        expect(sw.trackColor!.resolve(states)!.a, closeTo(0.12, 0.001));
+        expect(sw.trackOutlineColor!.resolve(states)!.a, closeTo(0.12, 0.001));
+      }
+      expect(sw.trackColor!.resolve(enabledOn), colors.accent);
+    });
+  }
+
   testWidgets(
     'GivenAFilledIconButton_WhenRenderedInLight_ThenItsIconIsOnAccent',
     (t) async {
