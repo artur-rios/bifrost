@@ -67,7 +67,6 @@ The harness is a test file outside `test/` so `tool/test_bundles.dart` and the n
 
 **Files:**
 - Modify: `pubspec.yaml`, `pubspec.lock`, `lib/app/theme.dart`
-- Modify: `.github/workflows/release-windows.yml` (mirror rewrite before `flutter pub get`)
 - Modify: `tool/screenshots/screenshot_support.dart`
 - Test: `test/app/theme_test.dart`
 
@@ -80,12 +79,12 @@ The harness is a test file outside `test/` so `tool/test_bundles.dart` and the n
 ```yaml
   bifrost_ui:
     git:
-      url: https://git.techcraftsmen.net/artur-rios/bifrost.git
+      url: https://github.com/artur-rios/bifrost.git
       ref: <head commit of feature/foundation>
       path: packages/bifrost_ui
 ```
 
-  `flutter pub get`. In `release-windows.yml`, before `flutter pub get`: `git config --global url."https://github.com/artur-rios/".insteadOf "https://git.techcraftsmen.net/artur-rios/"`, with a comment saying why (GitHub's runners fetch the mirror).
+  The URL is the public GitHub mirror, as fortuna-ui fetches fortuna-api: Forgejo refuses anonymous fetches, and no CI container holds a credential for it, so no workflow needs a rewrite and `release-windows.yml` is not touched. Until the owner has the mirror (it comes with yggdrasil's catalog entry for bifrost), GitHub does not have the repository: run every `flutter`/`dart` command that resolves packages with a rewrite that lives only in that command's environment, never in a git config file: `GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=url.https://git.techcraftsmen.net/artur-rios/bifrost.insteadOf GIT_CONFIG_VALUE_0=https://github.com/artur-rios/bifrost flutter pub get` (this machine's stored Forgejo credential then serves the fetch). `pubspec.lock` records the GitHub URL and the resolved commit. A `ci-check` container has neither the rewrite nor a credential: a `ci-check` that resolves packages cannot pass until the mirror exists; say so where a step asks for one, and do not claim it.
 - [ ] **Step 2: Write the failing tests** in `test/app/theme_test.dart` (keep the three existing ones):
 
 ```dart
@@ -233,5 +232,5 @@ test('GivenAStaticPage_WhenBuilt_ThenItFollowsTheSystemScheme', () { /* contains
 - [ ] **Step 1: CHANGELOG** under `[Unreleased]`, in the repository's style: `### Changed` the new look on the Bifrost design system (light and dark, phone to desktop), "More" in the phone's bottom bar for more than five destinations, the desktop window title; `### Added` the new logo and icons on every platform, a Linux window icon.
 - [ ] **Step 2: Final run.** `ci/analyze-and-test.sh`, `ci-check api-client-drift .`, `ci-check build-web .`, one at a time. Expected: all pass. Capture the final "after" set and copy it to `/home/dev/repositories/.superpowers/pilot/heimdall/after/`.
 - [ ] **Step 3: Evidence.** Build one comparison image per screen and size (before left, after right; light above, dark below) with a small script run in the Playwright container, saved as JPEG (quality 85) in the bifrost repository under `docs/pilot/heimdall/<screen>_<width>.jpg` (30 files). Commit them on bifrost's `feature/foundation` (`docs: add the heimdall pilot's before and after`) and push. `tea` cannot upload attachments, so pull requests show images by raw URL at that commit (`https://git.techcraftsmen.net/artur-rios/bifrost/raw/commit/<sha>/<path>`).
-- [ ] **Step 4: Push and open the pull request** into `develop`: what changes and why; the dependency (pinned to a commit of bifrost's open pull request until 0.1.0 is tagged, so do not merge yet); what was tested, by command; every existing test that was changed and why; the "Not done" list from Task 5; what the owner must do after merging (nothing until the release; the Windows build needs the GitHub mirror of bifrost to hold the tag). Embed the comparison images of six screens (`sign-in`, `home`, `scopes`, `scope-detail`, `scope-create`, `confirm`) at the three sizes and the icon contact sheet by their raw URLs, and link the folder for the rest. End with the Claude Code line.
+- [ ] **Step 4: Push and open the pull request** into `develop`: what changes and why; the dependency (pinned to a commit of bifrost's open pull request until 0.1.0 is tagged, so do not merge yet); what was tested, by command; every existing test that was changed and why; the "Not done" list from Task 5; what the owner must do after merging (nothing until the release; every CI fetch, Jenkins's checks of this pull request included, needs the public GitHub mirror of bifrost to hold the pinned commit, and at the release the tag). Embed the comparison images of six screens (`sign-in`, `home`, `scopes`, `scope-detail`, `scope-create`, `confirm`) at the three sizes and the icon contact sheet by their raw URLs, and link the folder for the rest. End with the Claude Code line.
 - [ ] **Step 5: Stop for the pilot gate.** Send the owner the comparison images and the contact sheet, list the three open pull requests of plan 1 and this one, and wait for the go. Merge nothing.

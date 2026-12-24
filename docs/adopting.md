@@ -38,10 +38,14 @@ dependencies:
   material_ui: ^1.11.0
   bifrost_ui:
     git:
-      url: https://git.techcraftsmen.net/artur-rios/bifrost.git
+      url: https://github.com/artur-rios/bifrost.git
       path: packages/bifrost_ui
       ref: 0.1.0
 ```
+
+The URL is Bifrost's public mirror on GitHub, not Forgejo: Forgejo refuses a fetch without a sign-in, and
+neither Jenkins's check containers, the Docker builds nor GitHub's runners hold a credential for it. The
+mirror follows Forgejo, so a tag is usable once the mirror shows it.
 
 Then run `flutter pub get`. The package needs Flutter 3.50.0 or later, and the app imports
 `package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
@@ -130,17 +134,10 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 
 Goldens that pin colours or layout change with the redesign: update them, and name them in the pull request.
 
-### 5. CI on GitHub-hosted runners
+### 5. CI
 
-Bifrost is mirrored on GitHub, and the pubspec names the Forgejo URL. A workflow that runs on a GitHub-hosted
-runner (for example a Windows release build) must rewrite the URL to the mirror before `flutter pub get`:
-
-```yaml
-- name: Fetch Bifrost from the GitHub mirror
-  run: git config --global url."https://github.com/artur-rios/".insteadOf "https://git.techcraftsmen.net/artur-rios/"
-```
-
-Jenkins and the Docker builds reach Forgejo directly and need nothing.
+Nothing to configure: the pubspec names the public mirror, which Jenkins's checks, the Docker builds and
+GitHub-hosted runners (for example a Windows release build) all fetch without a credential.
 
 ### 6. The logo and the icons
 
@@ -172,7 +169,7 @@ dependency pinned to the same tag:
 ```json
 {
   "dependencies": {
-    "bifrost-tokens": "git+https://git.techcraftsmen.net/artur-rios/bifrost.git#0.1.0"
+    "bifrost-tokens": "git+https://github.com/artur-rios/bifrost.git#0.1.0"
   }
 }
 ```

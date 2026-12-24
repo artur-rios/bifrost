@@ -55,7 +55,9 @@ These would make the work a failure even if it shipped:
   approves every merge; pull requests that touch `yggdrasil.yml` or a `Jenkinsfile` are merged by the owner.
 - Commits and pull requests follow each repository's CONTRIBUTING and the owner's rules (Conventional
   Commits, CHANGELOG entry under `[Unreleased]`, tests first, Given-When-Then names).
-- The Forgejo repositories are public, so a pub or npm git dependency needs no credential in CI.
+- A pub or npm git dependency must need no credential in CI. (Corrected during the pilot: Forgejo
+  refuses anonymous fetches, so the dependency names the public GitHub mirror, as fortuna-ui does for
+  fortuna-api. See Repository and tooling.)
 
 ## Approaches
 
@@ -355,18 +357,18 @@ docs/              the system written down: principles, tokens, components, layo
   ```yaml
   bifrost_ui:
     git:
-      url: https://git.techcraftsmen.net/artur-rios/bifrost.git
+      url: https://github.com/artur-rios/bifrost.git
       ref: 0.1.0
       path: packages/bifrost_ui
   ```
 
 - Where the pinned tag is fetched: Jenkins checks, the apps' Docker builds (`flutter pub get
-  --enforce-lockfile`) and the GitHub-hosted Windows release builds (`release-windows.yml`). The
-  pubspec names the Forgejo URL. Today's only cross-repository fetch on GitHub's runners
-  (fortuna-ui's core) goes to the GitHub mirror, so whether those runners can reach Forgejo is an open
-  fact, so they are not asked to: every workflow on GitHub-hosted runners rewrites the URL to the
-  GitHub mirror with git's `url.<mirror>.insteadOf` before `pub get`. Bifrost is mirrored like the
-  other repositories; the pubspec does not change.
+  --enforce-lockfile`) and the GitHub-hosted Windows release builds (`release-windows.yml`). None of
+  them holds a Forgejo credential, and Forgejo refuses anonymous fetches (found during the pilot; the
+  first version of this design assumed otherwise and named the Forgejo URL with an `insteadOf` rewrite
+  on GitHub's runners). So the pubspec names the public GitHub mirror, the way fortuna-ui fetches
+  fortuna-api, and no workflow rewrites anything. Bifrost is mirrored like the other repositories; an
+  app can only be checked by CI once the mirror holds the commit or tag it pins.
 - Mosaic takes the CSS and fonts as an npm git dependency pinned to the same tag (a `package.json` at
   the repository root exposing `css/`).
 - Versions: semantic, plain tags like the .NET libraries (`0.1.0`). Before 1.0 a visual or token change
@@ -467,7 +469,8 @@ Small things outside "look only", put to the owner and answered:
 4. **Forgejo from GitHub's runners: unknown, so do not rely on it.** Bifrost is mirrored to GitHub like
    the other repositories (the owner's side: the yggdrasil catalog entry brings it). Workflows that run
    on GitHub-hosted runners always rewrite the Forgejo URL to the mirror (see Repository and tooling).
-   The first app release must wait until the mirror holds the pinned tag.
+   The first app release must wait until the mirror holds the pinned tag. (Corrected during the pilot:
+   the pubspec names the mirror itself, so there is no rewrite; see Repository and tooling.)
 5. **Tags: yes.** Claude cuts `0.x` tags of Bifrost as the work needs them, the way the .NET libraries
    are released (CHANGELOG pull request into `develop`, `release/x.y.z` pull request into `main`,
    annotated tag on the merge commit). 1.0.0 stays the owner's call.
