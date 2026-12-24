@@ -1,0 +1,33 @@
+# What Jenkins checks for bifrost, the design system of the family's apps, read by the pipeline of the yggdrasil
+# installation (yggdrasil's docs/catalog.md, "Repository pipeline file", has every field). It is data: images and
+# commands. The commands are scripts under ci/ that run from the repository's root, so they can be run by hand too.
+# On Forgejo only the owner merges a change to this file into develop.
+#
+# Check it in the yggdrasil checkout:
+#   python3 scripts/pipeline_config.py describe bifrost <this repository's checkout>
+#
+# The two checks:
+#   tools             tests the token generator, runs the contrast gate, regenerates every output (CSS, the Dart
+#                     token files, the logos) and fails when a generated file differs from the committed one
+#                     (ci/tools.sh).
+#   analyze-and-test  formatting, analysis and tests of the Dart packages and of the gallery, goldens included
+#                     (ci/analyze-and-test.sh). Flutter is pinned in ci/flutter-env.sh, not by the image.
+#
+# Run one on your machine, in its image, the way Jenkins does:
+#   ci-check tools <this repository's checkout>
+#   ci-check analyze-and-test <this repository's checkout>
+#
+# A release is the owner's tag (catalog: release: owner-tag); nothing is built or deployed from here.
+
+checks:
+  tools:                                 # generator tests, contrast gate, generated files up to date
+    image: node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+    run: ci/tools.sh
+  analyze-and-test:                      # format, analyze, tests of the packages and the gallery
+    image: ghcr.io/cirruslabs/flutter:3.44.0@sha256:46691e311715845de03a3ba4753a475476936805b29431b1f00f1816981033f8
+    run: ci/analyze-and-test.sh
+
+# What the Branch Policy workflow checked: the branching model (yggdrasil's common branch policy) and nothing else.
+branchPolicy:
+  image: alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+  run: sh ci/branch-policy.sh
