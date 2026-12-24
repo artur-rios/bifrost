@@ -18,25 +18,34 @@ class GalleryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final compact = context.bifrostWindowClass == BifrostWindowClass.compact;
+    final windowClass = context.bifrostWindowClass;
+    final compact = windowClass == BifrostWindowClass.compact;
     final padding = compact ? BifrostSpace.s16 : BifrostSpace.s32;
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(padding),
+      // The page's column is centred in the wide class (docs/layout.md).
       child: Align(
-        alignment: Alignment.topLeft,
+        alignment: windowClass == BifrostWindowClass.wide
+            ? Alignment.topCenter
+            : Alignment.topLeft,
+        // The column is as wide as the room, up to listMax, whatever its
+        // content: a narrow page keeps its content at the column's left.
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: BifrostSizes.listMax),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              BifrostPageHeader(
-                title: title,
-                subtitle: subtitle,
-                actions: actions,
-              ),
-              ...children,
-            ],
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                BifrostPageHeader(
+                  title: title,
+                  subtitle: subtitle,
+                  actions: actions,
+                ),
+                ...children,
+              ],
+            ),
           ),
         ),
       ),
