@@ -13,7 +13,12 @@ const double _segmentChrome = 72;
 ///
 /// When the three labelled segments do not fit the width they are given (a
 /// narrow window with a large text scale), the control shows icons alone, each
-/// keeping its label as tooltip and semantics label.
+/// keeping its label as tooltip and semantics label. A labelled control that is
+/// still wider than its room scales down instead of overflowing.
+///
+/// It reads its constraints with a [LayoutBuilder], so it cannot be placed under
+/// an ancestor that asks for intrinsic dimensions (such as `IntrinsicWidth` or
+/// `IntrinsicHeight`).
 class BifrostThemeModeControl extends StatelessWidget {
   const BifrostThemeModeControl({
     super.key,
@@ -42,20 +47,39 @@ class BifrostThemeModeControl extends StatelessWidget {
       builder: (context, constraints) {
         final labelled = _fits(context, constraints.maxWidth, entries);
 
-        return SegmentedButton<ThemeMode>(
+        final button = SegmentedButton<ThemeMode>(
           showSelectedIcon: false,
           segments: <ButtonSegment<ThemeMode>>[
             for (final (mode, icon, label) in entries)
               ButtonSegment<ThemeMode>(
                 value: mode,
-                icon: Icon(icon, semanticLabel: labelled ? null : label),
+                // Icon-only: the label is the icon's semantics label, and the
+                // tooltip is for pointers, kept out of semantics so that the
+                // label is announced once.
+                icon: labelled
+                    ? Icon(icon)
+                    : Tooltip(
+                        message: label,
+                        excludeFromSemantics: true,
+                        child: Icon(icon, semanticLabel: label),
+                      ),
                 label: labelled ? Text(label, maxLines: 1) : null,
-                tooltip: labelled ? null : label,
               ),
           ],
           selected: <ThemeMode>{value},
           onSelectionChanged: (selection) => onChanged(selection.first),
         );
+
+        // The estimate of whether the labels fit is a heuristic: should the
+        // real layout be wider, the labelled control scales down, never
+        // overflows.
+        return labelled
+            ? FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: button,
+              )
+            : button;
       },
     );
   }

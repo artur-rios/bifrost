@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -225,7 +227,7 @@ void main() {
   });
 
   testWidgets(
-    'GivenTheBottomSafeArea_WhenAConfirmationIsShown_ThenItClearsIt',
+    'GivenTheBottomSafeArea_WhenAConfirmationIsShown_ThenTheButtonClearsIt',
     (t) async {
       sizeWindow(t, 360, 800);
       t.view.padding = const FakeViewPadding(bottom: 34);
@@ -233,7 +235,68 @@ void main() {
 
       await _open(t, size: BifrostDialogSize.confirmation);
 
-      expect(t.getBottomLeft(find.text('Confirm')).dy, lessThanOrEqualTo(766));
+      expect(
+        t.getBottomLeft(find.byType(TextButton).last).dy,
+        lessThanOrEqualTo(800 - 34),
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenTheBottomSafeArea_WhenAFormHasActions_ThenTheButtonClearsIt',
+    (t) async {
+      sizeWindow(t, 360, 800);
+      t.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(t.view.resetPadding);
+
+      await _open(t, size: BifrostDialogSize.form);
+
+      expect(
+        t.getBottomLeft(find.byType(TextButton).last).dy,
+        lessThanOrEqualTo(800 - 34),
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenTheBottomSafeArea_WhenAFormHasNoActions_ThenTheContentEndsAboveIt',
+    (t) async {
+      sizeWindow(t, 360, 800);
+      t.view.padding = const FakeViewPadding(bottom: 34);
+      addTearDown(t.view.resetPadding);
+      late BuildContext context;
+      await t.pumpWidget(
+        MaterialApp(
+          theme: lightTheme(),
+          home: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+
+      unawaited(
+        showBifrostDialog<void>(
+          context: context,
+          title: 'Form',
+          content: (_) => const Column(
+            children: [
+              SizedBox(height: 1500),
+              Text('last', key: Key('last')),
+            ],
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.drag(find.byType(Scrollable).last, const Offset(0, -3000));
+      await t.pumpAndSettle();
+
+      expect(
+        t.getBottomLeft(find.byKey(const Key('last'))).dy,
+        lessThanOrEqualTo(800 - 34),
+      );
     },
   );
 

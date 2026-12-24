@@ -83,19 +83,21 @@ class _FullScreenForm extends StatelessWidget {
         ),
         title: Text(title),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(BifrostSpace.s16),
-              child: content,
+      // The safe area wraps the whole column, so that the content stops above
+      // the gesture bar too when there are no actions.
+      body: SafeArea(
+        top: false,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(BifrostSpace.s16),
+                child: content,
+              ),
             ),
-          ),
-          if (actions != null && actions!.isNotEmpty)
-            SafeArea(
-              top: false,
-              child: Padding(
+            if (actions != null && actions!.isNotEmpty)
+              Padding(
                 padding: const EdgeInsets.all(BifrostSpace.s16),
                 child: Wrap(
                   alignment: WrapAlignment.end,
@@ -104,8 +106,8 @@ class _FullScreenForm extends StatelessWidget {
                   children: actions!,
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -4,6 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/pump.dart';
 
+/// flutter_test's `byTooltip` knows the Tooltip of `material.dart`, not the one
+/// of `material_ui`, once the tooltip is excluded from semantics.
+Finder _tooltip(String message) => find.byWidgetPredicate(
+  (widget) => widget is Tooltip && widget.message == message,
+);
+
 void main() {
   testWidgets('GivenTheControl_WhenRendered_ThenTheOrderIsSystemLightDark', (
     t,
@@ -103,7 +109,7 @@ void main() {
     );
 
     expect(find.text('System'), findsOneWidget);
-    expect(find.byTooltip('System'), findsNothing);
+    expect(_tooltip('System'), findsNothing);
   });
 
   testWidgets('GivenNoRoomForTheLabels_WhenRendered_ThenItIsIconOnly', (
@@ -127,10 +133,15 @@ void main() {
 
     expect(t.takeException(), isNull);
     expect(find.text('System'), findsNothing);
-    expect(find.byTooltip('System'), findsOneWidget);
-    expect(find.byTooltip('Light'), findsOneWidget);
-    expect(find.byTooltip('Dark'), findsOneWidget);
+    expect(_tooltip('System'), findsOneWidget);
+    expect(_tooltip('Light'), findsOneWidget);
+    expect(_tooltip('Dark'), findsOneWidget);
     expect(find.bySemanticsLabel('Dark'), findsOneWidget);
+    final data = t
+        .getSemantics(find.bySemanticsLabel('Dark'))
+        .getSemanticsData();
+    expect(data.label, 'Dark');
+    expect(data.tooltip, isEmpty);
     expect(find.byIcon(Icons.dark_mode), findsOneWidget);
     await t.tap(find.byIcon(Icons.dark_mode));
     expect(changed, ThemeMode.dark);
@@ -141,8 +152,8 @@ void main() {
     t,
   ) async {
     for (final theme in [lightTheme(), darkTheme()]) {
-      for (final scale in [1.0, 2.0]) {
-        sizeWindow(t, 360);
+      for (final (width, scale) in [(360.0, 1.0), (360.0, 2.0), (600.0, 1.0)]) {
+        sizeWindow(t, width);
         final handle = t.ensureSemantics();
 
         await pumpBody(
@@ -163,6 +174,38 @@ void main() {
         await expectLater(t, meetsGuideline(androidTapTargetGuideline));
         await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
         handle.dispose();
+      }
+    }
+  });
+
+  testWidgets('GivenLongLabelsAcrossWidths_WhenRendered_ThenItNeverOverflows', (
+    t,
+  ) async {
+    for (final scale in [1.0, 2.0]) {
+      for (var width = 300.0; width <= 700; width += 20) {
+        sizeWindow(t, width);
+
+        await pumpBody(
+          t,
+          Align(
+            alignment: Alignment.topLeft,
+            child: BifrostThemeModeControl(
+              value: ThemeMode.system,
+              onChanged: (_) {},
+              systemLabel: 'Automático do sistema',
+              lightLabel: 'Claro',
+              darkLabel: 'Escuro',
+            ),
+          ),
+          textScale: scale,
+        );
+
+        expect(t.takeException(), isNull, reason: '$width x$scale');
+        expect(
+          t.getTopRight(find.byType(SegmentedButton<ThemeMode>)).dx,
+          lessThanOrEqualTo(width + 0.01),
+          reason: '$width x$scale',
+        );
       }
     }
   });
