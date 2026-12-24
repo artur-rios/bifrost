@@ -1,0 +1,129 @@
+import 'package:material_ui/material_ui.dart';
+
+import 'common.dart';
+
+class ActionsPage extends StatefulWidget {
+  const ActionsPage({super.key, this.focusNode});
+
+  /// Focuses the first button, to show the focus ring.
+  final FocusNode? focusNode;
+
+  @override
+  State<ActionsPage> createState() => _ActionsPageState();
+}
+
+class _ActionsPageState extends State<ActionsPage> {
+  String _view = 'list';
+  final Set<String> _filters = <String>{'Active'};
+
+  @override
+  Widget build(BuildContext context) {
+    void noop() {}
+
+    return GalleryPage(
+      title: 'Actions',
+      subtitle: 'Buttons, segmented controls and chips.',
+      actions: <Widget>[
+        OutlinedButton(onPressed: noop, child: const Text('Export')),
+        FilledButton(onPressed: noop, child: const Text('New item')),
+      ],
+      children: <Widget>[
+        GallerySection(
+          title: 'Buttons',
+          child: GalleryWrap(
+            children: <Widget>[
+              FilledButton(onPressed: noop, child: const Text('Filled')),
+              OutlinedButton(onPressed: noop, child: const Text('Outlined')),
+              TextButton(onPressed: noop, child: const Text('Text')),
+              FilledButton.icon(
+                onPressed: noop,
+                icon: const Icon(Icons.add),
+                label: const Text('With icon'),
+              ),
+              IconButton(
+                onPressed: noop,
+                icon: const Icon(Icons.favorite_border),
+                tooltip: 'Favourite',
+              ),
+              IconButton.filled(
+                onPressed: noop,
+                icon: const Icon(Icons.edit),
+                tooltip: 'Edit',
+              ),
+            ],
+          ),
+        ),
+        const GallerySection(
+          title: 'Disabled',
+          child: GalleryWrap(
+            children: <Widget>[
+              FilledButton(onPressed: null, child: Text('Filled')),
+              OutlinedButton(onPressed: null, child: Text('Outlined')),
+              TextButton(onPressed: null, child: Text('Text')),
+              IconButton(onPressed: null, icon: Icon(Icons.favorite_border)),
+            ],
+          ),
+        ),
+        GallerySection(
+          title: 'Focused',
+          child: GalleryWrap(
+            children: <Widget>[
+              FilledButton(
+                focusNode: widget.focusNode,
+                onPressed: noop,
+                child: const Text('Focused'),
+              ),
+              OutlinedButton(onPressed: noop, child: const Text('Next')),
+            ],
+          ),
+        ),
+        GallerySection(
+          title: 'Segmented control',
+          child: SegmentedButton<String>(
+            segments: const <ButtonSegment<String>>[
+              ButtonSegment<String>(
+                value: 'list',
+                icon: Icon(Icons.view_list),
+                label: Text('List'),
+              ),
+              ButtonSegment<String>(
+                value: 'grid',
+                icon: Icon(Icons.grid_view),
+                label: Text('Grid'),
+              ),
+              ButtonSegment<String>(
+                value: 'map',
+                icon: Icon(Icons.map_outlined),
+                label: Text('Map'),
+              ),
+            ],
+            selected: <String>{_view},
+            onSelectionChanged: (value) => setState(() => _view = value.first),
+          ),
+        ),
+        GallerySection(
+          title: 'Chips',
+          child: GalleryWrap(
+            children: <Widget>[
+              for (final label in const <String>['Active', 'Paused', 'Draft'])
+                FilterChip(
+                  label: Text(label),
+                  selected: _filters.contains(label),
+                  onSelected: (on) => setState(
+                    () => on ? _filters.add(label) : _filters.remove(label),
+                  ),
+                ),
+              ChoiceChip(
+                label: const Text('Choice'),
+                selected: true,
+                onSelected: (_) {},
+              ),
+              InputChip(label: const Text('Input'), onDeleted: noop),
+              const ActionChip(label: Text('Disabled'), onPressed: null),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

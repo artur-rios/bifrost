@@ -1,0 +1,109 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'common.dart';
+
+class FeedbackPage extends StatelessWidget {
+  const FeedbackPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GalleryPage(
+      title: 'Feedback',
+      subtitle: 'State views, toasts, dialogs and progress.',
+      children: <Widget>[
+        GallerySection(
+          title: 'State views',
+          child: Wrap(
+            spacing: BifrostSpace.s16,
+            runSpacing: BifrostSpace.s16,
+            children: <Widget>[
+              _Framed(
+                child: BifrostEmptyState(
+                  icon: Icons.inbox_outlined,
+                  title: 'Nothing here yet',
+                  message: 'Create your first item to get started.',
+                  action: FilledButton(
+                    onPressed: () {},
+                    child: const Text('New item'),
+                  ),
+                ),
+              ),
+              const _Framed(child: BifrostLoadingState(label: 'Loading items')),
+              _Framed(
+                child: BifrostErrorState(
+                  title: 'Could not load items',
+                  message: 'Check your connection and try again.',
+                  onRetry: () {},
+                ),
+              ),
+            ],
+          ),
+        ),
+        GallerySection(
+          title: 'Toast and dialog',
+          child: GalleryWrap(
+            children: <Widget>[
+              OutlinedButton(
+                onPressed: () => BifrostToast.show(
+                  context,
+                  'Changes saved',
+                  tone: BifrostTone.success,
+                  actionLabel: 'Undo',
+                ),
+                child: const Text('Show toast'),
+              ),
+              FilledButton(
+                onPressed: () => showBifrostDialog<void>(
+                  context: context,
+                  title: 'Delete item?',
+                  size: BifrostDialogSize.confirmation,
+                  content: (_) => const Text('This cannot be undone.'),
+                  actions: (dialogContext) => <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('Delete'),
+                    ),
+                  ],
+                ),
+                child: const Text('Open dialog'),
+              ),
+            ],
+          ),
+        ),
+        const GallerySection(
+          title: 'Progress',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(width: 560, child: LinearProgressIndicator(value: 0.6)),
+              SizedBox(height: BifrostSpace.s16),
+              GalleryWrap(
+                children: <Widget>[
+                  CircularProgressIndicator(value: 0.6),
+                  CircularProgressIndicator(),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A state view at the width it would have in a column of a page.
+class _Framed extends StatelessWidget {
+  const _Framed({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(width: 340, child: child);
+  }
+}
