@@ -168,7 +168,7 @@ colour as text and as fill, at 4.5:1; `fieldBorder` and focus rings at 3:1. The 
 | Style | Expanded | Compact | Weight | Tracking |
 |---|---|---|---|---|
 | Display (page title) | 52/52 | 34/36 | 800 | -0.04em |
-| Headline (dialog and section title) | 21/28 | 20/26 | 800 | -0.02em |
+| Headline (dialog and section title) | 21/28 | 21/28 (as built; a static text theme cannot vary by window class) | 800 | -0.02em |
 | Title (card title, list primary) | 15.5/22 | same | 700 | -0.01em |
 | Body | 15/22 | same | 400 | 0 |
 | Body strong (nav, buttons) | 15/22 | same | 600 to 700 | 0 |
