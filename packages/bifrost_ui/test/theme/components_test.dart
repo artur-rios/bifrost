@@ -913,4 +913,12 @@ void main() {
       expect(t.takeException(), isNull);
     },
   );
+
+  test(
+    'GivenTheThemes_WhenTheDataTableIsThemed_ThenItsColumnSpacingIsSpace24',
+    () {
+      expect(_light().dataTableTheme.columnSpacing, BifrostSpace.s24);
+      expect(_dark().dataTableTheme.columnSpacing, BifrostSpace.s24);
+    },
+  );
 }

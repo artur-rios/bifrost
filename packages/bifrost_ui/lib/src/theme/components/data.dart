@@ -40,6 +40,8 @@ ThemeData applyData(
       dataTextStyle: body,
       dividerThickness: hairline,
       horizontalMargin: BifrostSpace.s16,
+      // Material's 56 pushed a four-column table past a medium window.
+      columnSpacing: BifrostSpace.s24,
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.border)),
       ),
