@@ -23,3 +23,29 @@ test('given a muted colour too light for white, when checked, then that pair is 
   const bad = failing(contrastPairs(t));
   assert.ok(bad.some((p) => p.theme === 'light' && p.name === 'muted on background' && p.ratio < 4.5));
 });
+
+test('given the approved tokens, when pairs are listed, then the gate checks exactly 216 pairs, 108 per theme', () => {
+  const pairs = contrastPairs(loadTokens());
+  assert.equal(pairs.length, 216);
+  for (const theme of ['light', 'dark']) assert.equal(pairs.filter((p) => p.theme === theme).length, 108, theme);
+});
+
+test('given the approved tokens, when pairs are listed, then the focus overlay is gated on each surface it sits on', () => {
+  const pairs = contrastPairs(loadTokens());
+  for (const theme of ['light', 'dark']) {
+    for (const bg of ['background', 'surface', 'ground']) {
+      const ring = pairs.find((p) => p.theme === theme && p.name === `focus overlay on ${bg}`);
+      assert.ok(ring && ring.min === 3, `${theme} focus overlay on ${bg}`);
+      const text = pairs.find((p) => p.theme === theme && p.name === `text on focus overlay of ${bg}`);
+      assert.ok(text && text.min === 4.5, `${theme} text on focus overlay of ${bg}`);
+    }
+  }
+});
+
+test('given a focus overlay too faint, when checked, then the overlay pairs of that theme fail', () => {
+  const t = structuredClone(loadTokens());
+  t.color.focusOverlay.dark = 0.16;
+  const bad = failing(contrastPairs(t));
+  assert.deepEqual(bad.map((p) => `${p.theme} ${p.name}`).sort(),
+    ['dark focus overlay on background', 'dark focus overlay on ground', 'dark focus overlay on surface']);
+});

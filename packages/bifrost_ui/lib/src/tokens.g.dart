@@ -341,6 +341,12 @@ abstract final class BifrostFonts {
   static const String package = 'bifrost_ui';
 }
 
+abstract final class BifrostFocusOverlay {
+  static const double light = 0.46;
+
+  static const double dark = 0.37;
+}
+
 const double bifrostTint = 0.14;
 
 const Color bifrostLogoTile = Color(0xFF0A0A0A);

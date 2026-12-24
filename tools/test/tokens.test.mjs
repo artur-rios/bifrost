@@ -52,3 +52,33 @@ test('given a missing app, when loaded, then the app is named', () => {
   const tmp = broken((t) => { delete t.color.accent.mosaic; });
   assert.throws(() => loadTokens(tmp), (e) => e instanceof TokenError && e.problems.includes('color.accent.mosaic: missing'));
 });
+
+test('given a neutral in the light theme only, when loaded, then the extra key is named', () => {
+  const tmp = broken((t) => { t.color.neutral.light.shade = '#123456'; });
+  assert.throws(() => loadTokens(tmp), (e) => e instanceof TokenError && e.problems.includes('color.neutral.light.shade: unknown'));
+});
+
+test('given a semantic colour in the dark theme only, when loaded, then the extra key is named', () => {
+  const tmp = broken((t) => { t.color.semantic.dark.notice = '#123456'; });
+  assert.throws(() => loadTokens(tmp), (e) => e instanceof TokenError && e.problems.includes('color.semantic.dark.notice: unknown'));
+});
+
+test('given unknown keys at the top, in color, in an accent and in a type entry, when loaded, then each is named', () => {
+  const tmp = broken((t) => {
+    t.colour = {};
+    t.color.shade = '#123456';
+    t.color.accent.heimdall.mid = '#123456';
+    t.color.accent.zeus = { name: 'Zeus', light: '#123456', dark: '#654321' };
+    t.type.body.style = 'italic';
+  });
+  assert.throws(() => loadTokens(tmp), (e) => e instanceof TokenError
+    && ['colour: unknown', 'color.shade: unknown', 'color.accent.heimdall.mid: unknown', 'color.accent.zeus: unknown',
+      'type.body.style: unknown'].every((p) => e.problems.includes(p)));
+});
+
+test('given a focus overlay missing in dark and out of range in light, when loaded, then both paths are named', () => {
+  const tmp = broken((t) => { delete t.color.focusOverlay.dark; t.color.focusOverlay.light = 1.5; });
+  assert.throws(() => loadTokens(tmp), (e) => e instanceof TokenError
+    && e.problems.includes('color.focusOverlay.dark: missing')
+    && e.problems.includes('color.focusOverlay.light: not an opacity'));
+});

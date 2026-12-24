@@ -25,14 +25,30 @@ fi
 
 npm ci --prefix tools
 npm test --prefix tools
-npm run contrast --prefix tools
+# The gate's own line, not only its exit status: a script that silently did nothing would also exit 0.
+contrast=$(npm run contrast --prefix tools)
+echo "$contrast"
+if ! grep -q 'pairs, all pass' <<<"$contrast"; then
+  echo "the contrast gate did not report its pairs" >&2
+  exit 1
+fi
 npm run generate --prefix tools
 npm run icons --prefix tools
 
 if $have_git; then
   stale=$(git status --porcelain --untracked-files=all -- "${generated[@]}")
 else
-  stale=$(for path in "${generated[@]}"; do diff -rq "$pristine/$path" "$path" || true; done)
+  # diff exits 1 on a difference, which is a finding, and 2 on trouble (a path missing), which is a failure.
+  stale=""
+  for path in "${generated[@]}"; do
+    status=0
+    found=$(diff -rq "$pristine/$path" "$path") || status=$?
+    if [ "$status" -gt 1 ]; then
+      echo "comparing $path failed" >&2
+      exit 1
+    fi
+    [ -z "$found" ] || stale+="$found"$'\n'
+  done
 fi
 if [ -n "$stale" ]; then
   echo "$stale"

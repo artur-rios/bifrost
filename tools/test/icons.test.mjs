@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readdirSync, readFileSync, statSync, symlinkSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { loadTokens } from '../lib/tokens.mjs';
 import { loadLogos, markSvg } from '../lib/logos.mjs';
 import { renderPng } from '../lib/render.mjs';
-import { planFor, renderAll } from '../icons.mjs';
+import { planFor, renderAll, writeAll } from '../icons.mjs';
 
 const tokens = loadTokens();
 const logos = loadLogos();
@@ -113,7 +113,7 @@ test('given a symlinked path to the script, when run, then the cli runs as the e
     symlinkSync(fileURLToPath(new URL('../icons.mjs', import.meta.url)), link);
     const r = spawnSync(process.execPath, [link, '--bogus'], { encoding: 'utf8' });
     assert.notEqual(r.status, 0);
-    assert.match(r.stderr, /unknown argument/);
+    assert.match(r.stderr, /--bogus/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -135,5 +135,33 @@ test('given each small symbol, when its colours are listed, then they stay on th
     assert.match(svg, /viewBox="0 0 64 64"/, app);
     const allowed = new Set([tokens.color.accent[app].dark, '#ffffff', tokens.color.logoTile]);
     for (const m of svg.matchAll(/\b(?:fill|stroke)="(#[0-9a-f]{6})"/g)) assert.ok(allowed.has(m[1]), `${app} uses ${m[1]}`);
+  }
+});
+
+test('given stale files, an empty directory and a symlink in dist, when written, then only the plan is left and nothing outside is touched', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bifrost-clean-'));
+  try {
+    const root = join(dir, 'logos');
+    const dist = join(root, 'app', 'dist');
+    const outside = join(dir, 'outside');
+    mkdirSync(join(outside, 'deep'), { recursive: true });
+    writeFileSync(join(outside, 'keep.txt'), 'outside');
+    writeFileSync(join(outside, 'deep', 'keep.txt'), 'outside');
+    mkdirSync(join(dist, 'web'), { recursive: true });
+    mkdirSync(join(dist, 'old', 'empty'), { recursive: true });
+    writeFileSync(join(dist, 'web', 'stale.png'), 'stale');
+    writeFileSync(join(dist, 'web', 'favicon.svg'), 'old');
+    symlinkSync(outside, join(dist, 'linked'), 'dir');
+    symlinkSync(join(outside, 'keep.txt'), join(dist, 'web', 'linked.txt'));
+
+    writeAll(new Map([['app/dist/web/favicon.svg', Buffer.from('new')]]), root);
+
+    assert.deepEqual(walk(dist), ['web/favicon.svg']);
+    assert.equal(readFileSync(join(dist, 'web', 'favicon.svg'), 'utf8'), 'new');
+    assert.equal(existsSync(join(dist, 'old')), false);
+    assert.equal(readFileSync(join(outside, 'keep.txt'), 'utf8'), 'outside');
+    assert.equal(readFileSync(join(outside, 'deep', 'keep.txt'), 'utf8'), 'outside');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });

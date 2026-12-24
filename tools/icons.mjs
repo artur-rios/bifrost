@@ -1,10 +1,11 @@
-import { existsSync, mkdirSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync, rmdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, rmdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadTokens, APPS } from './lib/tokens.mjs';
 import { loadLogos, markSvg, symbolSvg, monoSvg } from './lib/logos.mjs';
 import { renderPng } from './lib/render.mjs';
 import { encodeIco } from './lib/ico.mjs';
+import { isEntryPoint, runCli } from './lib/entry.mjs';
 
 const LOGOS_ROOT = fileURLToPath(new URL('../logos', import.meta.url));
 const XMLNS = 'http://www.w3.org/2000/svg';
@@ -233,18 +234,20 @@ export function renderAll({ tokens = loadTokens(), logos = loadLogos(), apps } =
   return files;
 }
 
+// The paths under `dir` that are not directories. A symbolic link is listed
+// as itself, never followed: it can only be stale, and removing it removes the
+// link, not what it points at.
 function listFiles(dir, base = dir) {
   if (!existsSync(dir)) return [];
-  return readdirSync(dir).flatMap((n) => {
-    const p = join(dir, n);
-    return statSync(p).isDirectory() ? listFiles(p, base) : [p.slice(base.length + 1).split('\\').join('/')];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    return e.isDirectory() ? listFiles(p, base) : [p.slice(base.length + 1).split('\\').join('/')];
   });
 }
 
 function pruneEmpty(dir) {
-  for (const n of readdirSync(dir)) {
-    const p = join(dir, n);
-    if (statSync(p).isDirectory()) pruneEmpty(p);
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (e.isDirectory()) pruneEmpty(join(dir, e.name));
   }
   if (readdirSync(dir).length === 0) rmdirSync(dir);
 }
@@ -264,12 +267,13 @@ export function writeAll(files, root = LOGOS_ROOT) {
   return dists;
 }
 
-function main(argv) {
-  if (argv.length > 0) throw new Error(`unknown argument "${argv[0]}": icons.mjs takes none`);
+// `node icons.mjs [--out <dir>]`: writes under logos/ by default, or under
+// another directory.
+function main({ out }) {
   const tokens = loadTokens();
   const logos = loadLogos();
   const files = renderAll({ tokens, logos });
-  const apps = writeAll(files);
+  const apps = writeAll(files, out ?? LOGOS_ROOT);
   for (const app of apps) {
     const count = [...files.keys()].filter((k) => k.startsWith(`${app}/dist/`)).length;
     console.log(`${app}: ${count} files`);
@@ -277,20 +281,4 @@ function main(argv) {
   console.log('family.png written');
 }
 
-function isEntryPoint() {
-  if (!process.argv[1]) return false;
-  try {
-    return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
-  } catch {
-    return false;
-  }
-}
-
-if (isEntryPoint()) {
-  try {
-    main(process.argv.slice(2));
-  } catch (e) {
-    console.error(`icons: ${e.message}`);
-    process.exit(1);
-  }
-}
+if (isEntryPoint(import.meta.url)) runCli('icons', ['out'], main);

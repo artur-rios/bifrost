@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { renderCss, renderDart, renderStaticDart } from '../generate.mjs';
 import { loadTokens } from '../lib/tokens.mjs';
 
@@ -45,4 +45,32 @@ test('given a token set with another focus ring width, when css is rendered, the
   const t = structuredClone(loadTokens());
   t.size.focusRing = 3;
   assert.match(renderCss(t)['bifrost.css'], /--bf-focus-ring:3px solid var\(--bf-accent\)/);
+});
+
+test('given the tokens, when css is rendered, then every size token is a px variable', () => {
+  const t = loadTokens();
+  const css = renderCss(t)['bifrost.css'];
+  for (const [k, v] of Object.entries(t.size)) {
+    const name = k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+    assert.match(css, new RegExp(`--bf-size-${name}:${v}px;`), k);
+  }
+  assert.match(css, /--bf-size-focus-offset:2px;/);
+});
+
+test('given the tokens, when css is rendered, then the focus overlay is the text colour at its opacity per theme', () => {
+  const css = renderCss(loadTokens())['bifrost.css'];
+  assert.match(css, /:root\{[^}]*--bf-focus-overlay:rgb\(10 10 10 \/ 0\.46\)/);
+  assert.match(css, /:root\[data-theme="dark"\]\{[^}]*--bf-focus-overlay:rgb\(255 255 255 \/ 0\.37\)/);
+});
+
+test('given the tokens, when dart is rendered, then the focus overlay has a value per theme', () => {
+  const d = renderDart(loadTokens());
+  assert.match(d, /abstract final class BifrostFocusOverlay \{\s*static const double light = 0\.46;\s*static const double dark = 0\.37;\s*\}/);
+});
+
+test('given the fonts stylesheet on disk, when its urls are read, then each names a file that exists', () => {
+  const css = readFileSync(root('css/fonts.css'), 'utf8');
+  const urls = [...css.matchAll(/url\("?([^")]+)"?\)/g)].map((m) => m[1]);
+  assert.equal(urls.length, 7);
+  for (const u of urls) assert.ok(existsSync(fileURLToPath(new URL(u, pathToFileURL(root('css/fonts.css'))))), u);
 });

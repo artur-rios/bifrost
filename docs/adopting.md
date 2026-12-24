@@ -176,7 +176,7 @@ Colours, spacing, radii, motion and type come from `--bf-*` variables, for examp
 
 :focus-visible {
   outline: var(--bf-focus-ring);
-  outline-offset: 2px;
+  outline-offset: var(--bf-size-focus-offset);
 }
 ```
 

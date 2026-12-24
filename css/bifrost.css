@@ -16,6 +16,7 @@
 --bf-info:#1c5fa6;
 --bf-on-error:#ffffff;
 --bf-on-accent:#ffffff;
+--bf-focus-overlay:rgb(10 10 10 / 0.46);
 --bf-space-4:4px;
 --bf-space-8:8px;
 --bf-space-12:12px;
@@ -39,6 +40,20 @@
 --bf-font-sans:"Geist",system-ui,-apple-system,"Segoe UI",sans-serif;
 --bf-font-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
 --bf-focus-ring:2px solid var(--bf-accent);
+--bf-size-control:44px;
+--bf-size-control-touch:48px;
+--bf-size-control-small:36px;
+--bf-size-row:60px;
+--bf-size-nav-item:46px;
+--bf-size-sidebar:272px;
+--bf-size-panel-gap:8px;
+--bf-size-list-max:1200px;
+--bf-size-reading-max:960px;
+--bf-size-form-max:560px;
+--bf-size-dialog-max:560px;
+--bf-size-focus-ring:2px;
+--bf-size-focus-offset:2px;
+--bf-size-min-target:48px;
 --bf-type-display-size:52px;
 --bf-type-display-size-compact:34px;
 --bf-type-display-size-medium:40px;
@@ -98,6 +113,7 @@
 --bf-info:#7db3f5;
 --bf-on-error:#1a0b0a;
 --bf-on-accent:#0b0b0b;
+--bf-focus-overlay:rgb(255 255 255 / 0.37);
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
 --bf-ground:#000000;
@@ -117,4 +133,5 @@
 --bf-info:#7db3f5;
 --bf-on-error:#1a0b0a;
 --bf-on-accent:#0b0b0b;
+--bf-focus-overlay:rgb(255 255 255 / 0.37);
 }}
