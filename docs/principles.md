@@ -46,7 +46,8 @@ All nine apps use the same neutrals, type scale, spacing steps, radii and motion
   `tools/contrast.mjs`, checks them for every accent; CI fails when one drops. It checks text and muted
   text on every neutral surface, the semantic colours on the surfaces and on their tints, the accent as
   text, as a fill under `onAccent` and as the focus ring on the ground (4.5:1 for text, 3:1 for the ring),
-  field borders (3:1), and the focus overlay (3:1 against background, surface and ground, with text on
+  field borders (3:1; a switch's off thumb is `muted` on its `container` track, held at 4.5:1 as muted
+  text), and the focus overlay (3:1 against background, surface and ground, with text on
   it at 4.5:1). It does not check hover and pressed overlays, or disabled controls, which WCAG exempts.
   Muted text on a focused row is below 4.5:1: it cannot be while the overlay keeps its 3:1, and it is
   accepted.

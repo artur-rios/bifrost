@@ -56,6 +56,11 @@ Things an adopter should know, because they differ from stock Material:
   the colour scheme, the neutral status pill, the search bar, a switch's track when off) is the
   `container` tone, one step past the card in both themes (see
   [the surface ladder](tokens.md#the-surface-ladder)).
+- A selected list tile is itself `container`, so a `container` fill inside it (a neutral pill, a tonal
+  button) does not show, and an unchecked checkbox or radio outline (`fieldBorder`) falls under 3:1 on it
+  in light. Keep pills and tonal buttons out of rows that can be selected, and leave `selected` unset on a
+  `CheckboxListTile` or `RadioListTile`: its control already shows the choice.
+- A switch's thumb is `muted` when off, on the `container` track with a `fieldBorder` outline.
 - A data table's columns are `BifrostSpace.s24` apart, not Material's 56, so a four-column table fits a
   medium window.
 - The headline is one size, 21/28 (`BifrostTypeScale.headline`), in every window class. The display style has three sizes (compact,
