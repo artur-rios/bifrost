@@ -49,4 +49,28 @@ void main() {
       },
     );
   }
+
+  testWidgets(
+    'GivenAWindowWiderThanTheCap_WhenTheShellPageIsRendered_ThenTheCappedColumnStartsAtThePageInset',
+    (t) async {
+      await _pump(t, 'shell', 2400);
+
+      final surface = _surface(t, 2400);
+      expect(surface.width - 2 * 40, greaterThan(BifrostSizes.listMax));
+      final header = t.getRect(find.byType(BifrostPageHeader));
+      expect(header.left - surface.left, 40);
+      expect(header.width, BifrostSizes.listMax);
+    },
+  );
+
+  testWidgets(
+    'GivenAWindowWiderThanTheCap_WhenTheDataPageIsRendered_ThenTheCappedColumnStartsAtTheStart',
+    (t) async {
+      await _pump(t, 'data', 2400);
+
+      final surface = _surface(t, 2400);
+      final header = t.getRect(find.byType(BifrostPageHeader));
+      expect(header.left - surface.left, BifrostSpace.s32);
+    },
+  );
 }

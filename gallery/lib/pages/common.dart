@@ -30,11 +30,10 @@ class GalleryPage extends StatelessWidget {
 
     return SingleChildScrollView(
       padding: EdgeInsets.symmetric(horizontal: side, vertical: padding),
-      // The page's column is centred in the wide class (docs/layout.md).
+      // The page's column starts under the page title in every class, capped
+      // but not centred (docs/layout.md).
       child: Align(
-        alignment: windowClass == BifrostWindowClass.wide
-            ? Alignment.topCenter
-            : Alignment.topLeft,
+        alignment: AlignmentDirectional.topStart,
         // The column is as wide as the room, up to listMax, whatever its
         // content: a narrow page keeps its content at the column's left.
         child: ConstrainedBox(
