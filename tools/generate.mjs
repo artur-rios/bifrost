@@ -33,7 +33,7 @@ function sharedDeclarations(t) {
   out.push(['--bf-ease', `cubic-bezier(${t.motion.easing.join(', ')})`]);
   out.push(['--bf-font-sans', font(t.font.sans, 'system-ui,-apple-system,"Segoe UI",sans-serif')]);
   out.push(['--bf-font-mono', font(t.font.mono, 'ui-monospace,SFMono-Regular,Menlo,monospace')]);
-  out.push(['--bf-focus-ring', '2px solid var(--bf-accent)']);
+  out.push(['--bf-focus-ring', `${t.size.focusRing}px solid var(--bf-accent)`]);
   for (const [name, st] of Object.entries(t.type)) {
     const p = `--bf-type-${kebab(name)}`;
     for (const f of ['size', 'height']) {

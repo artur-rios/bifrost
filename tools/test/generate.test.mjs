@@ -41,3 +41,8 @@ test('given the generated css files on disk, when compared with a fresh render, 
     assert.equal(readFileSync(root(`css/${name}`), 'utf8'), text, name);
   }
 });
+test('given a token set with another focus ring width, when css is rendered, then the focus ring uses that width', () => {
+  const t = structuredClone(loadTokens());
+  t.size.focusRing = 3;
+  assert.match(renderCss(t)['bifrost.css'], /--bf-focus-ring:3px solid var\(--bf-accent\)/);
+});
