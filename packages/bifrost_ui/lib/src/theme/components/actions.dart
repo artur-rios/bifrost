@@ -25,14 +25,20 @@ ThemeData applyActions(
 
   // The focus ring is the component's own border: Material cannot offset an
   // outline from a button.
-  OutlinedBorder pill(Set<WidgetState> s) {
+  OutlinedBorder pillWith(Set<WidgetState> s, Color ring) {
     if (s.contains(WidgetState.focused)) {
       return StadiumBorder(
-        side: BorderSide(color: c.accent, width: BifrostSizes.focusRing),
+        side: BorderSide(color: ring, width: BifrostSizes.focusRing),
       );
     }
     return const StadiumBorder();
   }
+
+  OutlinedBorder pill(Set<WidgetState> s) => pillWith(s, c.accent);
+
+  // Accent on an accent fill would be invisible: the filled button's ring is
+  // the text colour.
+  OutlinedBorder filledPill(Set<WidgetState> s) => pillWith(s, c.text);
 
   Color? disabledFill(Set<WidgetState> s, Color enabled) {
     return s.contains(WidgetState.disabled)
@@ -55,7 +61,7 @@ ThemeData applyActions(
         padding: const WidgetStatePropertyAll(padding),
         textStyle: WidgetStatePropertyAll(label),
         elevation: const WidgetStatePropertyAll(0),
-        shape: WidgetStateProperty.resolveWith(pill),
+        shape: WidgetStateProperty.resolveWith(filledPill),
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => disabledFill(s, c.accent),
         ),

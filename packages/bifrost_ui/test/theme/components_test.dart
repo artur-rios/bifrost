@@ -65,6 +65,41 @@ Widget _everyControl() {
   );
 }
 
+List<FadeTransition> _fadesAround(WidgetTester t, String text) {
+  return find
+      .ancestor(of: find.text(text), matching: find.byType(FadeTransition))
+      .evaluate()
+      .map((e) => e.widget as FadeTransition)
+      .toList();
+}
+
+/// Pushes a route showing 'Second' and pumps to its first onstage frame.
+Future<GlobalKey<NavigatorState>> _pushSecondRoute(
+  WidgetTester t, {
+  required bool reduced,
+}) async {
+  final navigator = GlobalKey<NavigatorState>();
+  await t.pumpWidget(
+    MaterialApp(
+      navigatorKey: navigator,
+      theme: _light(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
+        child: child!,
+      ),
+      home: const Scaffold(body: Text('First')),
+    ),
+  );
+  navigator.currentState!.push(
+    MaterialPageRoute<void>(
+      builder: (_) => const Scaffold(body: Text('Second')),
+    ),
+  );
+  await t.pump();
+  await t.pump();
+  return navigator;
+}
+
 void main() {
   testWidgets('GivenAFilledButton_WhenRenderedForMouse_ThenItIsAPillOf44', (
     t,
@@ -108,6 +143,26 @@ void main() {
       48,
     );
   });
+
+  testWidgets(
+    'GivenAFilledButton_WhenFocused_ThenItsOutlineIsTwoPixelsOfTextColour',
+    (t) async {
+      await _pump(
+        t,
+        FilledButton(
+          autofocus: true,
+          onPressed: () {},
+          child: const Text('Save'),
+        ),
+      );
+      await t.pump();
+
+      final shape = _materialOf(t, find.byType(FilledButton)).shape;
+      final side = (shape! as StadiumBorder).side;
+      expect(side.width, 2);
+      expect(side.color, const Color(0xFF0A0A0A));
+    },
+  );
 
   testWidgets(
     'GivenAnOutlinedButton_WhenRendered_ThenItHasAOnePixelFieldBorder',
@@ -363,31 +418,24 @@ void main() {
   );
 
   testWidgets(
-    'GivenReducedMotion_WhenARouteIsPushed_ThenItAppearsWithoutAnimating',
+    'GivenReducedMotion_WhenARouteIsPushed_ThenItAppearsWithoutAFade',
     (t) async {
-      final navigator = GlobalKey<NavigatorState>();
-      await t.pumpWidget(
-        MaterialApp(
-          navigatorKey: navigator,
-          theme: _light(),
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context).copyWith(disableAnimations: true),
-            child: child!,
-          ),
-          home: const Scaffold(body: Text('First')),
-        ),
-      );
-
-      navigator.currentState!.push(
-        MaterialPageRoute<void>(
-          builder: (_) => const Scaffold(body: Text('Second')),
-        ),
-      );
-      await t.pump();
-      await t.pump();
+      await _pushSecondRoute(t, reduced: true);
 
       expect(find.text('Second'), findsOneWidget);
-      expect(t.hasRunningAnimations, isFalse);
+      expect(_fadesAround(t, 'Second'), isEmpty);
+    },
+  );
+
+  testWidgets(
+    'GivenNoReducedMotion_WhenARouteIsPushed_ThenItFadesThroughMidTransition',
+    (t) async {
+      await _pushSecondRoute(t, reduced: false);
+      await t.pump(const Duration(milliseconds: 100));
+
+      final fades = _fadesAround(t, 'Second');
+      expect(fades, isNotEmpty);
+      expect(fades.any((f) => f.opacity.value < 1), isTrue);
     },
   );
 
