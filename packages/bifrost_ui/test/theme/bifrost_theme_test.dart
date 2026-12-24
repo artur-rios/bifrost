@@ -87,4 +87,48 @@ void main() {
 
     expect(t.extension<BifrostColors>(), isNotNull);
   });
+
+  test('GivenEveryAccent_WhenEitherThemeIsBuilt_ThenInversePrimaryReads4Point5OnInverseSurface', () {
+    double contrast(Color a, Color b) {
+      final l1 = a.computeLuminance();
+      final l2 = b.computeLuminance();
+      final hi = l1 > l2 ? l1 : l2;
+      final lo = l1 > l2 ? l2 : l1;
+      return (hi + 0.05) / (lo + 0.05);
+    }
+
+    const accents = [
+      BifrostAccents.heimdall,
+      BifrostAccents.moneta,
+      BifrostAccents.fortuna,
+      BifrostAccents.cerberus,
+      BifrostAccents.orpheus,
+      BifrostAccents.alexandria,
+      BifrostAccents.chimera,
+      BifrostAccents.maestro,
+      BifrostAccents.mosaic,
+    ];
+    for (final accent in accents) {
+      for (final t in [
+        BifrostTheme.light(accent: accent),
+        BifrostTheme.dark(accent: accent),
+      ]) {
+        final ratio = contrast(
+          t.colorScheme.inversePrimary,
+          t.colorScheme.inverseSurface,
+        );
+
+        expect(ratio, greaterThanOrEqualTo(4.5));
+      }
+    }
+  });
+
+  test('GivenNoInversePrimary_WhenTheSchemeIsBuilt_ThenItIsOnInverse', () {
+    final c = BifrostColors.resolve(
+      brightness: Brightness.light,
+      accent: BifrostAccents.heimdall,
+    );
+
+    expect(bifrostColorScheme(c, Brightness.light).inversePrimary, c.onInverse);
+  });
 }

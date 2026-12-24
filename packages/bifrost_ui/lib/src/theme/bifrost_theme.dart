@@ -43,7 +43,13 @@ abstract final class BifrostTheme {
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      colorScheme: bifrostColorScheme(colors, brightness),
+      colorScheme: bifrostColorScheme(
+        colors,
+        brightness,
+        inversePrimary: accent.of(
+          brightness == Brightness.dark ? Brightness.light : Brightness.dark,
+        ),
+      ),
       scaffoldBackgroundColor: colors.background,
       fontFamily: BifrostFonts.sans,
       package: BifrostFonts.package,

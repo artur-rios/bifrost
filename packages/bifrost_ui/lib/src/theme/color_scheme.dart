@@ -4,7 +4,15 @@ import 'bifrost_colors.dart';
 
 /// The Material [ColorScheme] of [c]; Material widgets read their colours
 /// from it, so it carries the Bifrost tokens and nothing derived from a seed.
-ColorScheme bifrostColorScheme(BifrostColors c, Brightness b) {
+///
+/// [inversePrimary] is drawn on `inverseSurface`, which has the opposite
+/// brightness, so it defaults to [BifrostColors.onInverse]; pass the accent
+/// of the opposite brightness to keep the accent there.
+ColorScheme bifrostColorScheme(
+  BifrostColors c,
+  Brightness b, {
+  Color? inversePrimary,
+}) {
   return ColorScheme(
     brightness: b,
     primary: c.accent,
@@ -35,11 +43,11 @@ ColorScheme bifrostColorScheme(BifrostColors c, Brightness b) {
     surfaceContainerHighest: c.raised,
     outline: c.fieldBorder,
     outlineVariant: c.border,
-    shadow: const Color(0xFF000000),
-    scrim: const Color(0xFF000000),
+    shadow: Colors.black,
+    scrim: Colors.black,
     inverseSurface: c.inverse,
     onInverseSurface: c.onInverse,
-    inversePrimary: c.accent,
-    surfaceTint: const Color(0x00000000),
+    inversePrimary: inversePrimary ?? c.onInverse,
+    surfaceTint: Colors.transparent,
   );
 }
