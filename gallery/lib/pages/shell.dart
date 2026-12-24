@@ -17,8 +17,8 @@ class ShellPage extends StatelessWidget {
     final text = Theme.of(context).textTheme;
 
     return GalleryPage(
-      title: 'Shell',
-      subtitle: 'The window, its panels and the page header.',
+      title: 'Page header',
+      subtitle: 'Under the toolbar: the window, its panels and this header.',
       actions: <Widget>[
         OutlinedButton(onPressed: () {}, child: const Text('Secondary')),
         FilledButton(onPressed: () {}, child: const Text('Primary')),

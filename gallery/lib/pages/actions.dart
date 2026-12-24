@@ -24,7 +24,17 @@ class _ActionsPageState extends State<ActionsPage> {
       title: 'Actions',
       subtitle: 'Buttons, segmented controls and chips.',
       actions: <Widget>[
-        OutlinedButton(onPressed: noop, child: const Text('Export')),
+        MenuAnchor(
+          menuChildren: <Widget>[
+            MenuItemButton(onPressed: noop, child: const Text('CSV')),
+            MenuItemButton(onPressed: noop, child: const Text('Excel')),
+            MenuItemButton(onPressed: noop, child: const Text('PDF')),
+          ],
+          builder: (context, menu, _) => OutlinedButton(
+            onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+            child: const Text('Export'),
+          ),
+        ),
         FilledButton(onPressed: noop, child: const Text('New item')),
       ],
       children: <Widget>[

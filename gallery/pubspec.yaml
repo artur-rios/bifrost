@@ -21,3 +21,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  # The brand is Heimdall's in-app mark, read from where the icon script
+  # renders it rather than copied.
+  assets:
+    - ../logos/heimdall/dist/flutter/mark.png

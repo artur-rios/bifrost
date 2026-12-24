@@ -1,5 +1,10 @@
+import 'dart:ui' as ui;
+
 import 'package:bifrost_gallery/main.dart';
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter/rendering.dart'
+    show RenderRepaintBoundary, debugDisableShadows;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,46 +14,112 @@ const List<(int, int)> _sizes = <(int, int)>[
   (1440, 900),
 ];
 
+/// The sizes of the overlay and focus goldens: the compact and the widest.
+const List<(int, int)> _ends = <(int, int)>[(360, 760), (1440, 900)];
+
+const List<ThemeMode> _modes = <ThemeMode>[ThemeMode.light, ThemeMode.dark];
+
 String _title(String word) => word[0].toUpperCase() + word.substring(1);
+
+/// Sizes the window, keeps the focus highlight in keyboard mode whatever the
+/// test taps, and resets both after the test.
+void _window(WidgetTester t, int width, int height) {
+  t.view.physicalSize = Size(width.toDouble(), height.toDouble());
+  t.view.devicePixelRatio = 1;
+  addTearDown(t.view.reset);
+  FocusManager.instance.highlightStrategy =
+      FocusHighlightStrategy.alwaysTraditional;
+  addTearDown(
+    () => FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.automatic,
+  );
+}
+
+/// A golden test. flutter_test replaces every shadow with a solid outline
+/// twice the elevation wide, which frames menus and toasts in black: the
+/// goldens are for the eye, so they draw the shadows the user sees.
+/// flutter_test checks the switch is back when the body ends.
+void _golden(String description, Future<void> Function(WidgetTester) body) {
+  testWidgets(description, (t) async {
+    debugDisableShadows = false;
+    try {
+      await body(t);
+    } finally {
+      debugDisableShadows = true;
+    }
+  });
+}
+
+/// Decodes the images on screen (the brand's mark), which the fake clock of a
+/// widget test never does by itself.
+Future<void> _decodeImages(WidgetTester t) async {
+  await t.runAsync(() async {
+    for (final element in find.byType(Image).evaluate()) {
+      await precacheImage((element.widget as Image).image, element);
+    }
+  });
+  await t.pump();
+}
+
+/// Lets the focus, ripple and route transitions finish. The indeterminate
+/// progress animates forever, so it never settles: a fixed time is
+/// deterministic. Some animations (a toggle's focus fade) start on the frame
+/// after the change and take their start time from the one after that, so
+/// the time is spread over two frames.
+Future<void> _settle(WidgetTester t) async {
+  await t.pump();
+  await t.pump(const Duration(milliseconds: 500));
+  await t.pump(const Duration(milliseconds: 500));
+}
+
+Future<void> _pumpGallery(
+  WidgetTester t, {
+  required ThemeMode mode,
+  required String page,
+  required int width,
+  FocusNode? button,
+  FocusNode? field,
+  bool oneDestination = false,
+}) async {
+  await t.pumpWidget(
+    GalleryApp(
+      themeMode: mode,
+      accent: BifrostAccents.heimdall,
+      page: page,
+      touchTargets: width < 600,
+      buttonFocus: button,
+      fieldFocus: field,
+      oneDestination: oneDestination,
+    ),
+  );
+  await _decodeImages(t);
+}
 
 void main() {
   for (final page in galleryPages) {
-    for (final mode in const <ThemeMode>[ThemeMode.light, ThemeMode.dark]) {
+    for (final mode in _modes) {
       for (final (width, height) in _sizes) {
-        testWidgets(
+        _golden(
           'Given${_title(page)}Page_WhenRendered${_title(mode.name)}At${width}_'
           'ThenItMatchesItsGolden',
           (t) async {
-            t.view.physicalSize = Size(width.toDouble(), height.toDouble());
-            t.view.devicePixelRatio = 1;
-            addTearDown(t.view.reset);
-            FocusManager.instance.highlightStrategy =
-                FocusHighlightStrategy.alwaysTraditional;
-            addTearDown(
-              () => FocusManager.instance.highlightStrategy =
-                  FocusHighlightStrategy.automatic,
-            );
+            _window(t, width, height);
             final button = FocusNode();
             final field = FocusNode();
             addTearDown(button.dispose);
             addTearDown(field.dispose);
 
-            await t.pumpWidget(
-              GalleryApp(
-                themeMode: mode,
-                accent: BifrostAccents.heimdall,
-                page: page,
-                touchTargets: width < 600,
-                buttonFocus: button,
-                fieldFocus: field,
-              ),
+            await _pumpGallery(
+              t,
+              mode: mode,
+              page: page,
+              width: width,
+              button: button,
+              field: field,
             );
             if (page == 'actions') button.requestFocus();
             if (page == 'inputs') field.requestFocus();
-            // The indeterminate progress animates forever, so it never settles: a
-            // fixed time past the focus and ripple transitions is deterministic.
-            await t.pump();
-            await t.pump(const Duration(seconds: 1));
+            await _settle(t);
 
             await expectLater(
               find.byType(GalleryApp),
@@ -58,5 +129,226 @@ void main() {
         );
       }
     }
+  }
+
+  // Overlays, opened the way a user opens them.
+  const overlays = <(String, String, String)>[
+    ('confirmation_dialog', 'feedback', 'Open dialog'),
+    ('form_dialog', 'feedback', 'Open form'),
+    ('toast', 'feedback', 'Show toast'),
+    ('menu', 'actions', 'Export'),
+  ];
+  for (final (name, page, opener) in overlays) {
+    for (final mode in _modes) {
+      for (final (width, height) in _ends) {
+        _golden('Given${_title(name.replaceAll('_', ' ')).replaceAll(' ', '')}'
+            'Opened_WhenRendered${_title(mode.name)}At${width}_'
+            'ThenItMatchesItsGolden', (t) async {
+          _window(t, width, height);
+          await _pumpGallery(t, mode: mode, page: page, width: width);
+
+          await t.tap(find.text(opener));
+          await _settle(t);
+
+          await expectLater(
+            find.byType(GalleryApp),
+            matchesGoldenFile('goldens/${name}_${mode.name}_$width.png'),
+          );
+        });
+      }
+    }
+  }
+
+  for (final mode in _modes) {
+    _golden('GivenOneDestination_WhenRendered${_title(mode.name)}At1440_'
+        'ThenItMatchesItsGolden', (t) async {
+      _window(t, 1440, 900);
+      await _pumpGallery(
+        t,
+        mode: mode,
+        page: 'shell',
+        width: 1440,
+        oneDestination: true,
+      );
+      await _settle(t);
+
+      await expectLater(
+        find.byType(GalleryApp),
+        matchesGoldenFile(
+          'goldens/shell_one_destination_${mode.name}_1440.png',
+        ),
+      );
+    });
+  }
+
+  for (final mode in _modes) {
+    for (final (width, height) in _ends) {
+      _golden('GivenEachControlFocusedInTurn_WhenRendered${_title(mode.name)}'
+          'At${width}_ThenTheStripMatchesItsGolden', (t) async {
+        _window(t, width, height);
+        final nodes = List<FocusNode>.generate(3, (_) => FocusNode());
+        for (final node in nodes) {
+          addTearDown(node.dispose);
+        }
+        await t.pumpWidget(
+          _FocusStrip(mode: mode, touch: width < 600, nodes: nodes),
+        );
+        final strip = find.byKey(_FocusStrip.boundary);
+        final origin = t.getTopLeft(strip);
+
+        // Only one control holds the focus at a time: focus each in turn,
+        // keep its cell, and put the four cells together.
+        final shots = <ui.Image>[];
+        final cells = <Rect>[];
+        for (var i = 0; i < _FocusStrip.cells; i++) {
+          if (i < nodes.length) {
+            nodes[i].requestFocus();
+          } else {
+            // The segmented button takes no focus node: the selected (first)
+            // segment is next in the traversal after the list tile.
+            await t.sendKeyEvent(LogicalKeyboardKey.tab);
+          }
+          await _settle(t);
+          final boundary = t.renderObject<RenderRepaintBoundary>(strip);
+          shots.add((await t.runAsync(boundary.toImage))!);
+          cells.add(t.getRect(find.byKey(ValueKey('cell$i'))).shift(-origin));
+        }
+
+        final size = t.getSize(strip);
+        final recorder = ui.PictureRecorder();
+        final canvas = Canvas(recorder)
+          ..drawImage(shots[0], Offset.zero, Paint());
+        for (var i = 1; i < shots.length; i++) {
+          canvas.drawImageRect(shots[i], cells[i], cells[i], Paint());
+        }
+        final picture = recorder.endRecording();
+        final image = (await t.runAsync(
+          () => picture.toImage(size.width.round(), size.height.round()),
+        ))!;
+
+        await expectLater(
+          image,
+          matchesGoldenFile('goldens/focus_strip_${mode.name}_$width.png'),
+        );
+      });
+    }
+  }
+}
+
+/// A focused filled button, checkbox, list tile and selected segment, one
+/// cell each, on the page background.
+class _FocusStrip extends StatelessWidget {
+  const _FocusStrip({
+    required this.mode,
+    required this.touch,
+    required this.nodes,
+  });
+
+  final ThemeMode mode;
+  final bool touch;
+
+  /// The focus nodes of the button, the checkbox and the list tile.
+  final List<FocusNode> nodes;
+
+  static const Key boundary = ValueKey('strip');
+  static const int cells = 4;
+
+  /// Room around a control for its ring, 2 px out and 2 px wide.
+  static const double _cellPadding = BifrostSpace.s8;
+
+  /// Width of the strip; no token for it.
+  static const double _width = 360;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget cell(int i, Widget child) => Padding(
+      key: ValueKey('cell$i'),
+      padding: const EdgeInsets.all(_cellPadding),
+      child: child,
+    );
+
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      themeMode: mode,
+      theme: BifrostTheme.light(
+        accent: BifrostAccents.heimdall,
+        touchTargets: touch,
+      ),
+      darkTheme: BifrostTheme.dark(
+        accent: BifrostAccents.heimdall,
+        touchTargets: touch,
+      ),
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: RepaintBoundary(
+            key: boundary,
+            child: Builder(
+              builder: (context) => Material(
+                color: BifrostColors.of(context).background,
+                child: SizedBox(
+                  width: _width,
+                  child: Padding(
+                    padding: const EdgeInsets.all(BifrostSpace.s8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        cell(
+                          0,
+                          FilledButton(
+                            focusNode: nodes[0],
+                            onPressed: () {},
+                            child: const Text('Save'),
+                          ),
+                        ),
+                        cell(
+                          1,
+                          Checkbox(
+                            focusNode: nodes[1],
+                            value: true,
+                            onChanged: (_) {},
+                          ),
+                        ),
+                        cell(
+                          2,
+                          ListTile(
+                            focusNode: nodes[2],
+                            title: const Text('Notifications'),
+                            subtitle: const Text('Email and push'),
+                            onTap: () {},
+                          ),
+                        ),
+                        cell(
+                          3,
+                          SegmentedButton<String>(
+                            segments: const <ButtonSegment<String>>[
+                              ButtonSegment<String>(
+                                value: 'day',
+                                label: Text('Day'),
+                              ),
+                              ButtonSegment<String>(
+                                value: 'week',
+                                label: Text('Week'),
+                              ),
+                              ButtonSegment<String>(
+                                value: 'month',
+                                label: Text('Month'),
+                              ),
+                            ],
+                            selected: const <String>{'day'},
+                            onSelectionChanged: (_) {},
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

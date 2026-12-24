@@ -10,6 +10,9 @@ import 'pages/shell.dart';
 
 void main() => runApp(const GalleryApp());
 
+/// The in-app mark the gallery's brand shows.
+const String galleryMark = '../logos/heimdall/dist/flutter/mark.png';
+
 /// The ids of the pages of the gallery, in order.
 const List<String> galleryPages = <String>[
   'foundations',
@@ -30,6 +33,7 @@ class GalleryApp extends StatelessWidget {
     this.touchTargets,
     this.buttonFocus,
     this.fieldFocus,
+    this.oneDestination = false,
   });
 
   final ThemeMode themeMode;
@@ -47,6 +51,10 @@ class GalleryApp extends StatelessWidget {
   /// Focuses the "Focused" field of the Inputs page.
   final FocusNode? fieldFocus;
 
+  /// Shows the shell of an app with a single place: the current page's
+  /// destination alone, so no rail and no bar.
+  final bool oneDestination;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -60,6 +68,7 @@ class GalleryApp extends StatelessWidget {
         themeMode: themeMode,
         buttonFocus: buttonFocus,
         fieldFocus: fieldFocus,
+        oneDestination: oneDestination,
       ),
     );
   }
@@ -71,12 +80,14 @@ class _Gallery extends StatefulWidget {
     required this.themeMode,
     required this.buttonFocus,
     required this.fieldFocus,
+    required this.oneDestination,
   });
 
   final int initial;
   final ThemeMode themeMode;
   final FocusNode? buttonFocus;
   final FocusNode? fieldFocus;
+  final bool oneDestination;
 
   @override
   State<_Gallery> createState() => _GalleryState();
@@ -105,13 +116,49 @@ class _GalleryState extends State<_Gallery> {
       _ => const FoundationsPage(),
     };
 
+    final page = galleryPages[_index];
+    final text = Theme.of(context).textTheme;
+
     return BifrostScaffold(
-      destinations: _destinations,
-      selectedIndex: _index,
+      destinations: widget.oneDestination
+          ? <BifrostDestination>[_destinations[_index]]
+          : _destinations,
+      selectedIndex: widget.oneDestination ? 0 : _index,
       onDestinationSelected: (i) => setState(() => _index = i),
-      brand: const Padding(
-        padding: EdgeInsets.all(BifrostSpace.s16),
-        child: Text('Bifrost'),
+      // The Shell page shows the app bar an app keeps: restyled as the display
+      // toolbar of the content panel from medium up.
+      appBar: page == 'shell'
+          ? AppBar(
+              leading: IconButton(
+                onPressed: () {},
+                tooltip: 'Back',
+                icon: const Icon(Icons.arrow_back),
+              ),
+              title: const Text('Shell'),
+              actions: <Widget>[
+                IconButton(
+                  onPressed: () {},
+                  tooltip: 'Search',
+                  icon: const Icon(Icons.search),
+                ),
+                IconButton(
+                  onPressed: () {},
+                  tooltip: 'More',
+                  icon: const Icon(Icons.more_vert),
+                ),
+              ],
+            )
+          : null,
+      brand: Padding(
+        padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s16),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            Image.asset(galleryMark, semanticLabel: 'Heimdall'),
+            const SizedBox(width: BifrostSpace.s12),
+            Text('Bifrost', style: text.titleMedium),
+          ],
+        ),
       ),
       body: body,
     );

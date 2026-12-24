@@ -13,36 +13,8 @@ class FeedbackPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return GalleryPage(
       title: 'Feedback',
-      subtitle: 'State views, toasts, dialogs and progress.',
+      subtitle: 'Toasts, dialogs, state views and progress.',
       children: <Widget>[
-        GallerySection(
-          title: 'State views',
-          child: Wrap(
-            spacing: BifrostSpace.s16,
-            runSpacing: BifrostSpace.s16,
-            children: <Widget>[
-              _Framed(
-                child: BifrostEmptyState(
-                  icon: Icons.inbox_outlined,
-                  title: 'Nothing here yet',
-                  message: 'Create your first item to get started.',
-                  action: FilledButton(
-                    onPressed: () {},
-                    child: const Text('New item'),
-                  ),
-                ),
-              ),
-              const _Framed(child: BifrostLoadingState(label: 'Loading items')),
-              _Framed(
-                child: BifrostErrorState(
-                  title: 'Could not load items',
-                  message: 'Check your connection and try again.',
-                  onRetry: () {},
-                ),
-              ),
-            ],
-          ),
-        ),
         GallerySection(
           title: 'Toast and dialog',
           child: GalleryWrap(
@@ -74,6 +46,61 @@ class FeedbackPage extends StatelessWidget {
                   ],
                 ),
                 child: const Text('Open dialog'),
+              ),
+              OutlinedButton(
+                onPressed: () => showBifrostDialog<void>(
+                  context: context,
+                  title: 'Edit item',
+                  content: (_) => const Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      TextField(decoration: InputDecoration(labelText: 'Name')),
+                      SizedBox(height: BifrostSpace.s16),
+                      TextField(
+                        decoration: InputDecoration(labelText: 'Description'),
+                      ),
+                    ],
+                  ),
+                  actions: (dialogContext) => <Widget>[
+                    TextButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('Cancel'),
+                    ),
+                    FilledButton(
+                      onPressed: () => Navigator.of(dialogContext).pop(),
+                      child: const Text('Save'),
+                    ),
+                  ],
+                ),
+                child: const Text('Open form'),
+              ),
+            ],
+          ),
+        ),
+        GallerySection(
+          title: 'State views',
+          child: Wrap(
+            spacing: BifrostSpace.s16,
+            runSpacing: BifrostSpace.s16,
+            children: <Widget>[
+              _Framed(
+                child: BifrostEmptyState(
+                  icon: Icons.inbox_outlined,
+                  title: 'Nothing here yet',
+                  message: 'Create your first item to get started.',
+                  action: FilledButton(
+                    onPressed: () {},
+                    child: const Text('New item'),
+                  ),
+                ),
+              ),
+              const _Framed(child: BifrostLoadingState(label: 'Loading items')),
+              _Framed(
+                child: BifrostErrorState(
+                  title: 'Could not load items',
+                  message: 'Check your connection and try again.',
+                  onRetry: () {},
+                ),
               ),
             ],
           ),
