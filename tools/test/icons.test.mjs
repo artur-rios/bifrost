@@ -165,3 +165,38 @@ test('given stale files, an empty directory and a symlink in dist, when written,
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+for (const linked of ['dist', 'app']) {
+  test(`given ${linked === 'dist' ? 'dist' : 'the app folder'} as a symbolic link, when written, then it refuses, names the path and leaves the target alone`, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bifrost-linked-'));
+    try {
+      const root = join(dir, 'logos');
+      const outside = join(dir, 'outside');
+      mkdirSync(join(outside, 'web'), { recursive: true });
+      writeFileSync(join(outside, 'web', 'stale.png'), 'outside');
+      writeFileSync(join(outside, 'keep.txt'), 'outside');
+      let link;
+      if (linked === 'dist') {
+        mkdirSync(join(root, 'app'), { recursive: true });
+        link = join(root, 'app', 'dist');
+      } else {
+        mkdirSync(join(outside, 'dist'), { recursive: true });
+        writeFileSync(join(outside, 'dist', 'stale.png'), 'outside');
+        mkdirSync(root, { recursive: true });
+        link = join(root, 'app');
+      }
+      symlinkSync(outside, link, 'dir');
+      const before = walk(outside);
+
+      assert.throws(
+        () => writeAll(new Map([['app/dist/web/favicon.svg', Buffer.from('new')]]), root),
+        (e) => e.message.includes(link),
+      );
+
+      assert.deepEqual(walk(outside), before);
+      assert.equal(readFileSync(join(outside, 'keep.txt'), 'utf8'), 'outside');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}

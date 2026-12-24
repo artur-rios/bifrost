@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, rmdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, rmdirSync, lstatSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadTokens, APPS } from './lib/tokens.mjs';
@@ -252,8 +252,24 @@ function pruneEmpty(dir) {
   if (readdirSync(dir).length === 0) rmdirSync(dir);
 }
 
+// Refuses a symbolic link where the clean-up would start: walking it would
+// delete files outside the tree, so it is the person's to remove.
+function refuseLink(path) {
+  let link = false;
+  try {
+    link = lstatSync(path).isSymbolicLink();
+  } catch {
+    return;
+  }
+  if (link) throw new Error(`${path} is a symbolic link: remove it, the clean-up does not follow links`);
+}
+
 export function writeAll(files, root = LOGOS_ROOT) {
   const dists = new Set([...files.keys()].filter((k) => k.includes('/dist/')).map((k) => k.split('/')[0]));
+  for (const app of dists) {
+    refuseLink(join(root, app));
+    refuseLink(join(root, app, 'dist'));
+  }
   for (const app of dists) {
     const dist = join(root, app, 'dist');
     const keep = new Set([...files.keys()].filter((k) => k.startsWith(`${app}/dist/`)).map((k) => k.slice(`${app}/dist/`.length)));

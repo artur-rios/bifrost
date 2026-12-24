@@ -26,7 +26,12 @@ fi
 npm ci --prefix tools
 npm test --prefix tools
 # The gate's own line, not only its exit status: a script that silently did nothing would also exit 0.
-contrast=$(npm run contrast --prefix tools)
+# Its output reaches the log either way, so a failing gate names the pairs that failed.
+if ! contrast=$(npm run contrast --prefix tools 2>&1); then
+  echo "$contrast"
+  echo "the contrast gate failed" >&2
+  exit 1
+fi
 echo "$contrast"
 if ! grep -q 'pairs, all pass' <<<"$contrast"; then
   echo "the contrast gate did not report its pairs" >&2
