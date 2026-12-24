@@ -28,6 +28,9 @@ abstract final class BifrostToast {
 
     return ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        // The theme's behaviour too; said here so that a capped width also
+        // works under a theme that is not Bifrost's (an app's widget test).
+        behavior: SnackBarBehavior.floating,
         width: compact ? null : BifrostSizes.dialogMax,
         content: Row(
           children: <Widget>[

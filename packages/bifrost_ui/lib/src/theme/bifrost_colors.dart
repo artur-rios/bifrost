@@ -66,15 +66,31 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
   }
 
   /// The colours of the [BifrostTheme] above [context].
+  ///
+  /// Never throws. Under a theme that is not a Bifrost one (an app's widget
+  /// test that pumps a widget in a bare `MaterialApp`), it returns the tokens
+  /// of the ambient brightness with the ambient `colorScheme.primary` as the
+  /// accent, so the shared widgets build there; they look right only under
+  /// [BifrostTheme].
   static BifrostColors of(BuildContext context) {
-    final colors = Theme.of(context).extension<BifrostColors>();
-    assert(
-      colors != null,
-      'No BifrostColors in the Theme above this context. Build the theme '
-      'with BifrostTheme.light or BifrostTheme.dark.',
-    );
-    return colors!;
+    final theme = Theme.of(context);
+    return theme.extension<BifrostColors>() ??
+        _fallback.putIfAbsent(
+          (theme.brightness, theme.colorScheme.primary),
+          () => BifrostColors.resolve(
+            brightness: theme.brightness,
+            accent: BifrostAccent(
+              light: theme.colorScheme.primary,
+              dark: theme.colorScheme.primary,
+            ),
+          ),
+        );
   }
+
+  /// The colours [of] gives without a Bifrost theme, one per brightness and
+  /// primary colour, so that a call on every build stays a lookup.
+  static final Map<(Brightness, Color), BifrostColors> _fallback =
+      <(Brightness, Color), BifrostColors>{};
 
   final Color ground;
   final Color background;
