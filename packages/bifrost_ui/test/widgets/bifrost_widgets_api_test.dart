@@ -8,8 +8,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../support/pump.dart';
 
+// 77 characters: two lines at 360 px and double text, with an action beside.
 const _message =
-    'The export of the audit log failed because the server closed the link.';
+    'The export of the audit logs failed because the server closed its connection.';
 
 Future<BuildContext> _context(WidgetTester t, {double textScale = 1}) async {
   late BuildContext captured;
@@ -94,6 +95,7 @@ void main() {
       'GivenALongToastWithAnActionAt360AndDoubleText_WhenShown_ThenTheTextAndTheActionAreInsideItsShape',
       (t) async {
         sizeWindow(t, 360);
+        expect(_message.length, 77);
         final context = await _context(t, textScale: 2);
 
         BifrostToast.show(
