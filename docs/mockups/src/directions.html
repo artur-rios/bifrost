@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design system · three visual directions</title>
+<style>
+/*FONTS*/
+/*TOKENS*/
+/*MOCKCSS*/
+:root{--s:.7;color-scheme:light}
+html{background:#e6e6e9}
+body{margin:0;font-family:'Inter',system-ui,sans-serif;color:#17181a;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.page{max-width:1760px;margin:0 auto;padding:28px 40px 120px}
+.intro h1{font-size:26px;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+.intro p{margin:0;max-width:980px;color:#4a4d52}
+.ctlbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;gap:10px 24px;margin:18px -40px 0;padding:12px 40px;background:rgb(230 230 233/.92);backdrop-filter:blur(8px);border-bottom:1px solid #cfcfd4}
+.ctlbar .grp{display:flex;align-items:center;gap:8px}
+.ctlbar .lbl{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#5a5d63}
+.tab{height:34px;padding:0 14px;border-radius:8px;border:1px solid #bfc0c6;background:#f6f6f8;font:inherit;font-size:13.5px;font-weight:600;color:#2a2c30;cursor:pointer}
+.tab.on{background:#17181a;color:#fff;border-color:#17181a}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid #f6f6f8;outline:1px solid #bfc0c6;cursor:pointer;padding:0}
+.sw.on{outline:2px solid #17181a;outline-offset:1px}
+.note{font-size:13px;color:#5a5d63}
+.dir{margin-top:44px}
+.dir-h{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.dir-h .letter{width:34px;height:34px;border-radius:9px;background:#17181a;color:#fff;display:inline-grid;place-items:center;font-weight:700;align-self:center}
+.dir-h h2{font-size:22px;margin:0;letter-spacing:-.015em}
+.dir-h .lean{font-size:13.5px;color:#5a5d63}
+.dir p.d{margin:8px 0 0;max-width:1100px;color:#33363b}
+.dir p.t{margin:4px 0 0;max-width:1100px;color:#5a5d63;font-size:14px}
+.pick{margin-left:auto;height:36px;padding:0 16px;border-radius:999px;border:1px solid #17181a;background:transparent;font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;color:#17181a}
+.pick.selected{background:#17181a;color:#fff}
+.row{margin-top:18px}
+.row .cap{font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#5a5d63;margin-bottom:8px}
+.stage{display:flex;gap:28px;align-items:flex-start}
+.shot{flex:none;width:calc(var(--w)*var(--s));height:calc(var(--h)*var(--s));border-radius:calc(10px*var(--s) + 4px);overflow:hidden;box-shadow:0 1px 2px rgb(0 0 0/.18),0 12px 32px rgb(0 0 0/.16);cursor:zoom-in;background:#000}
+.shot.phone{border-radius:calc(28px*var(--s));outline:calc(6px*var(--s)) solid #1b1b1d;outline-offset:0;margin:calc(6px*var(--s))}
+.shot .frame{transform:scale(var(--s));transform-origin:0 0}
+#zoom{position:fixed;inset:0;z-index:50;background:rgb(10 10 12/.86);display:none;overflow:auto;padding:32px;cursor:zoom-out}
+#zoom.on{display:block}
+#zoom .frame{margin:0 auto;border-radius:12px;box-shadow:0 20px 60px rgb(0 0 0/.5)}
+#zoom .hintz{color:#c9c9cf;font-size:13px;text-align:center;margin-bottom:14px}
+.foot{margin-top:56px;padding-top:18px;border-top:1px solid #cfcfd4;color:#4a4d52;font-size:14px;max-width:1100px}
+.foot b{color:#17181a}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="intro">
+    <h1>Three visual directions</h1>
+    <p>The same two real screens — Heimdall's <b>Scopes</b> list and Orpheus's <b>Albums</b> browser — and a sheet of components, drawn three ways. Each is shown in light and dark, at desktop (1280 px) and phone (360 px). Click any frame to see it at its real size. Pick one direction, or tell me what to take from each; the accent colour here is a placeholder you can switch, the per-app accents and logos come next.</p>
+  </div>
+  <div class="ctlbar">
+    <div class="grp"><span class="lbl">Screen</span>
+      <button class="tab on" data-screen="heimdall">Heimdall · Scopes</button>
+      <button class="tab" data-screen="orpheus">Orpheus · Albums</button>
+      <button class="tab" data-screen="components">Components</button>
+    </div>
+    <div class="grp"><span class="lbl">Placeholder accent</span><span id="sws"></span></div>
+    <span class="note"><!--CONTRAST--></span>
+  </div>
+  <div id="dirs"></div>
+  <div class="foot">
+    <p><b>The same in all three:</b> one neutral foundation plus one accent per app; light and dark both designed; the sidebar becomes a bottom bar on a phone and a table becomes a list; touch targets of 48 px or more on a phone; visible field borders and focus rings; the same semantic colours (success, warning, error, info).</p>
+    <p><b>What changes between them:</b> the tint of the neutrals, the typefaces, how big titles are, corner radius, how dense rows are, and how loudly the accent is used.</p>
+  </div>
+</div>
+<div id="zoom"><div class="hintz">Real size · click or press Esc to close</div><div id="zoomIn"></div></div>
+<script>
+/*SCREENS*/
+</script>
+<script>
+const DIRS = [
+  { id: 'a', name: 'Stage', lean: 'leans on Spotify',
+    d: 'Bold and content-first. True black and pure white, floating rounded panels, very large confident titles, pill-shaped buttons, and the accent used as one loud fill. Geist typeface throughout.',
+    t: 'Trade-off: big titles and tall rows show fewer rows per screen. Admin tables and the developer tools (Chimera, Maestro) would need a compact density setting on top.' },
+  { id: 'b', name: 'Paper', lean: 'leans on Claude',
+    d: 'Warm and quiet. Ivory and warm charcoal instead of pure white and black, a serif (Newsreader) for titles over Inter for everything else, generous whitespace, soft bordered cards, and the accent used sparingly.',
+    t: 'Trade-off: the least dense of the three, and the warm tint steps a little away from strict black and white. A serif title can feel bookish on finance tables and developer tools.' },
+  { id: 'c', name: 'Workbench', lean: 'leans on Obsidian and Super Productivity',
+    d: 'Dense and keyboard-first. Cool grays, hairline panes, compact rows, grouped sidebar with counts, a status bar, shortcut hints, monospace for figures; the accent only as thin indicators and the primary button. Inter and JetBrains Mono.',
+    t: 'Trade-off: the most practical and the least expressive. Content apps (Orpheus, Alexandria) look more like tools than like places to enjoy music or books. On a phone it relaxes to touch sizes.' },
+];
+const ACCENTS = { blue: '#1c5fa6', green: '#14704a', violet: '#5a47c8', amber: '#8a5300', rose: '#b0264a' };
+let screen = 'heimdall', accent = 'blue';
+
+function frame(d, t, w, h) {
+  return `<div class="frame d-${d} t-${t} ac-${accent}" style="--w:${w}px;--h:${h}px">${SCREENS[screen]()}</div>`;
+}
+function shot(d, t, kind) {
+  const [w, h] = kind === 'phone' ? [360, 760] : kind === 'wide' ? [1280, 640] : [1280, 800];
+  return `<div class="shot ${kind}" style="--w:${w}px;--h:${h}px" title="Click to view at real size">${frame(d, t, w, h)}</div>`;
+}
+function render() {
+  const kinds = screen === 'components' ? ['wide'] : ['desktop', 'phone'];
+  document.getElementById('dirs').innerHTML = DIRS.map(x => `
+    <section class="dir" id="dir-${x.id}">
+      <div class="dir-h"><span class="letter">${x.id.toUpperCase()}</span><h2>${x.name}</h2><span class="lean">${x.lean}</span>
+        <button class="pick" data-choice="direction-${x.id}">Pick ${x.id.toUpperCase()} · ${x.name}</button></div>
+      <p class="d">${x.d}</p><p class="t">${x.t}</p>
+      ${['light', 'dark'].map(t => `<div class="row"><div class="cap">${t}</div><div class="stage">${kinds.map(k => shot(x.id, t, k)).join('')}</div></div>`).join('')}
+    </section>`).join('');
+}
+function fit() {
+  const s = Math.max(0.36, Math.min(1, (Math.min(innerWidth, 1760) - 80 - 28 - 12) / (1280 + 360)));
+  document.documentElement.style.setProperty('--s', s.toFixed(3));
+}
+document.getElementById('sws').innerHTML = Object.entries(ACCENTS).map(([n, c]) => `<button class="sw${n === accent ? ' on' : ''}" data-accent="${n}" style="background:${c}" title="${n}"></button>`).join(' ');
+document.addEventListener('click', e => {
+  const tab = e.target.closest('[data-screen]'), sw = e.target.closest('[data-accent]'), sh = e.target.closest('.shot'), pk = e.target.closest('.pick');
+  if (tab) { screen = tab.dataset.screen; document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b === tab)); render(); }
+  else if (sw) { accent = sw.dataset.accent; document.querySelectorAll('.sw').forEach(b => b.classList.toggle('on', b === sw)); render(); }
+  else if (pk) { document.querySelectorAll('.pick').forEach(b => b.classList.toggle('selected', b === pk)); }
+  else if (sh) { document.getElementById('zoomIn').innerHTML = sh.innerHTML; document.getElementById('zoom').classList.add('on'); }
+  else if (e.target.closest('#zoom')) document.getElementById('zoom').classList.remove('on');
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('zoom').classList.remove('on'); });
+addEventListener('resize', fit);
+const q = new URLSearchParams(location.search);
+if (q.get('screen')) screen = q.get('screen');
+if (q.get('accent')) accent = q.get('accent');
+fit(); render();
+</script>
+</body>
+</html>
