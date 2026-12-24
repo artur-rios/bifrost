@@ -95,7 +95,8 @@ test('GivenEitherTheme_WhenBuilt_ThenItCarriesBifrostsColours', () { expect(buil
 ```
 
 - [ ] **Step 3: Run** `flutter test test/app/theme_test.dart`. Expected: the three new tests FAIL.
-- [ ] **Step 4: Implement** `theme.dart` as the two one-line functions. Replace every use of `heimdallSeedColor` and the three colour literals in `lib/` (`grep -rn "Color(0x\|Colors\.[a-z]" lib | grep -v transparent`) with theme colours.
+- [ ] **Step 4: Implement** `theme.dart` as the two one-line functions (`BifrostTheme.light`/`dark` return the same instance for the same accent, so `HeimdallApp.build` may keep calling them on every build). Replace every use of `heimdallSeedColor` and the three colour literals in `lib/` (`grep -rn "Color(0x\|Colors\.[a-z]" lib | grep -v transparent`) with theme colours, and the three `fontFamily: 'monospace'` styles (`grep -rn monospace lib`) with `BifrostTextStyles.mono`.
+  The old theme made every `FilledButton` as wide as its parent (`minimumSize: Size.fromHeight(48)`); Bifrost's buttons hug their label. Do not put that override back in the theme. Where a form's primary button was the full-width submit (the sign-in, sign-up, recovery, reset, two-factor and verify-email screens, and any form whose tests or layout rely on it: `grep -rn "FilledButton" lib/features/auth`), keep it full width at the call site (`SizedBox(width: double.infinity, child: ...)`), with the same Key, text and callback. Everything else hugs.
 - [ ] **Step 5: Run the whole suite** with `ci/analyze-and-test.sh` (`FLUTTER_SDK_DIR=~/sdk/flutter`). Expected: analysis clean. For each failing test decide: (a) it asserts the old look (a seed-derived colour, a Material default size): update it to the new value and note it for the pull request; (b) it found a real regression (a tap target under 48, contrast, an overflow, a widget no longer found): fix the cause in heimdall-ui, or in Bifrost on `feature/foundation` when the theme is at fault (push it, move the `ref`). `test/a11y/accessibility_test.dart` must pass untouched.
 - [ ] **Step 6: Commit** `feat: take the theme from bifrost`.
 
@@ -108,7 +109,7 @@ test('GivenEitherTheme_WhenBuilt_ThenItCarriesBifrostsColours', () { expect(buil
 
 **Interfaces:**
 - Consumes: `BifrostScaffold`, `BifrostDestination`, `BifrostWindowClass`.
-- Produces: `AdaptiveScaffold` with the same constructor. It builds a `BifrostScaffold` with: destinations mapped one to one; `windowClass` from `context.breakpoint` (compact → compact, medium → medium, expanded → expanded); `appBar` the same `AppBar(leading, title, actions)` as today (null when all three are null); `brand` a row of the mark (32) and "Heimdall" in the `title` style; `floatingActionButton` passed through.
+- Produces: `AdaptiveScaffold` with the same constructor. It builds a `BifrostScaffold` with: destinations mapped one to one; `windowClass` from `context.breakpoint` (compact → compact, medium → medium, expanded → expanded); `appBar` the same `AppBar(leading, title, actions)` as today (null when all three are null); `brand` a row of the mark (32) and "Heimdall" in the `title` style; `floatingActionButton` passed through. `BifrostScaffold` puts the body in a `SafeArea` itself in every layout, so `AdaptiveScaffold` passes `body` as it is (its three own `SafeArea` wrappers go; a `SafeArea` further down consumes nothing twice). `BifrostScaffold` publishes the window class it was given (`BifrostWindowClassScope`), so Bifrost's page header, dialogs and collection under it follow Heimdall's breakpoints, not the raw width.
 
 - [ ] **Step 1: Write the failing tests** (add to the existing file; keep every existing test):
 
@@ -120,6 +121,9 @@ testWidgets('GivenCompactWidthAndFiveDestinations_WhenRendered_ThenThereIsNoMore
 testWidgets('GivenAWindowExactly1024Wide_WhenRendered_ThenTheRailIsCollapsed', ...);
 testWidgets('GivenExpandedWidth_WhenRendered_ThenTheBrandShowsTheMarkAndTheName', ...); // find.byType(Image) with AssetImage 'assets/brand/mark.png'; find.text('Heimdall') in the rail
 testWidgets('GivenCompactWidthAndALeadingControl_WhenRendered_ThenBackAndActionsAreInTheAppBar', ...);
+testWidgets('GivenExpandedWidthAndOneDestination_WhenRendered_ThenTheContentStillFloatsOnItsPanel', ...); // a plain User: no rail, one BifrostPanel, the ground behind it
+testWidgets('GivenAnyWidthAndADeviceInset_WhenRendered_ThenTheBodyIsClearOfIt', ...); // MediaQuery padding top 40: the body starts at or below it, in compact, medium and expanded
+testWidgets('GivenMediumWidthAndSevenDestinations_WhenRendered_ThenEveryRailLabelIsWhole', ...); // no label's text is cut at text scale 1 (two lines allowed)
 ```
 
 - [ ] **Step 2: Run** the file. Expected: the new tests FAIL, the old ones pass.
@@ -134,15 +138,15 @@ testWidgets('GivenCompactWidthAndALeadingControl_WhenRendered_ThenBackAndActions
 - Test: the existing tests beside each (`test/shared/widgets/*_test.dart`)
 
 **Interfaces:**
-- Consumes: `BifrostEmptyState`, `BifrostLoadingState`, `BifrostErrorState`, `BifrostStatusPill`, `BifrostTone`, `BifrostColors`, `BifrostSpace`, `BifrostRadius`, `showBifrostDialog`.
+- Consumes: `BifrostEmptyState`, `BifrostErrorState` (with its `action` slot), `BifrostStatusPill`, `BifrostTone`, `BifrostColors`, `BifrostSpace`, `BifrostRadius`, `showBifrostDialog`, `showBifrostDialogRoute`, `BifrostDialogLayout`, `BifrostDialogSize`.
 - Produces: no API change. Every public class, constructor, text and Key in these files stays.
 
 Per file:
-- `collection_states.dart`: the empty, loading and error widgets render through Bifrost's state views with the same texts and Keys.
+- `collection_states.dart`: the empty widget renders through `BifrostEmptyState` and the error widget through `BifrostErrorState`, with the same texts and Keys. The error widget passes Heimdall's own retry button as `action:` (it stays visible and disabled while a retry is in flight, as today) and keeps its banner. `CollectionLoading` stays Heimdall's skeleton (its FR-UX-04 requires one, and Bifrost 0.1.0 has none): only its colours (`BifrostColors.raised` on the surface), radius and spacing come from Bifrost.
 - `notice.dart`, `failure_banner.dart`: semantic colours from `BifrostColors` (text and icon in the tone's colour on `BifrostColors.tint`), radius 12, always an icon with the text.
 - `adaptive_collection.dart`: structure unchanged (its `DataTable` and its cards); spacing from `BifrostSpace`; the list capped at `BifrostSizes.listMax` wide and centred.
 - `list_scaffold.dart`: page padding 16 compact, 24 medium, 40 expanded; filters row and pager spaced on the 4 px scale.
-- `confirm_dialog.dart`, `delete_actions.dart`: from medium up the same `AlertDialog`; in compact the confirmation is a bottom sheet through `showBifrostDialog(size: BifrostDialogSize.confirmation)`, with the same title, texts, buttons, Keys and result.
+- `confirm_dialog.dart`, `delete_actions.dart`: from medium up the same `AlertDialog`; in compact the confirmation is a bottom sheet, with the same title, texts, buttons, Keys and result. A plain confirmation goes through `showBifrostDialog(size: BifrostDialogSize.confirmation)`. The type-to-confirm dialog is one stateful widget whose confirm button depends on its field: it is opened with `showBifrostDialogRoute(size: BifrostDialogSize.confirmation, builder: ...)` and its `build` returns a `BifrostDialogLayout(title:, content:, actions:, size:)`, state and Keys untouched.
 - Status values shown as coloured text or chips in lists (active, disabled, pending): `BifrostStatusPill` with the same label.
 
 - [ ] **Step 1: Write the failing tests** for what changes behaviourally in layout:
@@ -206,7 +210,7 @@ test('GivenTheIconFiles_WhenRead_ThenNoneIsFluttersPlaceholder', () { /* every i
 - Test: `test/tool/static_pages_test.dart`
 
 **Interfaces:**
-- Consumes: `bifrostCss` and `bifrostAccentCss['heimdall']` from `package:bifrost_ui/static.g.dart` (pure Dart).
+- Consumes: `bifrostCss` and `bifrostAccentCss['heimdall']` from `package:bifrost_ui/static.dart` (pure Dart).
 
 - [ ] **Step 1: Write the failing tests:**
 

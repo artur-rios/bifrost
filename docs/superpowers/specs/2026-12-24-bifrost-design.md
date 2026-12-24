@@ -195,6 +195,11 @@ colour as text and as fill, at 4.5:1; `fieldBorder` and focus rings at 3:1. The 
   Where Material only offers its focus overlay (list tiles, checkboxes, switches, navigation items,
   rows), the overlay is tuned to pass 3:1 instead. Widgets are not wrapped in every app to force a ring
   (Claude's call: it would work against approach A).
+  As built in 0.1.0: buttons and chips draw the offset ring; a field shows focus as the 2 px accent
+  outline on its own edge (its label sits on the outline, so there is no offset ring); a segmented
+  control draws the ring round the whole control and the overlay on the focused segment (Material
+  fixes the segments' shape); the overlay is the `focusOverlay` token, gated at 3:1 against
+  `background`, `surface` and `ground`. Muted text on a focused row is below 4.5:1 while it is focused.
 
 ### Density and targets
 
