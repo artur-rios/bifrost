@@ -59,11 +59,18 @@ ThemeData applyActions(
         textStyle: WidgetStatePropertyAll(label),
         elevation: const WidgetStatePropertyAll(0),
         shape: WidgetStateProperty.resolveWith(filledPill),
+        // Enabled, the colours come from the colour scheme, per variant:
+        // accent on onAccent for the filled button, raised on text for the
+        // tonal one. Forcing one pair here would paint both the same.
         backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => disabledFill(s, c.accent),
+          (s) => s.contains(WidgetState.disabled)
+              ? c.text.withValues(alpha: disabledFillOpacity)
+              : null,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => disabledText(s, c.onAccent),
+          (s) => s.contains(WidgetState.disabled)
+              ? c.text.withValues(alpha: disabledLabelOpacity)
+              : null,
         ),
       ),
     ),

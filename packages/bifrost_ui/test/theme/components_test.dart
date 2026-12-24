@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
@@ -160,6 +162,87 @@ void main() {
       );
     },
   );
+
+  double contrast(Color a, Color b) {
+    final la = a.computeLuminance();
+    final lb = b.computeLuminance();
+
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05);
+  }
+
+  for (final dark in [false, true]) {
+    testWidgets('GivenATonalButton_WhenRendered${dark ? 'InDark' : 'InLight'}_'
+        'ThenItIsARaisedPillWithReadableText', (t) async {
+      final theme = dark ? _dark() : _light();
+      final colors = theme.extension<BifrostColors>()!;
+      await _pump(
+        t,
+        FilledButton.tonal(onPressed: () {}, child: const Text('Tonal')),
+        theme: theme,
+      );
+
+      final material = _materialOf(t, find.byType(FilledButton));
+      final label = t
+          .renderObject<RenderParagraph>(find.text('Tonal'))
+          .text
+          .style!
+          .color!;
+
+      expect(material.color, colors.raised);
+      expect(label, colors.text);
+      expect(contrast(material.color!, label), greaterThanOrEqualTo(4.5));
+      expect(material.shape, isA<StadiumBorder>());
+      expect(
+        t
+            .getSize(
+              find.descendant(
+                of: find.byType(FilledButton),
+                matching: find.byType(Material),
+              ),
+            )
+            .height,
+        44,
+      );
+    });
+  }
+
+  for (final touch in [false, true]) {
+    final height = touch ? 48.0 : 44.0;
+    final name = touch
+        ? 'ForTouch_ThenItIsAsHighAsATouchButton'
+        : 'ForMouse_ThenItIsAsHighAsAButton';
+
+    testWidgets('GivenATextField_WhenRendered$name', (t) async {
+      await _pump(
+        t,
+        const SizedBox(
+          width: 300,
+          child: TextField(decoration: InputDecoration(labelText: 'Name')),
+        ),
+        theme: _light(touch: touch),
+      );
+
+      expect(t.getSize(find.byType(TextField)).height, height);
+    });
+
+    testWidgets('GivenASelect_WhenRendered$name', (t) async {
+      await _pump(
+        t,
+        SizedBox(
+          width: 300,
+          child: DropdownButtonFormField<String>(
+            initialValue: 'a',
+            decoration: const InputDecoration(labelText: 'Plan'),
+            items: const [DropdownMenuItem(value: 'a', child: Text('A'))],
+            onChanged: (_) {},
+          ),
+        ),
+        theme: _light(touch: touch),
+      );
+
+      expect(t.getSize(find.byType(InputDecorator)).height, height);
+    });
+  }
 
   testWidgets(
     'GivenAFilledIconButton_WhenRenderedInLight_ThenItsIconIsOnAccent',

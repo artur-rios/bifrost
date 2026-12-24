@@ -8,6 +8,11 @@ import 'constants.dart';
 /// Outline width of a checkbox box, from the mock stylesheet.
 const double _checkboxOutline = 2;
 
+/// Height of the content of a select: Material's dense menu item, a little
+/// taller than a line of text. The padding is sized to it, and a text field,
+/// whose line is shorter, gets the rest from its minimum height.
+const double _selectContent = 24;
+
 /// Size of a field's label before it floats onto the outline and shrinks to
 /// three quarters of it.
 const double _floatingLabelSize = 16;
@@ -29,6 +34,10 @@ ThemeData applyInputs(
     fontWeight: FontWeight.w600,
   );
   final radius = BorderRadius.circular(BifrostRadius.field);
+  TextStyle barLine(TextStyle style) => style.copyWith(
+    height: control / style.fontSize!,
+    leadingDistribution: TextLeadingDistribution.even,
+  );
 
   OutlineInputBorder border(Color color, [double width = hairline]) {
     return OutlineInputBorder(
@@ -39,15 +48,18 @@ ThemeData applyInputs(
 
   final focusWidth = BifrostSizes.focusRing;
   // The content padding makes the field at least [control] high.
-  final vertical = (control - BifrostTypeScale.body.height) / 2;
+  final vertical = (control - _selectContent) / 2;
 
   final inputTheme = InputDecorationTheme(
-    isDense: false,
+    // Dense lifts Material's own 48 minimum: the content padding sets the
+    // height, so that a field is as high as a button.
+    isDense: true,
     floatingLabelBehavior: FloatingLabelBehavior.always,
     contentPadding: EdgeInsets.symmetric(
       horizontal: BifrostSpace.s16,
       vertical: vertical,
     ),
+    constraints: BoxConstraints(minHeight: control),
     border: border(c.fieldBorder),
     enabledBorder: border(c.fieldBorder),
     focusedBorder: border(c.accent, focusWidth),
@@ -98,8 +110,11 @@ ThemeData applyInputs(
               : BorderSide(color: c.fieldBorder),
         ),
       ),
-      textStyle: WidgetStatePropertyAll(body),
-      hintStyle: WidgetStatePropertyAll(body.copyWith(color: c.muted)),
+      // The search bar's inner field ignores the content padding and is as
+      // high as the minimum height above, with its text at the top. A line
+      // as high as the bar, its leading split evenly, centres the text.
+      textStyle: WidgetStatePropertyAll(barLine(body)),
+      hintStyle: WidgetStatePropertyAll(barLine(body.copyWith(color: c.muted))),
       padding: const WidgetStatePropertyAll(
         EdgeInsets.symmetric(horizontal: BifrostSpace.s16),
       ),
