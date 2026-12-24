@@ -4,9 +4,23 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+generated=(css packages/bifrost_ui/lib/src/tokens.g.dart packages/bifrost_ui/lib/static.g.dart logos)
+
 # CI mounts the checkout as another user; git refuses such a directory unless it is marked safe.
-if [ -n "${CI:-}" ] || [ "$(stat -c %u .)" != "$(id -u)" ]; then
+# The Node image has no git: there the generated files are compared with a copy taken before generating.
+have_git=false
+command -v git >/dev/null 2>&1 && have_git=true
+if $have_git && { [ -n "${CI:-}" ] || [ "$(stat -c %u .)" != "$(id -u)" ]; }; then
   git config --global --get-all safe.directory | grep -qxF "$PWD" || git config --global --add safe.directory "$PWD"
+fi
+
+if ! $have_git; then
+  pristine=$(mktemp -d)
+  trap 'rm -rf "$pristine"' EXIT
+  for path in "${generated[@]}"; do
+    mkdir -p "$pristine/$(dirname "$path")"
+    cp -r "$path" "$pristine/$path"
+  done
 fi
 
 npm ci --prefix tools
@@ -15,11 +29,14 @@ npm run contrast --prefix tools
 npm run generate --prefix tools
 npm run icons --prefix tools
 
-generated=(css packages/bifrost_ui/lib/src/tokens.g.dart packages/bifrost_ui/lib/static.g.dart logos)
-stale=$(git status --porcelain --untracked-files=all -- "${generated[@]}")
+if $have_git; then
+  stale=$(git status --porcelain --untracked-files=all -- "${generated[@]}")
+else
+  stale=$(for path in "${generated[@]}"; do diff -rq "$pristine/$path" "$path" || true; done)
+fi
 if [ -n "$stale" ]; then
   echo "$stale"
-  git diff --stat -- "${generated[@]}"
+  ! $have_git || git diff --stat -- "${generated[@]}"
   echo "generated files are stale: run the generator and commit" >&2
   exit 1
 fi
