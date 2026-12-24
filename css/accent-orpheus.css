@@ -1,0 +1,12 @@
+:root{
+--bf-accent:#b31e62;
+--bf-accent-tint:#f4dfe9;
+}
+:root[data-theme="dark"]{
+--bf-accent:#ff6fa8;
+--bf-accent-tint:#331f27;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+--bf-accent:#ff6fa8;
+--bf-accent-tint:#331f27;
+}}

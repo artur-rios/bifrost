@@ -1,0 +1,43 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { renderCss, renderDart, renderStaticDart } from '../generate.mjs';
+import { loadTokens } from '../lib/tokens.mjs';
+
+const root = (p) => fileURLToPath(new URL(`../../${p}`, import.meta.url));
+
+test('given the tokens, when css is rendered, then light sits on :root and dark is reachable by attribute and by system', () => {
+  const css = renderCss(loadTokens())['bifrost.css'];
+  assert.match(css, /:root\{[^}]*--bf-background:#ffffff/); assert.match(css, /:root\[data-theme="dark"\]\{[^}]*--bf-background:#121212/);
+  assert.match(css, /@media \(prefers-color-scheme: ?dark\)\{:root:not\(\[data-theme="light"\]\)\{[^}]*--bf-background:#121212/);
+});
+test('given the tokens, when css is rendered, then each app has its accent file', () => { const f = renderCss(loadTokens()); assert.match(f['accent-moneta.css'], /--bf-accent:#0d6e45/); assert.match(f['accent-moneta.css'], /--bf-accent:#3ddc84/); assert.equal(Object.keys(f).filter((k) => k.startsWith('accent-')).length, 9); });
+test('given the tokens, when dart is rendered, then accents and neutrals are const colours', () => {
+  const d = renderDart(loadTokens());
+  assert.match(d, /static const heimdall = BifrostAccent\(\s*light: Color\(0xFF1459B3\),\s*dark: Color\(0xFF62B0FF\),?\s*\)/);
+  assert.match(d, /fieldBorder: Color\(0xFF858585\)/);
+  assert.match(d, /static const double s56 = 56/);
+});
+test('given the same tokens, when rendered twice, then the output is identical', () => assert.deepEqual(renderCss(loadTokens()), renderCss(loadTokens())));
+test('given the tokens, when the static dart is rendered, then it imports nothing from flutter and carries the css', () => { const d = renderStaticDart(loadTokens()); assert.doesNotMatch(d, /import /); assert.match(d, /const String bifrostCss = /); assert.match(d, /'heimdall': /); });
+test('given the tokens, when css is rendered, then accent tint, shadows, ring and type are present', () => {
+  const f = renderCss(loadTokens());
+  assert.match(f['accent-moneta.css'], /--bf-accent-tint:#[0-9a-f]{6}/);
+  assert.match(f['bifrost.css'], /--bf-shadow-1:0 4px 16px rgb\(0 0 0 \/ 0\.16\)/);
+  assert.match(f['bifrost.css'], /--bf-focus-ring:2px solid var\(--bf-accent\)/);
+  assert.match(f['bifrost.css'], /--bf-ease:cubic-bezier\(0\.2, ?0, ?0, ?1\)/);
+  assert.match(f['bifrost.css'], /--bf-type-display-size-compact:34px/);
+  assert.match(f['bifrost.css'], /--bf-type-label-tracking:0\.07em/);
+  assert.match(f['fonts.css'], /font-display: ?swap/);
+});
+test('given the generated dart files on disk, when compared with a fresh render, then they are identical', () => {
+  const t = loadTokens();
+  assert.equal(readFileSync(root('packages/bifrost_ui/lib/src/tokens.g.dart'), 'utf8'), renderDart(t));
+  assert.equal(readFileSync(root('packages/bifrost_ui/lib/static.g.dart'), 'utf8'), renderStaticDart(t));
+});
+test('given the generated css files on disk, when compared with a fresh render, then they are identical', () => {
+  for (const [name, text] of Object.entries(renderCss(loadTokens()))) {
+    assert.equal(readFileSync(root(`css/${name}`), 'utf8'), text, name);
+  }
+});
