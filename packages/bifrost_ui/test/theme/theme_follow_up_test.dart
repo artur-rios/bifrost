@@ -36,6 +36,96 @@ OutlinedBorder? _styleShape(ButtonStyle? style, Set<WidgetState> states) =>
     style!.shape!.resolve(states);
 
 void main() {
+  group('theme lerp keeps the text styles', () {
+    ThemeData touch(Brightness b, bool on) => b == Brightness.light
+        ? BifrostTheme.light(accent: BifrostAccents.heimdall, touchTargets: on)
+        : BifrostTheme.dark(accent: BifrostAccents.heimdall, touchTargets: on);
+
+    for (final (name, from, to) in [
+      (
+        'LightAndDark',
+        touch(Brightness.light, true),
+        touch(Brightness.dark, true),
+      ),
+      (
+        'LightTouchAndLightDesktop',
+        touch(Brightness.light, true),
+        touch(Brightness.light, false),
+      ),
+      (
+        'DarkTouchAndDarkDesktop',
+        touch(Brightness.dark, true),
+        touch(Brightness.dark, false),
+      ),
+    ]) {
+      test('GivenThe${name}Themes_WhenLerpedAtEveryStep_ThenNothingThrows', () {
+        for (final step in [0.0, 0.25, 0.5, 0.75, 1.0]) {
+          expect(() => ThemeData.lerp(from, to, step), returnsNormally);
+        }
+      });
+    }
+
+    for (final (name, theme) in [('Light', _light()), ('Dark', _dark())]) {
+      testWidgets(
+        'GivenThe${name}Theme_WhenItsTextStylesAreReadInAnApp_ThenTheyAreAllCompleteAndTheTitlesInterpolate',
+        (t) async {
+          late ThemeData seen;
+          await t.pumpWidget(
+            MaterialApp(
+              theme: theme,
+              home: Builder(
+                builder: (context) {
+                  seen = Theme.of(context);
+
+                  return const SizedBox();
+                },
+              ),
+            ),
+          );
+
+          // Theme.of merges the text theme into the locale's geometry, which
+          // makes every slot a complete style (inherit: false); the component
+          // themes' styles must be complete too, or a lerp between the two
+          // asserts.
+          final text = seen.textTheme;
+          final styles = <String, TextStyle?>{
+            'displayLarge': text.displayLarge,
+            'displayMedium': text.displayMedium,
+            'displaySmall': text.displaySmall,
+            'headlineSmall': text.headlineSmall,
+            'titleLarge': text.titleLarge,
+            'titleMedium': text.titleMedium,
+            'bodyLarge': text.bodyLarge,
+            'bodyMedium': text.bodyMedium,
+            'bodySmall': text.bodySmall,
+            'labelLarge': text.labelLarge,
+            'labelSmall': text.labelSmall,
+            'appBar title': seen.appBarTheme.titleTextStyle,
+            'dialog title': seen.dialogTheme.titleTextStyle,
+            'list tile title': seen.listTileTheme.titleTextStyle,
+            'data table heading': seen.dataTableTheme.headingTextStyle,
+            'input label': seen.inputDecorationTheme.labelStyle,
+          };
+          for (final MapEntry(key: slot, value: style) in styles.entries) {
+            expect(style, isNotNull, reason: slot);
+            expect(style!.inherit, isFalse, reason: slot);
+          }
+          // The shell swaps the app bar's title between these.
+          final titles = [
+            seen.appBarTheme.titleTextStyle,
+            text.displayMedium,
+            text.displayLarge,
+          ];
+          for (final a in titles) {
+            for (final b in titles) {
+              expect(() => TextStyle.lerp(a, b, 0.5), returnsNormally);
+            }
+          }
+        },
+      );
+    }
+  });
+
   group('theme lerp keeps the shapes', () {
     test('GivenTheLightAndDarkThemes_WhenLerpedHalfway_ThenChipAndFabAreStadiumsThatRingWhenFocused', () {
       final mid = ThemeData.lerp(_light(), _dark(), 0.5);
