@@ -15,8 +15,36 @@ BifrostWindowClass bifrostWindowClassFor(double width) {
   return BifrostWindowClass.wide;
 }
 
-/// The window class of the width the widget is laid out in.
+/// Publishes the window class that the widgets below lay themselves out for.
+///
+/// [BifrostScaffold] places one around its content with the class it resolved,
+/// so the page header, the dialog and the adaptive collection agree with the
+/// shell when an app keeps boundaries of its own. An app without the scaffold
+/// can place one itself.
+class BifrostWindowClassScope extends InheritedWidget {
+  const BifrostWindowClassScope({
+    super.key,
+    required this.windowClass,
+    required super.child,
+  });
+
+  final BifrostWindowClass windowClass;
+
+  /// The class of the nearest scope above [context], or null without one.
+  static BifrostWindowClass? maybeOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<BifrostWindowClassScope>()
+      ?.windowClass;
+
+  @override
+  bool updateShouldNotify(BifrostWindowClassScope oldWidget) =>
+      windowClass != oldWidget.windowClass;
+}
+
+/// The window class the widget is laid out for.
 extension BifrostWindowClassContext on BuildContext {
+  /// The class of the nearest [BifrostWindowClassScope], else the class of the
+  /// window's width.
   BifrostWindowClass get bifrostWindowClass =>
+      BifrostWindowClassScope.maybeOf(this) ??
       bifrostWindowClassFor(MediaQuery.sizeOf(this).width);
 }

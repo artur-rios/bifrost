@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
-import 'constants.dart';
 import 'focus_ring_border.dart';
 
 /// Height of the bottom navigation bar, from the mock stylesheet.
@@ -18,10 +17,11 @@ ThemeData applyNavigation(
   const transparent = Colors.transparent;
   final headline = bifrostTypeStyle(BifrostTypeScale.headline, c.text);
   final strong = bifrostTypeStyle(BifrostTypeScale.bodyStrong, c.text);
-  final small = bifrostTypeStyle(BifrostTypeScale.small, c.text);
+  final label = bifrostTypeStyle(BifrostTypeScale.navLabel, c.text);
 
-  TextStyle navLabel(Set<WidgetState> s) => small.copyWith(
-    fontWeight: navigationLabelWeight,
+  // The ellipsis is a guard: a label longer than its destination ends there
+  // instead of wrapping mid-word.
+  TextStyle navLabel(Set<WidgetState> s) => label.copyWith(
     overflow: TextOverflow.ellipsis,
     color: s.contains(WidgetState.selected) ? c.text : c.muted,
   );

@@ -164,29 +164,8 @@ void main() {
     );
   });
 
-  testWidgets('GivenCompactWidth_WhenRendered_ThenAThinLineSitsAboveTheBar', (
-    t,
-  ) async {
-    _size(t, 400);
-    await _pump(t, destinations: _destinations(3));
-
-    final colors = BifrostColors.of(t.element(find.byType(NavigationBar)));
-    final line = find
-        .ancestor(
-          of: find.byType(NavigationBar),
-          matching: find.byType(DecoratedBox),
-        )
-        .evaluate()
-        .map((e) => (e.widget as DecoratedBox).decoration)
-        .whereType<BoxDecoration>()
-        .where((d) => d.border != null)
-        .single;
-    final top = (line.border! as Border).top;
-
-    expect(top.width, 1);
-    expect(top.color, colors.border);
-    expect(top.style, BorderStyle.solid);
-  });
+  // The line above the bar is checked on the rendered pixels in
+  // bifrost_shell_test.dart.
 
   testWidgets(
     'GivenMediumWidth_WhenRendered_ThenACollapsedRailSitsInAFloatingPanel',

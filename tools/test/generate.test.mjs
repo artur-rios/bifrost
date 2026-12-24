@@ -80,3 +80,11 @@ test('given the tokens, when dart is rendered, then an accent compares by its tw
   assert.match(d, /bool operator ==\(Object other\) =>\s*other is BifrostAccent && other\.light == light && other\.dark == dark;/);
   assert.match(d, /int get hashCode => Object\.hash\(light, dark\);/);
 });
+
+test('given the tokens, when rendered, then the navigation label style is 12 on 16 at 600 in dart and css', () => {
+  const t = loadTokens();
+  assert.match(renderDart(t), /static const navLabel = BifrostTypeStyle\(\s*size: 12,\s*height: 16,\s*weight: FontWeight\.w600,\s*tracking: 0,?\s*\);/);
+  const css = renderCss(t)['bifrost.css'];
+  assert.match(css, /--bf-type-nav-label-size:12px;/);
+  assert.match(css, /--bf-type-nav-label-weight:600;/);
+});

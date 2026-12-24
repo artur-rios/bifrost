@@ -332,6 +332,13 @@ abstract final class BifrostTypeScale {
     tracking: 0.07,
   );
 
+  static const navLabel = BifrostTypeStyle(
+    size: 12,
+    height: 16,
+    weight: FontWeight.w600,
+    tracking: 0,
+  );
+
   static const mono = BifrostTypeStyle(
     size: 13,
     height: 20,

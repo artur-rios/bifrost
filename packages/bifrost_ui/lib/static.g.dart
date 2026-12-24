@@ -92,6 +92,10 @@ const String bifrostCss = r''':root{
 --bf-type-label-height:16px;
 --bf-type-label-weight:700;
 --bf-type-label-tracking:0.07em;
+--bf-type-nav-label-size:12px;
+--bf-type-nav-label-height:16px;
+--bf-type-nav-label-weight:600;
+--bf-type-nav-label-tracking:0em;
 --bf-type-mono-size:13px;
 --bf-type-mono-height:20px;
 --bf-type-mono-weight:400;

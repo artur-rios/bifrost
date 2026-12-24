@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../layout/window_class.dart';
 import '../theme/bifrost_colors.dart';
+import '../theme/type_style.dart';
 import '../tokens.g.dart';
 import 'bifrost_panel.dart';
 
@@ -15,11 +16,22 @@ const double _displayToolbarHeight = 96;
 /// two more each side reach the 48 a tap target needs.
 const double _railDestinationPadding = 2;
 
-/// Width of a collapsed rail, and of the icon column of an extended one, and the
-/// gap after an extended label. The rail lays a label out unbounded, so it is
-/// capped to the room there is and ends in an ellipsis instead of overflowing.
-const double _railIconColumn = 72;
+/// Width of a collapsed rail (Material's default), whose labels sit under the
+/// icons, and the room a label has there: the width less 4 either side.
+const double _railCollapsedWidth = 80;
+const double _railLabelWidth = 72;
+
+/// The gap after the label of an extended rail; its label is laid out
+/// unbounded, so it is capped to the room there is and ends in an ellipsis.
 const double _railLabelGap = 16;
+
+/// Lines a collapsed rail's label may take, and the largest text scale it is
+/// drawn at: Material's own NavigationBar clamps its labels the same way.
+const int _railLabelLines = 2;
+const double _railLabelMaxScale = 1.3;
+
+/// The largest text scale [AppBar] draws its title at.
+const double _appBarTitleMaxScale = 1.34;
 
 const Key _moreKey = ValueKey('bifrost.more');
 const Key _moreSheetKey = ValueKey('bifrost.moreSheet');
@@ -79,25 +91,36 @@ class BifrostScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final windowClass = this.windowClass ?? context.bifrostWindowClass;
 
+    return BifrostWindowClassScope(
+      windowClass: windowClass,
+      child: Builder(builder: (context) => _shell(context, windowClass)),
+    );
+  }
+
+  Widget _shell(BuildContext context, BifrostWindowClass windowClass) {
     // One destination is not navigation, and both Material controls assert on
-    // fewer than two.
-    if (destinations.length < 2) {
+    // fewer than two: the shell keeps its layout and leaves the rail or the
+    // bar out.
+    final navigates = destinations.length >= 2;
+    if (navigates) {
+      assert(
+        selectedIndex >= 0 && selectedIndex < destinations.length,
+        'selectedIndex $selectedIndex is outside the ${destinations.length} '
+        'destinations',
+      );
+    }
+    if (windowClass != BifrostWindowClass.compact) {
+      return _floating(context, windowClass, rail: navigates);
+    }
+    if (!navigates) {
       return Scaffold(
         appBar: appBar,
-        body: body,
+        body: SafeArea(child: body),
         floatingActionButton: floatingActionButton,
       );
     }
-    assert(
-      selectedIndex >= 0 && selectedIndex < destinations.length,
-      'selectedIndex $selectedIndex is outside the ${destinations.length} '
-      'destinations',
-    );
-    if (windowClass == BifrostWindowClass.compact) {
-      return _compact(context);
-    }
 
-    return _floating(context, windowClass);
+    return _compact(context);
   }
 
   Widget _compact(BuildContext context) {
@@ -108,9 +131,13 @@ class BifrostScaffold extends StatelessWidget {
 
     return Scaffold(
       appBar: appBar,
-      body: body,
+      // The bar keeps clear of the bottom of the window; the body of the rest.
+      body: SafeArea(bottom: false, child: body),
       floatingActionButton: floatingActionButton,
+      // The line is painted over the bar's top row: behind it, the bar's own
+      // surface would hide it.
       bottomNavigationBar: DecoratedBox(
+        position: DecorationPosition.foreground,
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: border)),
         ),
@@ -177,9 +204,22 @@ class BifrostScaffold extends StatelessWidget {
     );
   }
 
-  Widget _floating(BuildContext context, BifrostWindowClass windowClass) {
+  Widget _floating(
+    BuildContext context,
+    BifrostWindowClass windowClass, {
+    required bool rail,
+  }) {
     final colors = BifrostColors.of(context);
-    final extended = windowClass != BifrostWindowClass.medium;
+    final content = Expanded(
+      child: BifrostPanel(
+        child: Scaffold(
+          backgroundColor: colors.background,
+          appBar: appBar == null ? null : _displayAppBar(context, windowClass),
+          body: body,
+          floatingActionButton: floatingActionButton,
+        ),
+      ),
+    );
 
     return Scaffold(
       backgroundColor: colors.ground,
@@ -189,66 +229,11 @@ class BifrostScaffold extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              BifrostPanel(
-                // A scrolling rail must not take the route's primary
-                // controller: the body's list inherits it too, and a keyboard
-                // scroll then finds two positions.
-                child: PrimaryScrollController.none(
-                  child: NavigationRail(
-                    extended: extended,
-                    // The class reads only the width, so a short window can
-                    // leave less height than the destinations need.
-                    scrollable: true,
-                    // An extended rail shows its labels beside the icons.
-                    labelType: extended
-                        ? NavigationRailLabelType.none
-                        : NavigationRailLabelType.all,
-                    leading: extended ? brand : null,
-                    selectedIndex: selectedIndex,
-                    onDestinationSelected: onDestinationSelected,
-                    destinations: <NavigationRailDestination>[
-                      for (final destination in destinations)
-                        NavigationRailDestination(
-                          icon: Icon(destination.icon, key: destination.key),
-                          selectedIcon: Icon(
-                            destination.selectedIcon ?? destination.icon,
-                            key: destination.key,
-                          ),
-                          label: ConstrainedBox(
-                            constraints: BoxConstraints(
-                              maxWidth: extended
-                                  ? BifrostSizes.sidebar -
-                                        _railIconColumn -
-                                        _railLabelGap
-                                  : _railIconColumn,
-                            ),
-                            child: Text(
-                              destination.label,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: _railDestinationPadding,
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: BifrostSizes.panelGap),
-              Expanded(
-                child: BifrostPanel(
-                  child: Scaffold(
-                    backgroundColor: colors.background,
-                    appBar: appBar == null
-                        ? null
-                        : _displayAppBar(context, windowClass),
-                    body: body,
-                    floatingActionButton: floatingActionButton,
-                  ),
-                ),
-              ),
+              if (rail) ...<Widget>[
+                _rail(context, windowClass != BifrostWindowClass.medium),
+                const SizedBox(width: BifrostSizes.panelGap),
+              ],
+              content,
             ],
           ),
         ),
@@ -256,23 +241,132 @@ class BifrostScaffold extends StatelessWidget {
     );
   }
 
+  Widget _rail(BuildContext context, bool extended) {
+    return BifrostPanel(
+      // A scrolling rail must not take the route's primary controller: the
+      // body's list inherits it too, and a keyboard scroll then finds two
+      // positions.
+      child: PrimaryScrollController.none(
+        child: NavigationRail(
+          extended: extended,
+          // The class reads only the width, so a short window can leave less
+          // height than the destinations need.
+          scrollable: true,
+          // An extended rail shows its labels beside the icons.
+          labelType: extended
+              ? NavigationRailLabelType.none
+              : NavigationRailLabelType.all,
+          leading: extended && brand != null ? _brand(context) : null,
+          selectedIndex: selectedIndex,
+          onDestinationSelected: onDestinationSelected,
+          destinations: <NavigationRailDestination>[
+            for (final destination in destinations)
+              extended
+                  ? _extendedDestination(destination)
+                  : _collapsedDestination(context, destination),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The brand at the start of the sidebar, where the icons start: the rail
+  /// centres its leading widget otherwise.
+  Widget _brand(BuildContext context) {
+    final icon = IconTheme.of(context).size ?? 24;
+
+    return SizedBox(
+      width: BifrostSizes.sidebar,
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: (_railCollapsedWidth - icon) / 2,
+        ),
+        child: Align(alignment: AlignmentDirectional.centerStart, child: brand),
+      ),
+    );
+  }
+
+  NavigationRailDestination _extendedDestination(
+    BifrostDestination destination,
+  ) {
+    return NavigationRailDestination(
+      icon: Icon(destination.icon, key: destination.key),
+      selectedIcon: Icon(
+        destination.selectedIcon ?? destination.icon,
+        key: destination.key,
+      ),
+      label: ConstrainedBox(
+        constraints: const BoxConstraints(
+          maxWidth: BifrostSizes.sidebar - _railCollapsedWidth - _railLabelGap,
+        ),
+        child: Text(
+          destination.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: _railDestinationPadding),
+    );
+  }
+
+  /// A destination of the collapsed rail: the label under the icon in the
+  /// navigation label style, on up to two centred lines, its text scale
+  /// clamped; the full label is the icon's tooltip.
+  NavigationRailDestination _collapsedDestination(
+    BuildContext context,
+    BifrostDestination destination,
+  ) {
+    Widget icon(IconData data) => Tooltip(
+      message: destination.label,
+      // The label is read already.
+      excludeFromSemantics: true,
+      child: Icon(data, key: destination.key),
+    );
+
+    return NavigationRailDestination(
+      icon: icon(destination.icon),
+      selectedIcon: icon(destination.selectedIcon ?? destination.icon),
+      label: MediaQuery.withClampedTextScaling(
+        maxScaleFactor: _railLabelMaxScale,
+        child: SizedBox(
+          width: _railLabelWidth,
+          child: Text(
+            destination.label,
+            style: bifrostTypeStyle(BifrostTypeScale.navLabel, null),
+            maxLines: _railLabelLines,
+            textAlign: TextAlign.center,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.symmetric(vertical: _railDestinationPadding),
+    );
+  }
+
   /// The app bar with a display title. The toolbar is 96 high at the normal
-  /// text size and grows with the text scale: the title's scaled line height
-  /// plus the room around it that the 96 has at scale 1.
+  /// text size and grows as the title does: AppBar draws its title at most at
+  /// 1.34 times, so the toolbar is the title's line at that scale plus the room
+  /// around it that the 96 has at scale 1. Only an [AppBar] is restyled; any
+  /// other widget keeps its own height.
   PreferredSizeWidget _displayAppBar(
     BuildContext context,
     BifrostWindowClass windowClass,
   ) {
+    final appBar = this.appBar!;
+    if (appBar is! AppBar) return appBar;
+
     final style = _titleStyle(context, windowClass);
     final line = (style?.fontSize ?? 0) * (style?.height ?? 1);
-    final scaled = MediaQuery.textScalerOf(context).scale(line);
+    final scaled = MediaQuery.textScalerOf(context)
+        .clamp(maxScaleFactor: _appBarTitleMaxScale)
+        .scale(line);
     final toolbarHeight = max(
       _displayToolbarHeight,
       scaled + _displayToolbarHeight - line,
     );
 
     return _DisplayAppBar(
-      appBar: appBar!,
+      appBar: appBar,
       titleStyle: style,
       toolbarHeight: toolbarHeight,
     );
@@ -298,7 +392,7 @@ class _DisplayAppBar extends StatelessWidget implements PreferredSizeWidget {
     required this.toolbarHeight,
   });
 
-  final PreferredSizeWidget appBar;
+  final AppBar appBar;
   final TextStyle? titleStyle;
   final double toolbarHeight;
 
