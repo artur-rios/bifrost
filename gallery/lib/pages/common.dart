@@ -9,6 +9,7 @@ class GalleryPage extends StatelessWidget {
     required this.subtitle,
     required this.children,
     this.actions = const <Widget>[],
+    this.pageInset = false,
   });
 
   final String title;
@@ -16,14 +17,19 @@ class GalleryPage extends StatelessWidget {
   final List<Widget> children;
   final List<Widget> actions;
 
+  /// Pads the page's sides by the page inset, where the shell's toolbar
+  /// lines up: the page under an app bar.
+  final bool pageInset;
+
   @override
   Widget build(BuildContext context) {
     final windowClass = context.bifrostWindowClass;
     final compact = windowClass == BifrostWindowClass.compact;
     final padding = compact ? BifrostSpace.s16 : BifrostSpace.s32;
+    final side = pageInset ? context.bifrostPageInset : padding;
 
     return SingleChildScrollView(
-      padding: EdgeInsets.all(padding),
+      padding: EdgeInsets.symmetric(horizontal: side, vertical: padding),
       // The page's column is centred in the wide class (docs/layout.md).
       child: Align(
         alignment: windowClass == BifrostWindowClass.wide

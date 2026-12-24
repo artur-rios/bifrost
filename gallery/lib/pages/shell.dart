@@ -19,6 +19,9 @@ class ShellPage extends StatelessWidget {
     return GalleryPage(
       title: 'Page header',
       subtitle: 'Under the toolbar: the window, its panels and this header.',
+      // The page under the app's toolbar starts at the page inset, where the
+      // toolbar's leading icon does.
+      pageInset: true,
       actions: <Widget>[
         OutlinedButton(onPressed: () {}, child: const Text('Secondary')),
         FilledButton(onPressed: () {}, child: const Text('Primary')),
