@@ -23,7 +23,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   the background, surface and ground tones.
 - The shell and layout widgets: `BifrostScaffold`, `BifrostPageHeader`, `BifrostPanel`, the
   `BifrostWindowClass` helpers and `BifrostWindowClassScope`, through which an app's own window-class
-  boundaries reach every shared widget.
+  boundaries reach every shared widget. From medium up the app bar is a display toolbar, except in a window
+  whose visible height is under `BifrostSizes.shortWindow`, where it keeps its standard form.
 - The content widgets: the empty, loading and error states, `BifrostAdaptiveCollection`, `showBifrostDialog`
   with `showBifrostDialogRoute` and `BifrostDialogLayout` for dialogs whose actions follow their content,
   `BifrostToast`, `BifrostStatusPill` and `BifrostThemeModeControl`.

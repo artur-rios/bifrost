@@ -114,6 +114,9 @@ the web section below does, or let the page fall back to the system font.
 
 ### 4. Tests
 
+The shared widgets and `BifrostColors.of` also work without the Bifrost theme, so an existing test that
+pumps a widget in a bare `MaterialApp` keeps passing; they look right only under `BifrostTheme`.
+
 Goldens, and tests that measure text, need the real fonts; other widget tests do not, and loading the fonts
 changes every text's width, which can move what an existing test finds. A `flutter_test_config.dart`
 applies to its own directory and the ones under it, so put it in the directory of the goldens (for example

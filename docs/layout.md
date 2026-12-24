@@ -50,6 +50,11 @@ Details that matter:
   constant of the scaffold, not a token) and grows by the factor `AppBar` draws its title with (the text
   scale, clamped at 1.34), so the title is never clipped. An `AppBar` that sets its own `toolbarHeight` or
   `titleTextStyle` overrides this, and an app bar that is not an `AppBar` is left as it is.
+- In a short window the display toolbar would leave the body too little room. When the visible height (the
+  window's height less the keyboard's inset) is under `BifrostSizes.shortWindow` (480 px), as on a phone on
+  its side or a tablet with the keyboard up, the shell keeps its ground, panels and rail but draws the app
+  bar in its standard form, the toolbar height and title style of a compact window. It switches back when
+  the keyboard closes.
 - With a single destination there is nothing to navigate: a compact window shows the body alone, without a
   bar, and from medium up the ground, the content panel and the toolbar stay and only the rail is left out.
 - The body sits inside a `SafeArea` in every layout; in a compact window the bottom inset belongs to the bar.

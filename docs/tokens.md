@@ -33,7 +33,7 @@ fall out of date.
 | `shadow` | Two levels, for things that float | not generated: the component themes give dialogs, sheets, menus and the toast Material's elevation 2 | `--bf-shadow-1`, `--bf-shadow-2` |
 | `motion` | Three durations and one easing | `BifrostMotion` | `--bf-motion-*`, `--bf-ease` |
 | `breakpoint` | Where the window classes start | `BifrostBreakpoints` | |
-| `size` | Control, row and navigation heights, panel gap, content maximums, focus ring and its offset, minimum target | `BifrostSizes` | `--bf-size-<name>`, for example `--bf-size-focus-offset` |
+| `size` | Control, row and navigation heights, panel gap, content maximums, focus ring and its offset, minimum target, the height under which a window is short | `BifrostSizes` | `--bf-size-<name>`, for example `--bf-size-focus-offset` |
 
 The neutrals and semantic colours are the same in all nine apps and are never overridden by one.
 
