@@ -81,21 +81,37 @@ The horizontal padding of a page's content: `BifrostSizes.pageInsetCompact` (16 
 Read it in one call, `context.bifrostPageInset` (it follows the `BifrostWindowClassScope`) or
 `bifrostPageInset(windowClass)`; in CSS, `--bf-size-page-inset-compact`, `-medium` and `-expanded`.
 
-`BifrostScaffold` lines the app's `AppBar` up with it in every form, the standard toolbar of a compact or
-short window and the display toolbar, measured from the edge of the surface it sits on (the window in a
-compact window, the content panel from medium up):
+`BifrostScaffold` lines the app's `AppBar` up with it by one rule, in every form (the standard toolbar of a
+compact or short window and the display toolbar):
+
+- The toolbar's own metrics are a 48 px leading box (one tap target), a title spacing of 12 and no padding
+  after the actions. In that row a 24 px icon's glyph starts 12 px in, a title without a leading widget
+  starts 12 px in, and the last action's glyph ends 12 px before the end.
+- The shell moves the whole row in by the page inset less 12, on both sides. It does so through the
+  horizontal padding of the `MediaQuery` that the app bar's own `SafeArea` reads, added to the device's
+  padding (a phone's notch on its side is kept, and the inset is added to it).
+
+Measured from the edge of the surface the bar sits on (the window in a compact window, the content panel
+from medium up):
 
 - Without a leading widget the title starts at the inset.
-- With one (a back arrow, or the back button `AppBar` implies on a pushed route), the icon's 24 px glyph
-  starts at the inset and the title starts `BifrostSpace.s16` after it in a compact window and
-  `BifrostSpace.s24` from medium up.
-- The last action's glyph ends at the inset from the other edge. Every icon button keeps its full 48 px
-  target inside the surface. A long title ends before the actions, or at the inset without them.
-- Right to left, the same holds mirrored.
+- With one, whichever it is (an `IconButton`, a `BackButton`, `CloseButton` or `DrawerButton`, the back
+  button `AppBar` implies on a pushed route, or an icon button wrapped in a `Builder` or `Tooltip`), its
+  24 px glyph starts at the inset, its button is at most 48 px wide, and the title starts 24 px after the
+  glyph.
+- The last action's glyph ends at the inset from the other edge, and every icon button keeps its full 48
+  px target inside the surface. A long title is cut with an ellipsis 24 px before the first action's
+  glyph, or at the inset without actions.
+- Right to left, the same holds mirrored. The text scale does not move any of it.
 
-It does this through the `AppBarTheme` it gives the app bar (`titleSpacing`, `leadingWidth`,
-`actionsPadding`); an `AppBar` that sets one of them itself keeps its value, and an app bar that is not an
-`AppBar` is left as it is.
+Consequences of the rule:
+
+- The bar's background still spans the surface. A `bottom` (a `TabBar`) is moved in with the row, so its
+  tabs line up with the content.
+- An app bar with `primary: false` reads no safe-area padding: it is left in Material's place.
+- An `AppBar` that sets its own `titleSpacing`, `leadingWidth` or `actionsPadding` keeps its value, which
+  then applies inside the moved row. One that sets its own `toolbarHeight` keeps it, and the scaffold
+  reserves exactly that height. An app bar that is not an `AppBar` is left as it is.
 
 Pad the page's own content by the same inset, so that it starts under the toolbar's title or leading icon.
 
