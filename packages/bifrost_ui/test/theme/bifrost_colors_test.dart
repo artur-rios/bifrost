@@ -38,7 +38,7 @@ void main() {
     },
   );
 
-  testWidgets('GivenAThemeWithoutTheExtension_WhenOfIsCalled_ThenItAsserts', (
+  testWidgets('GivenAThemeWithoutTheExtension_WhenOfIsCalled_ThenItFallsBack', (
     tester,
   ) async {
     late BuildContext captured;
@@ -54,16 +54,12 @@ void main() {
       ),
     );
 
-    expect(
-      () => BifrostColors.of(captured),
-      throwsA(
-        isA<AssertionError>().having(
-          (e) => e.message,
-          'message',
-          contains('BifrostColors'),
-        ),
-      ),
-    );
+    // An app's widget tests pump in a bare MaterialApp: of never throws, and
+    // gives the light tokens with the scheme's primary as accent (the cases
+    // are in test/widgets/bare_theme_test.dart).
+    final colors = BifrostColors.of(captured);
+    expect(colors.background, BifrostNeutrals.light.background);
+    expect(colors.accent, ThemeData().colorScheme.primary);
   });
 
   testWidgets('GivenABifrostTheme_WhenOfIsCalled_ThenItReturnsTheExtension', (
