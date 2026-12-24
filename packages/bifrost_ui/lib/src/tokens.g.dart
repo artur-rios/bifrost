@@ -241,6 +241,12 @@ abstract final class BifrostSizes {
   static const double minTarget = 48;
 
   static const double shortWindow = 480;
+
+  static const double pageInsetCompact = 16;
+
+  static const double pageInsetMedium = 24;
+
+  static const double pageInsetExpanded = 40;
 }
 
 class BifrostTypeStyle {

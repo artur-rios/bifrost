@@ -25,6 +25,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `BifrostWindowClass` helpers and `BifrostWindowClassScope`, through which an app's own window-class
   boundaries reach every shared widget. From medium up the app bar is a display toolbar, except in a window
   whose visible height is under `BifrostSizes.shortWindow`, where it keeps its standard form.
+- The page inset, the horizontal padding of a page's content per window class (16, 24 and 40 px), as the
+  size tokens `pageInsetCompact`, `pageInsetMedium` and `pageInsetExpanded`, the CSS variables
+  `--bf-size-page-inset-*`, and `bifrostPageInset(windowClass)` and `context.bifrostPageInset` in Dart.
 - The content widgets: the empty, loading and error states, `BifrostAdaptiveCollection`, `showBifrostDialog`
   with `showBifrostDialogRoute` and `BifrostDialogLayout` for dialogs whose actions follow their content,
   `BifrostToast`, `BifrostStatusPill` and `BifrostThemeModeControl`.

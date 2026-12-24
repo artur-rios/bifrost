@@ -15,6 +15,22 @@ BifrostWindowClass bifrostWindowClassFor(double width) {
   return BifrostWindowClass.wide;
 }
 
+/// The horizontal padding of a page's content in a window of [windowClass]:
+/// [BifrostSizes.pageInsetCompact], [BifrostSizes.pageInsetMedium], and
+/// [BifrostSizes.pageInsetExpanded] for the expanded and wide classes.
+/// [BifrostScaffold] lines the app bar's title, leading icon and last action
+/// up with it.
+double bifrostPageInset(BifrostWindowClass windowClass) =>
+    _pageInset(windowClass);
+
+// The extension's getter of the same name hides the function inside it.
+double _pageInset(BifrostWindowClass windowClass) => switch (windowClass) {
+  BifrostWindowClass.compact => BifrostSizes.pageInsetCompact,
+  BifrostWindowClass.medium => BifrostSizes.pageInsetMedium,
+  BifrostWindowClass.expanded ||
+  BifrostWindowClass.wide => BifrostSizes.pageInsetExpanded,
+};
+
 /// Publishes the window class that the widgets below lay themselves out for.
 ///
 /// [BifrostScaffold] places one around its content with the class it resolved,
@@ -47,4 +63,8 @@ extension BifrostWindowClassContext on BuildContext {
   BifrostWindowClass get bifrostWindowClass =>
       BifrostWindowClassScope.maybeOf(this) ??
       bifrostWindowClassFor(MediaQuery.sizeOf(this).width);
+
+  /// The horizontal padding of a page's content in the class
+  /// [bifrostWindowClass] reads: see [bifrostPageInset].
+  double get bifrostPageInset => _pageInset(bifrostWindowClass);
 }

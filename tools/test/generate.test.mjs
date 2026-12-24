@@ -64,6 +64,17 @@ test('given the tokens, when rendered, then the short-window height is a size in
   assert.match(renderDart(t), /static const double shortWindow = 480;/);
 });
 
+test('given the tokens, when rendered, then the page inset of each window class is a size in Dart and CSS', () => {
+  const t = loadTokens();
+  const css = renderCss(t)['bifrost.css'];
+  const dart = renderDart(t);
+  for (const [cls, v] of [['Compact', 16], ['Medium', 24], ['Expanded', 40]]) {
+    assert.equal(t.size[`pageInset${cls}`], v, cls);
+    assert.match(css, new RegExp(`--bf-size-page-inset-${cls.toLowerCase()}:${v}px;`), cls);
+    assert.match(dart, new RegExp(`static const double pageInset${cls} = ${v};`), cls);
+  }
+});
+
 test('given the tokens, when css is rendered, then the focus overlay is the text colour at its opacity per theme', () => {
   const css = renderCss(loadTokens())['bifrost.css'];
   assert.match(css, /:root\{[^}]*--bf-focus-overlay:rgb\(10 10 10 \/ 0\.46\)/);
