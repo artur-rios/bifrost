@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../layout/window_class.dart';
@@ -55,7 +57,7 @@ class BifrostScaffold extends StatelessWidget {
     this.moreLabel = 'More',
     this.moreIcon = Icons.more_horiz,
     this.maxBarItems = 5,
-  });
+  }) : assert(maxBarItems >= 2, 'maxBarItems must be at least 2');
 
   final List<BifrostDestination> destinations;
   final int selectedIndex;
@@ -86,6 +88,11 @@ class BifrostScaffold extends StatelessWidget {
         floatingActionButton: floatingActionButton,
       );
     }
+    assert(
+      selectedIndex >= 0 && selectedIndex < destinations.length,
+      'selectedIndex $selectedIndex is outside the ${destinations.length} '
+      'destinations',
+    );
     if (windowClass == BifrostWindowClass.compact) {
       return _compact(context);
     }
@@ -236,10 +243,7 @@ class BifrostScaffold extends StatelessWidget {
                     backgroundColor: colors.background,
                     appBar: appBar == null
                         ? null
-                        : _DisplayAppBar(
-                            appBar: appBar!,
-                            titleStyle: _titleStyle(context, windowClass),
-                          ),
+                        : _displayAppBar(context, windowClass),
                     body: body,
                     floatingActionButton: floatingActionButton,
                   ),
@@ -252,6 +256,28 @@ class BifrostScaffold extends StatelessWidget {
     );
   }
 
+  /// The app bar with a display title. The toolbar is 96 high at the normal
+  /// text size and grows with the text scale: the title's scaled line height
+  /// plus the room around it that the 96 has at scale 1.
+  PreferredSizeWidget _displayAppBar(
+    BuildContext context,
+    BifrostWindowClass windowClass,
+  ) {
+    final style = _titleStyle(context, windowClass);
+    final line = (style?.fontSize ?? 0) * (style?.height ?? 1);
+    final scaled = MediaQuery.textScalerOf(context).scale(line);
+    final toolbarHeight = max(
+      _displayToolbarHeight,
+      scaled + _displayToolbarHeight - line,
+    );
+
+    return _DisplayAppBar(
+      appBar: appBar!,
+      titleStyle: style,
+      toolbarHeight: toolbarHeight,
+    );
+  }
+
   TextStyle? _titleStyle(BuildContext context, BifrostWindowClass windowClass) {
     final text = Theme.of(context).textTheme;
 
@@ -261,17 +287,24 @@ class BifrostScaffold extends StatelessWidget {
   }
 }
 
-/// Wraps an app bar so that its title is a display size and its toolbar 96
-/// high, and reports the height the [Scaffold] must reserve for that.
+/// Wraps an app bar so that its title is a display size and its toolbar
+/// [toolbarHeight] high, and reports the height the [Scaffold] must reserve for
+/// that. An [AppBar] that sets its own `toolbarHeight` or `titleTextStyle`
+/// overrides this display treatment.
 class _DisplayAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const _DisplayAppBar({required this.appBar, required this.titleStyle});
+  const _DisplayAppBar({
+    required this.appBar,
+    required this.titleStyle,
+    required this.toolbarHeight,
+  });
 
   final PreferredSizeWidget appBar;
   final TextStyle? titleStyle;
+  final double toolbarHeight;
 
   @override
   Size get preferredSize => Size.fromHeight(
-    appBar.preferredSize.height - kToolbarHeight + _displayToolbarHeight,
+    appBar.preferredSize.height - kToolbarHeight + toolbarHeight,
   );
 
   @override
@@ -281,7 +314,7 @@ class _DisplayAppBar extends StatelessWidget implements PreferredSizeWidget {
     return Theme(
       data: theme.copyWith(
         appBarTheme: theme.appBarTheme.copyWith(
-          toolbarHeight: _displayToolbarHeight,
+          toolbarHeight: toolbarHeight,
           titleTextStyle: titleStyle,
         ),
       ),

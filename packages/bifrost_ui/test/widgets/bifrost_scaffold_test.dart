@@ -33,6 +33,7 @@ Future<void> _pump(
   BifrostWindowClass? windowClass,
   ThemeData? theme,
   double textScale = 1,
+  int maxBarItems = 5,
 }) async {
   await t.pumpWidget(
     MaterialApp(
@@ -54,6 +55,7 @@ Future<void> _pump(
         appBar: appBar,
         brand: brand,
         windowClass: windowClass,
+        maxBarItems: maxBarItems,
         body: const Text('content'),
       ),
     ),
@@ -336,6 +338,120 @@ void main() {
       }
     },
   );
+
+  for (final width in [800.0, 1200.0]) {
+    testWidgets(
+      'GivenA200PercentTextScale_WhenTheDisplayTitleIsRenderedAt${width.toInt()}_ThenItIsInsideTheToolbar',
+      (t) async {
+        _size(t, width);
+
+        await _pump(
+          t,
+          destinations: _destinations(3),
+          appBar: AppBar(title: const Text('Title')),
+          textScale: 2,
+        );
+
+        final bar = t.getRect(find.byType(AppBar));
+        final title = t.getRect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(bar.height, greaterThan(96));
+        expect(title.top, greaterThanOrEqualTo(bar.top));
+        expect(title.bottom, lessThanOrEqualTo(bar.bottom));
+
+        await _pump(
+          t,
+          destinations: _destinations(3),
+          appBar: AppBar(title: const Text('Title')),
+        );
+        expect(t.getSize(find.byType(AppBar)).height, 96);
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenMaxBarItems3AndFiveDestinations_WhenRendered_ThenTwoAndMoreAreInTheBar',
+    (t) async {
+      _size(t, 400);
+      final chosen = <int>[];
+      await _pump(
+        t,
+        destinations: _destinations(5),
+        onSelected: chosen.add,
+        maxBarItems: 3,
+      );
+
+      expect(find.byType(NavigationDestination), findsNWidgets(3));
+      expect(find.text('Item 1'), findsOneWidget);
+      expect(find.text('Item 2'), findsNothing);
+
+      await t.tap(find.byKey(_moreKey));
+      await t.pumpAndSettle();
+      await t.tap(find.byKey(const ValueKey('dest.3')));
+      await t.pumpAndSettle();
+
+      expect(chosen, [3]);
+    },
+  );
+
+  testWidgets(
+    'GivenMaxBarItems3AndAHiddenSelection_WhenRendered_ThenMoreIsSelected',
+    (t) async {
+      _size(t, 400);
+
+      await _pump(
+        t,
+        destinations: _destinations(5),
+        selectedIndex: 2,
+        maxBarItems: 3,
+      );
+
+      final bar = t.widget<NavigationBar>(find.byType(NavigationBar));
+      expect(bar.selectedIndex, 2);
+    },
+  );
+
+  testWidgets(
+    'GivenMaxBarItems6_WhenSixOrSevenDestinationsAreGiven_ThenSixFitAndSevenOverflow',
+    (t) async {
+      _size(t, 400);
+
+      await _pump(t, destinations: _destinations(6), maxBarItems: 6);
+      expect(find.byType(NavigationDestination), findsNWidgets(6));
+      expect(find.byKey(_moreKey), findsNothing);
+
+      await _pump(t, destinations: _destinations(7), maxBarItems: 6);
+      expect(find.byType(NavigationDestination), findsNWidgets(6));
+      expect(find.byKey(_moreKey), findsOneWidget);
+    },
+  );
+
+  test('GivenMaxBarItemsBelow2_WhenBuilt_ThenItAsserts', () {
+    expect(
+      () => BifrostScaffold(
+        destinations: _destinations(3),
+        selectedIndex: 0,
+        onDestinationSelected: (_) {},
+        body: const SizedBox(),
+        maxBarItems: 1,
+      ),
+      throwsAssertionError,
+    );
+  });
+
+  testWidgets('GivenASelectedIndexOutOfRange_WhenRendered_ThenItAsserts', (
+    t,
+  ) async {
+    _size(t, 400);
+
+    await _pump(t, destinations: _destinations(3), selectedIndex: 3);
+
+    expect(t.takeException(), isA<AssertionError>());
+  });
 
   testWidgets(
     'GivenTheShellInBothThemes_WhenChecked_ThenTapTargetsAndContrastPass',
