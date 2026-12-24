@@ -1,4 +1,5 @@
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -286,6 +287,27 @@ void main() {
         );
 
         final calls = _calls(t, _inkOf(t, find.byType(ListTile)));
+        expect(_paintsFill(calls, _overlay(b)), isTrue);
+      });
+
+      testWidgets('GivenATableRow_WhenFocused_ThenItPaintsTheFocusOverlay', (
+        t,
+      ) async {
+        await _pump(
+          t,
+          DataTable(
+            columns: const [DataColumn(label: Text('Name'))],
+            rows: [
+              DataRow(cells: [DataCell(const Text('Ada'), onTap: () {})]),
+            ],
+          ),
+          b,
+        );
+        await t.sendKeyEvent(LogicalKeyboardKey.tab);
+        await t.pump();
+        await t.pump(const Duration(seconds: 1));
+
+        final calls = _calls(t, _inkOf(t, find.text('Ada')));
         expect(_paintsFill(calls, _overlay(b)), isTrue);
       });
 
