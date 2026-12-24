@@ -11,6 +11,7 @@ class BifrostNeutrals {
     required this.surface,
     required this.raised,
     required this.hover,
+    required this.container,
     required this.border,
     required this.fieldBorder,
     required this.text,
@@ -24,6 +25,7 @@ class BifrostNeutrals {
   final Color surface;
   final Color raised;
   final Color hover;
+  final Color container;
   final Color border;
   final Color fieldBorder;
   final Color text;
@@ -37,6 +39,7 @@ class BifrostNeutrals {
     surface: Color(0xFFFFFFFF),
     raised: Color(0xFFF0F0F0),
     hover: Color(0xFFF6F6F6),
+    container: Color(0xFFE4E4E4),
     border: Color(0xFFE2E2E2),
     fieldBorder: Color(0xFF858585),
     text: Color(0xFF0A0A0A),
@@ -51,6 +54,7 @@ class BifrostNeutrals {
     surface: Color(0xFF1B1B1B),
     raised: Color(0xFF262626),
     hover: Color(0xFF1C1C1C),
+    container: Color(0xFF262626),
     border: Color(0xFF2C2C2C),
     fieldBorder: Color(0xFF7C7C7C),
     text: Color(0xFFFFFFFF),

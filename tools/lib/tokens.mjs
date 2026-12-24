@@ -17,7 +17,7 @@ export class TokenError extends Error {
 
 const HEX = /^#[0-9a-f]{6}$/;
 const THEMES = ['light', 'dark'];
-const NEUTRAL = ['ground', 'background', 'surface', 'raised', 'hover', 'border', 'fieldBorder', 'text', 'muted', 'inverse', 'onInverse'];
+const NEUTRAL = ['ground', 'background', 'surface', 'raised', 'hover', 'container', 'border', 'fieldBorder', 'text', 'muted', 'inverse', 'onInverse'];
 const SEMANTIC = ['success', 'warning', 'error', 'info', 'onError'];
 const TYPE_FIELDS = ['size', 'height', 'weight', 'tracking'];
 const NUMBER_GROUPS = ['radius', 'motion', 'breakpoint', 'size'];

@@ -75,6 +75,16 @@ test('given the tokens, when rendered, then the page inset of each window class 
   }
 });
 
+test('given the tokens, when rendered, then the container tone sits between the card and the line in Dart and CSS', () => {
+  const t = loadTokens();
+  assert.equal(t.color.neutral.light.container, '#e4e4e4');
+  assert.equal(t.color.neutral.dark.container, '#262626');
+  const css = renderCss(t)['bifrost.css'];
+  assert.match(css, /:root\{[^}]*--bf-container:#e4e4e4/);
+  assert.match(css, /:root\[data-theme="dark"\]\{[^}]*--bf-container:#262626/);
+  assert.match(renderDart(t), /container: Color\(0xFFE4E4E4\)/);
+});
+
 test('given the tokens, when css is rendered, then the focus overlay is the text colour at its opacity per theme', () => {
   const css = renderCss(loadTokens())['bifrost.css'];
   assert.match(css, /:root\{[^}]*--bf-focus-overlay:rgb\(10 10 10 \/ 0\.46\)/);

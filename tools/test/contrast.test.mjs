@@ -24,10 +24,24 @@ test('given a muted colour too light for white, when checked, then that pair is 
   assert.ok(bad.some((p) => p.theme === 'light' && p.name === 'muted on background' && p.ratio < 4.5));
 });
 
-test('given the approved tokens, when pairs are listed, then the gate checks exactly 216 pairs, 108 per theme', () => {
+test('given the approved tokens, when pairs are listed, then the gate checks exactly 238 pairs, 119 per theme', () => {
   const pairs = contrastPairs(loadTokens());
-  assert.equal(pairs.length, 216);
-  for (const theme of ['light', 'dark']) assert.equal(pairs.filter((p) => p.theme === theme).length, 108, theme);
+  assert.equal(pairs.length, 238);
+  for (const theme of ['light', 'dark']) assert.equal(pairs.filter((p) => p.theme === theme).length, 119, theme);
+});
+
+test('given the approved tokens, when pairs are listed, then text, muted and every accent are gated on the container tone', () => {
+  const pairs = contrastPairs(loadTokens());
+  for (const theme of ['light', 'dark']) {
+    for (const fg of ['text', 'muted']) {
+      const pair = pairs.find((p) => p.theme === theme && p.app === null && p.name === `${fg} on container`);
+      assert.ok(pair && pair.min === 4.5, `${theme} ${fg} on container`);
+    }
+    for (const app of APPS) {
+      const pair = pairs.find((p) => p.theme === theme && p.app === app && p.name === 'accent on container');
+      assert.ok(pair && pair.min === 4.5, `${theme} ${app} accent on container`);
+    }
+  }
 });
 
 test('given the approved tokens, when pairs are listed, then the focus overlay is gated on each surface it sits on', () => {

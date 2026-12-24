@@ -6,6 +6,7 @@ const String bifrostCss = r''':root{
 --bf-surface:#ffffff;
 --bf-raised:#f0f0f0;
 --bf-hover:#f6f6f6;
+--bf-container:#e4e4e4;
 --bf-border:#e2e2e2;
 --bf-field-border:#858585;
 --bf-text:#0a0a0a;
@@ -111,6 +112,7 @@ const String bifrostCss = r''':root{
 --bf-surface:#1b1b1b;
 --bf-raised:#262626;
 --bf-hover:#1c1c1c;
+--bf-container:#262626;
 --bf-border:#2c2c2c;
 --bf-field-border:#7c7c7c;
 --bf-text:#ffffff;
@@ -131,6 +133,7 @@ const String bifrostCss = r''':root{
 --bf-surface:#1b1b1b;
 --bf-raised:#262626;
 --bf-hover:#1c1c1c;
+--bf-container:#262626;
 --bf-border:#2c2c2c;
 --bf-field-border:#7c7c7c;
 --bf-text:#ffffff;

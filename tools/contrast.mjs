@@ -14,7 +14,7 @@ export function contrastPairs(tokens) {
       pairs.push({ theme, app, name, fg, bg, min, ratio: contrast(fg, bg) });
 
     for (const fg of ['text', 'muted']) {
-      for (const bg of ['ground', 'background', 'surface', 'raised', 'hover']) {
+      for (const bg of ['ground', 'background', 'surface', 'raised', 'hover', 'container']) {
         add(null, `${fg} on ${bg}`, n[fg], n[bg], 4.5);
       }
     }
@@ -42,7 +42,7 @@ export function contrastPairs(tokens) {
     }
     for (const app of APPS) {
       const a = accent[app][theme];
-      for (const bg of ['background', 'surface', 'raised', 'hover']) {
+      for (const bg of ['background', 'surface', 'raised', 'hover', 'container']) {
         add(app, `accent on ${bg}`, a, n[bg], 4.5);
       }
       add(app, 'accent on tint of background', a, mix(a, n.background, tint), 4.5);
