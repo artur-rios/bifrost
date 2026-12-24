@@ -28,6 +28,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The page inset, the horizontal padding of a page's content per window class (16, 24 and 40 px), as the
   size tokens `pageInsetCompact`, `pageInsetMedium` and `pageInsetExpanded`, the CSS variables
   `--bf-size-page-inset-*`, and `bifrostPageInset(windowClass)` and `context.bifrostPageInset` in Dart.
+- `BifrostScaffold` lines the app's `AppBar` up with the page inset in every window class, the standard
+  toolbar of a compact or short window included: the title, or the leading icon's glyph, starts at the inset
+  and the last action's glyph ends at it, through the `AppBarTheme`; an `AppBar` that sets its own
+  `titleSpacing`, `leadingWidth` or `actionsPadding` keeps it.
 - The content widgets: the empty, loading and error states, `BifrostAdaptiveCollection`, `showBifrostDialog`
   with `showBifrostDialogRoute` and `BifrostDialogLayout` for dialogs whose actions follow their content,
   `BifrostToast`, `BifrostStatusPill` and `BifrostThemeModeControl`.

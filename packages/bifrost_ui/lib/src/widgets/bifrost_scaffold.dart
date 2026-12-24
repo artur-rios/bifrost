@@ -33,6 +33,12 @@ const double _railLabelMaxScale = 1.3;
 /// The largest text scale [AppBar] draws its title at.
 const double _appBarTitleMaxScale = 1.34;
 
+/// The size Material draws an app bar's icons at, and the room between an
+/// icon button's edge and its glyph: the theme pads every target to
+/// [BifrostSizes.minTarget].
+const double _appBarIconSize = 24;
+const double _glyphMargin = (BifrostSizes.minTarget - _appBarIconSize) / 2;
+
 const Key _moreKey = ValueKey('bifrost.more');
 const Key _moreSheetKey = ValueKey('bifrost.moreSheet');
 
@@ -114,23 +120,23 @@ class BifrostScaffold extends StatelessWidget {
     }
     if (!navigates) {
       return Scaffold(
-        appBar: appBar,
+        appBar: _shellAppBar(context, windowClass),
         body: SafeArea(child: body),
         floatingActionButton: floatingActionButton,
       );
     }
 
-    return _compact(context);
+    return _compact(context, windowClass);
   }
 
-  Widget _compact(BuildContext context) {
+  Widget _compact(BuildContext context, BifrostWindowClass windowClass) {
     final overflows = destinations.length > maxBarItems;
     final shown = overflows ? maxBarItems - 1 : destinations.length;
     final hiddenSelected = overflows && selectedIndex >= shown;
     final border = BifrostColors.of(context).border;
 
     return Scaffold(
-      appBar: appBar,
+      appBar: _shellAppBar(context, windowClass),
       // The bar keeps clear of the bottom of the window; the body of the rest.
       body: SafeArea(bottom: false, child: body),
       floatingActionButton: floatingActionButton,
@@ -214,7 +220,7 @@ class BifrostScaffold extends StatelessWidget {
       child: BifrostPanel(
         child: Scaffold(
           backgroundColor: colors.background,
-          appBar: appBar == null ? null : _displayAppBar(context, windowClass),
+          appBar: _shellAppBar(context, windowClass),
           body: body,
           floatingActionButton: floatingActionButton,
         ),
@@ -343,27 +349,39 @@ class BifrostScaffold extends StatelessWidget {
     );
   }
 
-  /// The app bar with a display title. The toolbar is 96 high at the normal
-  /// text size and grows as the title does: AppBar draws its title at most at
-  /// 1.34 times, so the toolbar is the title's line at that scale plus the room
-  /// around it that the 96 has at scale 1. Only an [AppBar] is restyled; any
-  /// other widget keeps its own height.
+  /// The app's app bar as the shell draws it. Only an [AppBar] is restyled;
+  /// any other widget is left as it is.
   ///
-  /// In a short window (a phone on its side, a tablet with the keyboard up)
-  /// the display form would leave the body a few dozen pixels: when the
-  /// visible height, the window's less the keyboard, is under
-  /// [BifrostSizes.shortWindow], the app bar keeps its standard form, the one a
-  /// compact window draws.
-  PreferredSizeWidget _displayAppBar(
+  /// In every form its title, leading icon and last action line up with the
+  /// page inset of [windowClass] (see [_ShellAppBar]).
+  ///
+  /// From medium up the title is a display size. The toolbar is 96 high at
+  /// the normal text size and grows as the title does: AppBar draws its title
+  /// at most at 1.34 times, so the toolbar is the title's line at that scale
+  /// plus the room around it that the 96 has at scale 1.
+  ///
+  /// A compact window keeps the standard form, the theme's toolbar height and
+  /// headline title. So does a short window (a phone on its side, a tablet
+  /// with the keyboard up), where the display form would leave the body a few
+  /// dozen pixels: one whose visible height, the window's less the keyboard,
+  /// is under [BifrostSizes.shortWindow].
+  PreferredSizeWidget? _shellAppBar(
     BuildContext context,
     BifrostWindowClass windowClass,
   ) {
-    final appBar = this.appBar!;
+    final appBar = this.appBar;
     if (appBar is! AppBar) return appBar;
+    final inset = bifrostPageInset(windowClass);
+    final titleGap = windowClass == BifrostWindowClass.compact
+        ? BifrostSpace.s16
+        : BifrostSpace.s24;
     final visibleHeight =
         MediaQuery.sizeOf(context).height -
         MediaQuery.viewInsetsOf(context).bottom;
-    if (visibleHeight < BifrostSizes.shortWindow) return appBar;
+    if (windowClass == BifrostWindowClass.compact ||
+        visibleHeight < BifrostSizes.shortWindow) {
+      return _ShellAppBar(appBar: appBar, inset: inset, titleGap: titleGap);
+    }
 
     final style = _titleStyle(context, windowClass);
     final line = (style?.fontSize ?? 0) * (style?.height ?? 1);
@@ -375,8 +393,10 @@ class BifrostScaffold extends StatelessWidget {
       scaled + _displayToolbarHeight - line,
     );
 
-    return _DisplayAppBar(
+    return _ShellAppBar(
       appBar: appBar,
+      inset: inset,
+      titleGap: titleGap,
       titleStyle: style,
       toolbarHeight: toolbarHeight,
     );
@@ -391,38 +411,121 @@ class BifrostScaffold extends StatelessWidget {
   }
 }
 
-/// Wraps an app bar so that its title is a display size and its toolbar
-/// [toolbarHeight] high, and reports the height the [Scaffold] must reserve for
-/// that. An [AppBar] that sets its own `toolbarHeight` or `titleTextStyle`
-/// overrides this display treatment.
-class _DisplayAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const _DisplayAppBar({
+/// Wraps an [AppBar] so that its toolbar lines up with the page inset, through
+/// the [AppBarTheme] it reads, and in the display form gives it a display
+/// title and a toolbar [toolbarHeight] high, reporting the height the
+/// [Scaffold] must reserve for that.
+///
+/// Without a leading widget the title starts at [inset]. With one, the
+/// leading box is twice [inset] plus the 24 px icon wide, and [AppBar] centres
+/// the icon in it, so the glyph starts at [inset]; the title starts
+/// [titleGap] after the glyph. The last action's glyph ends at [inset] from
+/// the other edge, and a long title ends before the actions, or at [inset]
+/// from that edge without them. Every button keeps its full target.
+///
+/// An [AppBar] that sets its own `titleSpacing`, `leadingWidth`,
+/// `actionsPadding`, `toolbarHeight` or `titleTextStyle` keeps that value.
+class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const _ShellAppBar({
     required this.appBar,
-    required this.titleStyle,
-    required this.toolbarHeight,
+    required this.inset,
+    required this.titleGap,
+    this.titleStyle,
+    this.toolbarHeight,
   });
 
   final AppBar appBar;
+
+  /// The page inset of the window class: see [bifrostPageInset].
+  final double inset;
+
+  /// From the leading glyph's end to the title's start.
+  final double titleGap;
+
+  /// Null keeps the theme's: the standard form.
   final TextStyle? titleStyle;
-  final double toolbarHeight;
+  final double? toolbarHeight;
 
   @override
-  Size get preferredSize => Size.fromHeight(
-    appBar.preferredSize.height - kToolbarHeight + toolbarHeight,
-  );
+  Size get preferredSize {
+    final height = toolbarHeight;
+    if (height == null) return appBar.preferredSize;
+
+    return Size.fromHeight(
+      appBar.preferredSize.height - kToolbarHeight + height,
+    );
+  }
+
+  /// Whether the app bar draws a leading widget: its own, or the drawer or
+  /// back button [AppBar] implies, by the same rule [AppBar] follows.
+  bool _hasLeading(BuildContext context) {
+    if (appBar.leading != null) return true;
+    if (!appBar.automaticallyImplyLeading) return false;
+    if (Scaffold.maybeOf(context)?.hasDrawer ?? false) return true;
+
+    return ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
+  }
+
+  /// Whether the app bar draws anything at its end: its actions, or the end
+  /// drawer button [AppBar] implies.
+  bool _hasTrailing(BuildContext context) {
+    if (appBar.actions?.isNotEmpty ?? false) return true;
+
+    return appBar.automaticallyImplyActions &&
+        (Scaffold.maybeOf(context)?.hasEndDrawer ?? false);
+  }
+
+  /// Keeps a title without actions after it [inset] from the end edge, when
+  /// the spacing that follows a leading widget leaves it less room: the
+  /// toolbar keeps clear of the window's safe-area padding, so more padding
+  /// at the end moves its end in and leaves the bar's background where it is.
+  Widget _endRoom(BuildContext context, double titleSpacing, Widget child) {
+    final room = inset - titleSpacing;
+    if (room <= 0 ||
+        !appBar.primary ||
+        appBar.titleSpacing != null ||
+        _hasTrailing(context)) {
+      return child;
+    }
+    final media = MediaQuery.of(context);
+    final end = switch (Directionality.of(context)) {
+      TextDirection.ltr => EdgeInsets.only(right: room),
+      TextDirection.rtl => EdgeInsets.only(left: room),
+    };
+
+    return MediaQuery(
+      data: media.copyWith(padding: media.padding + end),
+      child: child,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final leading = _hasLeading(context);
+    // The title follows the leading box, so with a leading widget the spacing
+    // is what is left of the gap once the box's room past the glyph is
+    // counted; from medium up that is negative.
+    final titleSpacing = leading ? titleGap - inset : inset;
+    // A negative spacing also lets the title run that far past its end: the
+    // actions take that room back, so a long title stops before them, and
+    // without actions the toolbar's end moves in (see [_endRoom]).
+    final actionsStart = max(0.0, -titleSpacing);
 
     return Theme(
       data: theme.copyWith(
         appBarTheme: theme.appBarTheme.copyWith(
           toolbarHeight: toolbarHeight,
           titleTextStyle: titleStyle,
+          titleSpacing: titleSpacing,
+          leadingWidth: 2 * inset + _appBarIconSize,
+          actionsPadding: EdgeInsetsDirectional.only(
+            start: actionsStart,
+            end: inset - _glyphMargin,
+          ),
         ),
       ),
-      child: appBar,
+      child: leading ? _endRoom(context, titleSpacing, appBar) : appBar,
     );
   }
 }
