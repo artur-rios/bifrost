@@ -16,3 +16,8 @@ const double disabledLabelOpacity = 0.38;
 
 /// Weight of a navigation destination's label.
 const FontWeight navigationLabelWeight = FontWeight.w600;
+
+/// Height of the line of a field's text, and of the content of a select (a
+/// dense dropdown is never lower, whatever its text): the two share it, so
+/// that both fields draw an outline as high as the control.
+const double fieldLineHeight = 24;

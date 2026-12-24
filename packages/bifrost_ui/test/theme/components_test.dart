@@ -125,23 +125,6 @@ void main() {
     expect(material.color, const Color(0xFF1459B3));
   });
 
-  testWidgets('GivenASearchBar_WhenRendered_ThenItsHintIsCentredOnItsIcon', (
-    t,
-  ) async {
-    await _pump(
-      t,
-      const SizedBox(
-        width: 400,
-        child: SearchBar(hintText: 'Search items', leading: Icon(Icons.search)),
-      ),
-    );
-
-    expect(
-      t.getCenter(find.text('Search items')).dy,
-      closeTo(t.getCenter(find.byIcon(Icons.search)).dy, 1.5),
-    );
-  });
-
   testWidgets(
     'GivenATextField_WhenRendered_ThenItsFloatingLabelIsAtLeast12Pixels',
     (t) async {
@@ -203,44 +186,6 @@ void main() {
             .height,
         44,
       );
-    });
-  }
-
-  for (final touch in [false, true]) {
-    final height = touch ? 48.0 : 44.0;
-    final name = touch
-        ? 'ForTouch_ThenItIsAsHighAsATouchButton'
-        : 'ForMouse_ThenItIsAsHighAsAButton';
-
-    testWidgets('GivenATextField_WhenRendered$name', (t) async {
-      await _pump(
-        t,
-        const SizedBox(
-          width: 300,
-          child: TextField(decoration: InputDecoration(labelText: 'Name')),
-        ),
-        theme: _light(touch: touch),
-      );
-
-      expect(t.getSize(find.byType(TextField)).height, height);
-    });
-
-    testWidgets('GivenASelect_WhenRendered$name', (t) async {
-      await _pump(
-        t,
-        SizedBox(
-          width: 300,
-          child: DropdownButtonFormField<String>(
-            initialValue: 'a',
-            decoration: const InputDecoration(labelText: 'Plan'),
-            items: const [DropdownMenuItem(value: 'a', child: Text('A'))],
-            onChanged: (_) {},
-          ),
-        ),
-        theme: _light(touch: touch),
-      );
-
-      expect(t.getSize(find.byType(InputDecorator)).height, height);
     });
   }
 
@@ -353,6 +298,152 @@ void main() {
       expect(sw.trackColor!.resolve(enabledOn), colors.accent);
     });
   }
+
+  // The box a field's border is drawn in (a private Material widget).
+  Finder borderBox() => find.byWidgetPredicate(
+    (w) => w.runtimeType.toString() == '_BorderContainer',
+  );
+
+  Widget select() => SizedBox(
+    width: 300,
+    child: DropdownButtonFormField<String>(
+      initialValue: 'a',
+      decoration: const InputDecoration(labelText: 'Plan'),
+      items: const [DropdownMenuItem(value: 'a', child: Text('A'))],
+      onChanged: (_) {},
+    ),
+  );
+
+  for (final touch in [false, true]) {
+    final control = touch ? 48.0 : 44.0;
+    final mode = touch ? 'Touch' : 'Mouse';
+
+    testWidgets(
+      'GivenATextField_WhenRendered${mode}_ThenItsOutlineIsAsHighAsAControl',
+      (t) async {
+        await _pump(
+          t,
+          const SizedBox(
+            width: 300,
+            child: TextField(decoration: InputDecoration(labelText: 'Name')),
+          ),
+          theme: _light(touch: touch),
+        );
+
+        expect(t.getSize(borderBox()).height, control);
+      },
+    );
+
+    testWidgets(
+      'GivenATextFieldWithHelperOrError_WhenRendered${mode}_ThenTheOutlineKeepsItsHeight',
+      (t) async {
+        await _pump(
+          t,
+          const SizedBox(
+            width: 300,
+            child: Column(
+              children: [
+                TextField(
+                  decoration: InputDecoration(
+                    labelText: 'A',
+                    helperText: 'Help',
+                  ),
+                ),
+                TextField(
+                  decoration: InputDecoration(labelText: 'B', errorText: 'Bad'),
+                ),
+              ],
+            ),
+          ),
+          theme: _light(touch: touch),
+        );
+
+        for (final e in borderBox().evaluate()) {
+          expect((e.renderObject! as RenderBox).size.height, control);
+        }
+        expect(borderBox(), findsNWidgets(2));
+      },
+    );
+
+    testWidgets(
+      'GivenASelect_WhenRendered${mode}_ThenItsOutlineIsAsHighAsAControl',
+      (t) async {
+        await _pump(t, select(), theme: _light(touch: touch));
+
+        expect(t.getSize(borderBox()).height, control);
+      },
+    );
+  }
+
+  for (final scale in [1.0, 2.0]) {
+    testWidgets(
+      'GivenASearchBar_WhenRenderedAtTextScale${scale.round()}_ThenItsHintIsCentredOnItsIcon',
+      (t) async {
+        await t.pumpWidget(
+          MaterialApp(
+            theme: _light(),
+            builder: (context, app) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(scale)),
+              child: app!,
+            ),
+            home: const Scaffold(
+              body: Center(
+                child: SizedBox(
+                  width: 400,
+                  child: SearchBar(
+                    hintText: 'Search items',
+                    leading: Icon(Icons.search),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        expect(
+          t.getCenter(find.text('Search items')).dy,
+          closeTo(t.getCenter(find.byIcon(Icons.search)).dy, 1.5),
+        );
+        // The bar is its 44 minimum, or the scaled line of the text when that is
+        // higher (a 22 line at 2x is 44): it never doubles to 88.
+        expect(t.getSize(find.byType(SearchBar)).height, closeTo(44, 1));
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenATextField_WhenRenderedAtTextScale2_ThenItGrowsAndKeepsItsText',
+    (t) async {
+      await t.pumpWidget(
+        MaterialApp(
+          theme: _light(),
+          builder: (context, app) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: app!,
+          ),
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 300,
+                child: TextField(
+                  controller: TextEditingController(text: 'Ada'),
+                  decoration: const InputDecoration(labelText: 'Name'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      final text = t.getSize(find.byType(EditableText));
+      // 2 x the 24 line, in a box no lower than at scale 1.
+      expect(text.height, closeTo(48, 1));
+      expect(t.getSize(borderBox()).height, greaterThanOrEqualTo(text.height));
+      expect(t.takeException(), isNull);
+    },
+  );
 
   testWidgets(
     'GivenAFilledIconButton_WhenRenderedInLight_ThenItsIconIsOnAccent',
