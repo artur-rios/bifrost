@@ -19,6 +19,7 @@ class InputsPage extends StatefulWidget {
 class _InputsPageState extends State<InputsPage> {
   bool _checked = true;
   bool _switched = true;
+  bool _off = false;
   String _radio = 'monthly';
   String? _plan = 'team';
 
@@ -116,7 +117,14 @@ class _InputsPageState extends State<InputsPage> {
                   onChanged: (v) => setState(() => _switched = v),
                 ),
               ),
-              const _Labelled('Off', Switch(value: false, onChanged: null)),
+              _Labelled(
+                'Off',
+                Switch(value: _off, onChanged: (v) => setState(() => _off = v)),
+              ),
+              const _Labelled(
+                'Disabled, off',
+                Switch(value: false, onChanged: null),
+              ),
               const _Labelled(
                 'Disabled, on',
                 Switch(value: true, onChanged: null),
