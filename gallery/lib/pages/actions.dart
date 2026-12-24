@@ -1,3 +1,4 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
@@ -133,6 +134,26 @@ class _ActionsPageState extends State<ActionsPage> {
               InputChip(label: const Text('Input'), onDeleted: noop),
               const ActionChip(label: Text('Disabled'), onPressed: null),
             ],
+          ),
+        ),
+        GallerySection(
+          title: 'On a card',
+          // The fills that sit on a card (a tonal button, a neutral pill)
+          // are a step past its tone.
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(BifrostSpace.s16),
+              child: GalleryWrap(
+                children: <Widget>[
+                  const BifrostStatusPill(label: 'Owner'),
+                  FilledButton.tonal(
+                    onPressed: noop,
+                    child: const Text('Manage payment'),
+                  ),
+                  OutlinedButton(onPressed: noop, child: const Text('Cancel')),
+                ],
+              ),
+            ),
           ),
         ),
       ],
