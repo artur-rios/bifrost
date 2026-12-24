@@ -134,8 +134,10 @@ ThemeData applySurfaces(
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: c.accent,
-      linearTrackColor: c.raised,
-      circularTrackColor: c.raised,
+      // The line tone: a track in `raised` vanished on a card, which is
+      // `raised` too.
+      linearTrackColor: c.border,
+      circularTrackColor: c.border,
     ),
     badgeTheme: BadgeThemeData(
       backgroundColor: c.accent,

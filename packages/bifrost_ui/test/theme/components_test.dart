@@ -921,4 +921,23 @@ void main() {
       expect(_dark().dataTableTheme.columnSpacing, BifrostSpace.s24);
     },
   );
+
+  for (final (name, theme) in [('Light', _light()), ('Dark', _dark())]) {
+    test(
+      'GivenThe${name}Theme_WhenTheProgressIndicatorsAreThemed_ThenTheirTrackIsTheBorderToneUnlikeEverySurface',
+      () {
+        final c = theme.extension<BifrostColors>()!;
+        final progress = theme.progressIndicatorTheme;
+        expect(progress.linearTrackColor, c.border);
+        expect(progress.circularTrackColor, c.border);
+        for (final (tone, surface) in [
+          ('background', c.background),
+          ('surface', c.surface),
+          ('raised', c.raised),
+        ]) {
+          expect(progress.linearTrackColor, isNot(surface), reason: tone);
+        }
+      },
+    );
+  }
 }
