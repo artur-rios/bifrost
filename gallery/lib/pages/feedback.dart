@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
 
+/// Width of one state view; no token for it.
+const double _stateViewWidth = 340;
+
 class FeedbackPage extends StatelessWidget {
   const FeedbackPage({super.key});
 
@@ -80,7 +83,10 @@ class FeedbackPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              SizedBox(width: 560, child: LinearProgressIndicator(value: 0.6)),
+              SizedBox(
+                width: BifrostSizes.formMax,
+                child: LinearProgressIndicator(value: 0.6),
+              ),
               SizedBox(height: BifrostSpace.s16),
               GalleryWrap(
                 children: <Widget>[
@@ -104,6 +110,6 @@ class _Framed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(width: 340, child: child);
+    return SizedBox(width: _stateViewWidth, child: child);
   }
 }

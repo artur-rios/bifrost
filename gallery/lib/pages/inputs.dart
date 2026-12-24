@@ -1,6 +1,10 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
+
+/// Width of the column of fields (the form width of the design system).
+const double _formWidth = BifrostSizes.formMax;
 
 class InputsPage extends StatefulWidget {
   const InputsPage({super.key, this.focusNode});
@@ -72,8 +76,8 @@ class _InputsPageState extends State<InputsPage> {
         GallerySection(
           title: 'Selection',
           child: Wrap(
-            spacing: 40,
-            runSpacing: 12,
+            spacing: BifrostSpace.s40,
+            runSpacing: BifrostSpace.s12,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
               _Labelled(
@@ -87,6 +91,10 @@ class _InputsPageState extends State<InputsPage> {
                 'Disabled',
                 Checkbox(value: false, onChanged: null),
               ),
+              const _Labelled(
+                'Disabled, on',
+                Checkbox(value: true, onChanged: null),
+              ),
               RadioGroup<String>(
                 groupValue: _radio,
                 onChanged: (v) => setState(() => _radio = v ?? _radio),
@@ -95,7 +103,7 @@ class _InputsPageState extends State<InputsPage> {
                   children: <Widget>[
                     Radio<String>(value: 'monthly'),
                     Text('Monthly'),
-                    SizedBox(width: 16),
+                    SizedBox(width: BifrostSpace.s16),
                     Radio<String>(value: 'yearly'),
                     Text('Yearly'),
                   ],
@@ -109,13 +117,17 @@ class _InputsPageState extends State<InputsPage> {
                 ),
               ),
               const _Labelled('Off', Switch(value: false, onChanged: null)),
+              const _Labelled(
+                'Disabled, on',
+                Switch(value: true, onChanged: null),
+              ),
             ],
           ),
         ),
         GallerySection(
           title: 'Search',
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
+            constraints: const BoxConstraints(maxWidth: _formWidth),
             child: const SearchBar(
               hintText: 'Search items',
               leading: Icon(Icons.search),
@@ -136,11 +148,11 @@ class _Fields extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: 560),
+      constraints: const BoxConstraints(maxWidth: _formWidth),
       child: Column(
         children: <Widget>[
           for (var i = 0; i < children.length; i++) ...<Widget>[
-            if (i > 0) const SizedBox(height: 20),
+            if (i > 0) const SizedBox(height: BifrostSpace.s20),
             children[i],
           ],
         ],
@@ -160,7 +172,11 @@ class _Labelled extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: <Widget>[control, const SizedBox(width: 8), Text(label)],
+      children: <Widget>[
+        control,
+        const SizedBox(width: BifrostSpace.s8),
+        Text(label),
+      ],
     );
   }
 }

@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
 
+final String _gap = BifrostSizes.panelGap.round().toString();
+final String _radius = BifrostRadius.card.round().toString();
+
 class ShellPage extends StatelessWidget {
   const ShellPage({super.key, this.themeMode = ThemeMode.system});
 
@@ -25,7 +28,7 @@ class ShellPage extends StatelessWidget {
           title: 'Window class',
           child: Text(
             'This window is ${windowClass.name}: '
-            '${windowClass == BifrostWindowClass.compact ? 'edge to edge with a bottom bar' : 'floating panels on the ground, 8 px apart'}.',
+            '${windowClass == BifrostWindowClass.compact ? 'edge to edge with a bottom bar' : 'floating panels on the ground, $_gap px apart'}.',
             style: text.bodyMedium,
           ),
         ),
@@ -44,7 +47,7 @@ class ShellPage extends StatelessWidget {
                   padding: const EdgeInsets.all(BifrostSpace.s16),
                   child: Text(
                     'A floating panel on the ground: the background colour, '
-                    'radius 12, 8 px around it.',
+                    'radius $_radius, $_gap px around it.',
                     style: text.bodyMedium,
                   ),
                 ),
@@ -58,7 +61,7 @@ class ShellPage extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.all(BifrostSpace.s16),
               child: Text(
-                'A flat card: radius 12 and no shadow.',
+                'A flat card: radius $_radius and no shadow.',
                 style: text.bodyMedium,
               ),
             ),

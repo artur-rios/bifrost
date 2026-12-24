@@ -3,6 +3,16 @@ import 'package:material_ui/material_ui.dart';
 
 import 'common.dart';
 
+/// Sizes of the demos of this page; the design system has no token for them.
+const double _swatchWidth = 104;
+const double _swatchHeight = 56;
+const double _radiusBlockWidth = 96;
+const double _radiusBlockHeight = 48;
+
+/// A font size as a caption: 52, 15.5.
+String _size(double? size) =>
+    size == null ? '' : size.toStringAsFixed(size % 1 == 0 ? 0 : 1);
+
 class FoundationsPage extends StatelessWidget {
   const FoundationsPage({super.key});
 
@@ -42,15 +52,15 @@ class FoundationsPage extends StatelessWidget {
       ('mosaic', BifrostAccents.mosaic),
     ];
     final styles = <(String, TextStyle?)>[
-      ('Display, expanded 52', text.displayLarge),
-      ('Display, medium 40', text.displayMedium),
-      ('Display, compact 34', text.displaySmall),
-      ('Headline 21', text.headlineSmall),
-      ('Title 15.5', text.titleMedium),
-      ('Body 15', text.bodyMedium),
-      ('Button 15', text.labelLarge),
-      ('Small 13.5', text.bodySmall),
-      ('LABEL 12', text.labelSmall),
+      ('Display, expanded', text.displayLarge),
+      ('Display, medium', text.displayMedium),
+      ('Display, compact', text.displaySmall),
+      ('Headline', text.headlineSmall),
+      ('Title', text.titleMedium),
+      ('Body', text.bodyMedium),
+      ('Button', text.labelLarge),
+      ('Small', text.bodySmall),
+      ('LABEL', text.labelSmall),
     ];
 
     return GalleryPage(
@@ -88,15 +98,19 @@ class FoundationsPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               for (final (name, style) in styles) ...<Widget>[
-                Text(name, style: style, maxLines: 1),
+                Text(
+                  '$name ${_size(style?.fontSize)}',
+                  style: style,
+                  maxLines: 1,
+                ),
                 const SizedBox(height: BifrostSpace.s8),
               ],
               Text(
-                'Mono 13: 0x1F4A · 2026-12-24',
+                'Mono ${_size(BifrostTypeScale.mono.size)}: 0x1F4A · 2026-12-24',
                 style: TextStyle(
                   fontFamily: BifrostFonts.mono,
                   package: BifrostFonts.package,
-                  fontSize: 13,
+                  fontSize: BifrostTypeScale.mono.size,
                   color: colors.text,
                 ),
               ),
@@ -127,12 +141,19 @@ class FoundationsPage extends StatelessWidget {
           child: GalleryWrap(
             children: <Widget>[
               for (final (name, radius) in const <(String, double)>[
-                ('field 8', BifrostRadius.field),
-                ('card 12', BifrostRadius.card),
-                ('dialog 16', BifrostRadius.dialog),
+                ('field', BifrostRadius.field),
+                ('card', BifrostRadius.card),
+                ('dialog', BifrostRadius.dialog),
                 ('pill', BifrostRadius.pill),
               ])
-                _Block(name, width: 96, height: 48, radius: radius),
+                _Block(
+                  radius < BifrostRadius.pill
+                      ? '$name ${radius.round()}'
+                      : name,
+                  width: _radiusBlockWidth,
+                  height: _radiusBlockHeight,
+                  radius: radius,
+                ),
             ],
           ),
         ),
@@ -152,7 +173,7 @@ class _Swatch extends StatelessWidget {
     final colors = BifrostColors.of(context);
 
     return SizedBox(
-      width: 104,
+      width: _swatchWidth,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -162,7 +183,10 @@ class _Swatch extends StatelessWidget {
               borderRadius: BorderRadius.circular(BifrostRadius.field),
               border: Border.all(color: colors.border),
             ),
-            child: const SizedBox(height: 56, width: double.infinity),
+            child: const SizedBox(
+              height: _swatchHeight,
+              width: double.infinity,
+            ),
           ),
           const SizedBox(height: BifrostSpace.s4),
           Text(

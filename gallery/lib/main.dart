@@ -86,7 +86,7 @@ class _GalleryState extends State<_Gallery> {
   late int _index = widget.initial;
 
   static const List<BifrostDestination> _destinations = <BifrostDestination>[
-    BifrostDestination(icon: Icons.palette_outlined, label: 'Basics'),
+    BifrostDestination(icon: Icons.palette_outlined, label: 'Foundations'),
     BifrostDestination(icon: Icons.touch_app_outlined, label: 'Actions'),
     BifrostDestination(icon: Icons.edit_note, label: 'Inputs'),
     BifrostDestination(icon: Icons.table_chart_outlined, label: 'Data'),
