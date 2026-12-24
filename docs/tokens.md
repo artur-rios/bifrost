@@ -21,7 +21,7 @@ fall out of date.
 
 | Group in `tokens.json` | What it is | In Dart | In CSS |
 |---|---|---|---|
-| `color.neutral` | The greys of every app, light and dark: `ground`, `background`, `surface`, `raised`, `hover`, `border`, `fieldBorder`, `text`, `muted` | `BifrostColors` (through the theme) | `--bf-ground`, `--bf-background`, ... |
+| `color.neutral` | The greys of every app, light and dark: `ground`, `background`, `surface`, `raised`, `hover`, `container`, `border`, `fieldBorder`, `text`, `muted` | `BifrostColors` (through the theme) | `--bf-ground`, `--bf-background`, ... |
 | `color.semantic` | `success`, `warning`, `error`, `info`, the same in every app | `BifrostColors` | `--bf-success`, ... |
 | `color.onAccent`, `color.tint`, `color.logoTile` | Text on an accent fill, how strongly a colour is mixed into a tint, and the logo tile colour | `BifrostOnAccent`, `BifrostColors.accentTint` | `--bf-on-accent`, `--bf-accent-tint` |
 | `color.focusOverlay` | The opacity of `text` that marks a focused row, toggle or navigation item, one per theme | `BifrostFocusOverlay`, `BifrostColors.focusOverlay` | `--bf-focus-overlay` |
@@ -36,6 +36,24 @@ fall out of date.
 | `size` | Control, row and navigation heights, panel gap, content maximums, focus ring and its offset, minimum target, the height under which a window is short, and the page inset of each window class (`pageInsetCompact`, `pageInsetMedium`, `pageInsetExpanded`) | `BifrostSizes`; the page inset also as `bifrostPageInset(windowClass)` and `context.bifrostPageInset` | `--bf-size-<name>`, for example `--bf-size-focus-offset` and `--bf-size-page-inset-compact` |
 
 The neutrals and semantic colours are the same in all nine apps and are never overridden by one.
+
+### The surface ladder
+
+Each surface sits on the one before it and is a visible step from it, in both themes:
+
+| Step | Light | Dark |
+|---|---|---|
+| The page (`background`) | `background` `#ffffff` | `background` `#121212` |
+| A dialog, sheet or menu | `background` `#ffffff` | `surface` `#1b1b1b` |
+| A card | `raised` `#f0f0f0` | `surface` `#1b1b1b` |
+| A fill on a card (`container`) | `container` `#e4e4e4` | `container` `#262626` |
+
+`container` is the tonal button's fill, `ColorScheme.secondaryContainer`, `surfaceContainerHigh` and
+`surfaceContainerHighest`, the elevated button, the search bar, a switch's track when off, a selected list
+tile and the neutral `BifrostStatusPill`. Against the card it is 1.12:1 in light and 1.14:1 in dark, and
+against the page 1.27:1 and 1.24:1. In dark it has `raised`'s value; in light it is one step darker than
+the card, because the light card is `raised`. The contrast gate checks `text`, `muted` and every accent on
+it.
 
 The `label` type style is not uppercase, in Dart or in CSS: a text style cannot change case, and the package
 does not rewrite an app's strings.

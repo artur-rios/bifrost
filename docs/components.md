@@ -52,6 +52,10 @@ Things an adopter should know, because they differ from stock Material:
 
 - A text field's label stays on the outline.
 - In dark mode dialogs, bottom sheets and menus use the `surface` tone, one step above `background`.
+- A light card is `raised`, not `surface`. What sits on a card (the tonal button, the container roles of
+  the colour scheme, the neutral status pill, the search bar, a switch's track when off) is the
+  `container` tone, one step past the card in both themes (see
+  [the surface ladder](tokens.md#the-surface-ladder)).
 - A data table's columns are `BifrostSpace.s24` apart, not Material's 56, so a four-column table fits a
   medium window.
 - The headline is one size, 21/28 (`BifrostTypeScale.headline`), in every window class. The display style has three sizes (compact,
@@ -72,7 +76,7 @@ Things an adopter should know, because they differ from stock Material:
     also `ThemeData.focusColor`). Text on it is gated at 4.5:1; muted text on it is not, and is lower.
 - The selected segment of a segmented control is drawn in the accent on the accent tint, so its state is
   not carried by the tint alone.
-- A selected list tile reads in the text colour, title and subtitle alike, on the `raised` tone. A list
+- A selected list tile reads in the text colour, title and subtitle alike, on the `container` tone. A list
   tile's leading and trailing text is the small style in `muted`.
 - Dividers and `ThemeData.dividerColor` are the `border` colour.
 - A dialog is at least 280 px wide (Material's own minimum), however short its content.

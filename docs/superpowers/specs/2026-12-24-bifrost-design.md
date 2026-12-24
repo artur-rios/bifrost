@@ -114,6 +114,7 @@ Neutrals, the same in every app:
 | `surface` | `#ffffff` | `#1b1b1b` | Cards on a panel (light mode separates cards with `raised` or a border) |
 | `raised` | `#f0f0f0` | `#262626` | Selected nav item, search field, chips, cards in light |
 | `hover` | `#f6f6f6` | `#1c1c1c` | Row and item hover |
+| `container` (as built: added because a fill in `raised` vanished on a light card, which is `raised`) | `#e4e4e4` | `#262626` | Fills that sit on a card: the tonal button, the container roles, a neutral pill, the search field, a selected row |
 | `border` | `#e2e2e2` | `#2c2c2c` | Dividers, card borders |
 | `fieldBorder` | `#858585` | `#7c7c7c` | Input outlines (3:1 against the panel) |
 | `text` | `#0a0a0a` | `#ffffff` | Primary text |

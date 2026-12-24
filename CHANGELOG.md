@@ -28,6 +28,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The page inset, the horizontal padding of a page's content per window class (16, 24 and 40 px), as the
   size tokens `pageInsetCompact`, `pageInsetMedium` and `pageInsetExpanded`, the CSS variables
   `--bf-size-page-inset-*`, and `bifrostPageInset(windowClass)` and `context.bifrostPageInset` in Dart.
+- The `container` neutral tone (`#e4e4e4` light, `#262626` dark), as `BifrostColors.container` and
+  `--bf-container`: the fill of what sits on a card, one step past the card in both themes. The tonal button,
+  the colour scheme's container roles, the elevated button, the search bar, a switch's track when off, a
+  selected list tile and the neutral status pill use it.
 - `BifrostScaffold` lines the app's `AppBar` up with the page inset in every window class, the standard
   toolbar of a compact or short window included: the title, or the leading glyph, starts at the inset and
   the last action's glyph ends at it. It gives the toolbar a 48 px leading box and moves the whole row in
