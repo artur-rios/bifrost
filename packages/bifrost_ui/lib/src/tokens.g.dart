@@ -239,6 +239,8 @@ abstract final class BifrostSizes {
   static const double focusOffset = 2;
 
   static const double minTarget = 48;
+
+  static const double shortWindow = 480;
 }
 
 class BifrostTypeStyle {

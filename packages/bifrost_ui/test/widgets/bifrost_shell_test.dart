@@ -460,6 +460,85 @@ void main() {
       },
     );
 
+    // The standard form: what a compact window draws, the theme's own app
+    // bar (Material's toolbar height and the headline title).
+    final standardHeight =
+        BifrostTheme.light(
+          accent: BifrostAccents.heimdall,
+          touchTargets: true,
+        ).appBarTheme.toolbarHeight ??
+        kToolbarHeight;
+    final standardTitle = BifrostTypeScale.headline.size;
+
+    double titleSize(WidgetTester t) => t
+        .renderObject<RenderParagraph>(find.text('Title'))
+        .text
+        .style!
+        .fontSize!;
+
+    for (final (inset, why) in [
+      (200.0, 'WithTheKeyboardUp'),
+      (0.0, 'WithoutAnInset'),
+    ]) {
+      testWidgets(
+        'GivenAn800By400Window${why}_WhenRendered_ThenTheAppBarIsInItsStandardForm',
+        (t) async {
+          _size(t, 800, height: 400);
+          t.view.viewInsets = FakeViewPadding(bottom: inset);
+          await _pump(
+            t,
+            destinations: _destinations(3),
+            appBar: AppBar(title: const Text('Title')),
+          );
+
+          expect(t.getSize(find.byType(AppBar)).height, standardHeight);
+          expect(titleSize(t), standardTitle);
+          expect(find.byType(NavigationRail), findsOneWidget);
+          expect(find.byType(BifrostPanel), findsWidgets);
+        },
+      );
+    }
+
+    testWidgets(
+      'GivenAn800By600Window_WhenRendered_ThenTheAppBarIsInItsDisplayForm',
+      (t) async {
+        _size(t, 800, height: 600);
+        await _pump(
+          t,
+          destinations: _destinations(3),
+          appBar: AppBar(title: const Text('Title')),
+        );
+
+        expect(t.getSize(find.byType(AppBar)).height, 96);
+        expect(titleSize(t), BifrostTypeScale.displayMedium.size);
+      },
+    );
+
+    testWidgets(
+      'GivenAn800By600Window_WhenTheKeyboardOpensAndCloses_ThenTheAppBarSwitchesForms',
+      (t) async {
+        _size(t, 800, height: 600);
+        await _pump(
+          t,
+          destinations: _destinations(3),
+          appBar: AppBar(title: const Text('Title')),
+          body: const TextField(),
+        );
+        expect(t.getSize(find.byType(AppBar)).height, 96);
+
+        t.view.viewInsets = const FakeViewPadding(bottom: 200);
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        expect(t.getSize(find.byType(AppBar)).height, standardHeight);
+        expect(titleSize(t), standardTitle);
+
+        t.view.resetViewInsets();
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        expect(t.getSize(find.byType(AppBar)).height, 96);
+      },
+    );
+
     testWidgets(
       'GivenAnAppBarThatIsNotAnAppBar_WhenRenderedFromMediumUp_ThenItKeepsItsOwnHeight',
       (t) async {

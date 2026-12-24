@@ -57,6 +57,13 @@ test('given the tokens, when css is rendered, then every size token is a px vari
   assert.match(css, /--bf-size-focus-offset:2px;/);
 });
 
+test('given the tokens, when rendered, then the short-window height is a size in Dart and CSS', () => {
+  const t = loadTokens();
+  assert.equal(t.size.shortWindow, 480);
+  assert.match(renderCss(t)['bifrost.css'], /--bf-size-short-window:480px;/);
+  assert.match(renderDart(t), /static const double shortWindow = 480;/);
+});
+
 test('given the tokens, when css is rendered, then the focus overlay is the text colour at its opacity per theme', () => {
   const css = renderCss(loadTokens())['bifrost.css'];
   assert.match(css, /:root\{[^}]*--bf-focus-overlay:rgb\(10 10 10 \/ 0\.46\)/);

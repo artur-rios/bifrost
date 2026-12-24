@@ -348,12 +348,22 @@ class BifrostScaffold extends StatelessWidget {
   /// 1.34 times, so the toolbar is the title's line at that scale plus the room
   /// around it that the 96 has at scale 1. Only an [AppBar] is restyled; any
   /// other widget keeps its own height.
+  ///
+  /// In a short window (a phone on its side, a tablet with the keyboard up)
+  /// the display form would leave the body a few dozen pixels: when the
+  /// visible height, the window's less the keyboard, is under
+  /// [BifrostSizes.shortWindow], the app bar keeps its standard form, the one a
+  /// compact window draws.
   PreferredSizeWidget _displayAppBar(
     BuildContext context,
     BifrostWindowClass windowClass,
   ) {
     final appBar = this.appBar!;
     if (appBar is! AppBar) return appBar;
+    final visibleHeight =
+        MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom;
+    if (visibleHeight < BifrostSizes.shortWindow) return appBar;
 
     final style = _titleStyle(context, windowClass);
     final line = (style?.fontSize ?? 0) * (style?.height ?? 1);

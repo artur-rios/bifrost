@@ -56,6 +56,7 @@ const String bifrostCss = r''':root{
 --bf-size-focus-ring:2px;
 --bf-size-focus-offset:2px;
 --bf-size-min-target:48px;
+--bf-size-short-window:480px;
 --bf-type-display-size:52px;
 --bf-type-display-size-compact:34px;
 --bf-type-display-size-medium:40px;
