@@ -118,6 +118,9 @@ ThemeData applySurfaces(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(_toastRadius),
       ),
+      // The page's own margin, so that from medium up the toast sits inside
+      // the content panel rather than on its edge.
+      insetPadding: const EdgeInsets.all(BifrostSpace.s16),
       elevation: floatingElevation,
     ),
     dividerTheme: DividerThemeData(

@@ -144,6 +144,24 @@ void main() {
       },
     );
 
+    for (final width in [360.0, 1440.0]) {
+      testWidgets(
+        'GivenAWindow${width.round()}Wide_WhenAToastIsShown_ThenItKeepsSixteenFromTheEdges',
+        (t) async {
+          sizeWindow(t, width);
+          final context = await _context(t);
+
+          BifrostToast.show(context, 'Saved');
+          await t.pumpAndSettle();
+
+          final shape = _toastShape(t);
+          final window = t.view.physicalSize / t.view.devicePixelRatio;
+          expect(window.height - shape.bottom, BifrostSpace.s16);
+          if (width < 600) expect(shape.left, BifrostSpace.s16);
+        },
+      );
+    }
+
     testWidgets(
       'GivenACompactWindow_WhenAToastIsShown_ThenItKeepsTheMarginForm',
       (t) async {
