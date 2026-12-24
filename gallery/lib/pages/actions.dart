@@ -33,6 +33,7 @@ class _ActionsPageState extends State<ActionsPage> {
           child: GalleryWrap(
             children: <Widget>[
               FilledButton(onPressed: noop, child: const Text('Filled')),
+              FilledButton.tonal(onPressed: noop, child: const Text('Tonal')),
               OutlinedButton(onPressed: noop, child: const Text('Outlined')),
               TextButton(onPressed: noop, child: const Text('Text')),
               FilledButton.icon(
@@ -58,6 +59,7 @@ class _ActionsPageState extends State<ActionsPage> {
           child: GalleryWrap(
             children: <Widget>[
               FilledButton(onPressed: null, child: Text('Filled')),
+              FilledButton.tonal(onPressed: null, child: Text('Tonal')),
               OutlinedButton(onPressed: null, child: Text('Outlined')),
               TextButton(onPressed: null, child: Text('Text')),
               IconButton(onPressed: null, icon: Icon(Icons.favorite_border)),
