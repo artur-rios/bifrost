@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
+import 'constants.dart';
 
 /// Themes the cards, the floating surfaces (dialog, sheet, menus, tooltip,
 /// snack bar) and the dividers, scrollbars, progress indicators and badges.
@@ -40,7 +41,7 @@ ThemeData applySurfaces(
     dialogTheme: DialogThemeData(
       backgroundColor: floating,
       surfaceTintColor: transparent,
-      elevation: 2,
+      elevation: floatingElevation,
       shape: dialogShape,
       titleTextStyle: headline,
       contentTextStyle: body,
@@ -50,7 +51,7 @@ ThemeData applySurfaces(
       backgroundColor: floating,
       surfaceTintColor: transparent,
       modalBackgroundColor: floating,
-      elevation: 2,
+      elevation: floatingElevation,
       showDragHandle: true,
       dragHandleColor: c.fieldBorder,
       shape: const RoundedRectangleBorder(
@@ -63,14 +64,14 @@ ThemeData applySurfaces(
       style: MenuStyle(
         backgroundColor: WidgetStatePropertyAll(floating),
         surfaceTintColor: const WidgetStatePropertyAll(transparent),
-        elevation: const WidgetStatePropertyAll(2),
+        elevation: const WidgetStatePropertyAll(floatingElevation),
         shape: WidgetStatePropertyAll(menuShape),
       ),
     ),
     popupMenuTheme: PopupMenuThemeData(
       color: floating,
       surfaceTintColor: transparent,
-      elevation: 2,
+      elevation: floatingElevation,
       shape: menuShape,
       textStyle: body,
     ),
@@ -90,11 +91,17 @@ ThemeData applySurfaces(
       backgroundColor: c.inverse,
       contentTextStyle: small,
       actionTextColor: c.onInverse,
-      disabledActionTextColor: c.onInverse.withValues(alpha: 0.38),
+      disabledActionTextColor: c.onInverse.withValues(
+        alpha: disabledLabelOpacity,
+      ),
       shape: const StadiumBorder(),
-      elevation: 2,
+      elevation: floatingElevation,
     ),
-    dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
+    dividerTheme: DividerThemeData(
+      color: c.border,
+      thickness: hairline,
+      space: hairline,
+    ),
     scrollbarTheme: ScrollbarThemeData(
       thumbColor: WidgetStatePropertyAll(c.fieldBorder),
       radius: const Radius.circular(BifrostRadius.pill),

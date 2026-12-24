@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
+import 'constants.dart';
 
 /// Height of a data table's heading row, from the mock stylesheet.
 const double _headingRowHeight = 38;
@@ -23,10 +24,10 @@ ThemeData applyData(
       titleTextStyle: title,
       subtitleTextStyle: small,
       iconColor: c.muted,
-      textColor: c.text,
+      // ListTile gives title and subtitle the same colour once selected, so
+      // a selected tile reads in the text colour throughout.
       selectedColor: c.text,
       selectedTileColor: c.raised,
-      minTileHeight: BifrostSizes.row,
       contentPadding: const EdgeInsets.symmetric(horizontal: BifrostSpace.s16),
     ),
     dataTableTheme: DataTableThemeData(
@@ -35,7 +36,7 @@ ThemeData applyData(
       dataRowMinHeight: BifrostSizes.row,
       dataRowMaxHeight: double.infinity,
       dataTextStyle: body,
-      dividerThickness: 1,
+      dividerThickness: hairline,
       horizontalMargin: BifrostSpace.s16,
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: c.border)),

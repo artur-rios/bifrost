@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
+import 'constants.dart';
 
 /// Height of the bottom navigation bar, from the mock stylesheet.
 const double _navigationBarHeight = 64;
@@ -19,7 +20,7 @@ ThemeData applyNavigation(
   final small = bifrostTypeStyle(BifrostTypeScale.small, c.text);
 
   TextStyle navLabel(Set<WidgetState> s) => small.copyWith(
-    fontWeight: FontWeight.w600,
+    fontWeight: navigationLabelWeight,
     color: s.contains(WidgetState.selected) ? c.text : c.muted,
   );
 

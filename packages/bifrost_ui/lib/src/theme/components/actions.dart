@@ -3,13 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
+import 'constants.dart';
 
 /// Horizontal padding of a button, from the mock stylesheet.
 const double _buttonPadding = 22;
-
-/// The opacity of a disabled control's fill and of its label.
-const double _disabledFill = 0.12;
-const double _disabledLabel = 0.38;
 
 /// Themes the buttons, the segmented button, the chips and the floating
 /// action button.
@@ -42,13 +39,13 @@ ThemeData applyActions(
 
   Color? disabledFill(Set<WidgetState> s, Color enabled) {
     return s.contains(WidgetState.disabled)
-        ? c.text.withValues(alpha: _disabledFill)
+        ? c.text.withValues(alpha: disabledFillOpacity)
         : enabled;
   }
 
   Color disabledText(Set<WidgetState> s, Color enabled) {
     return s.contains(WidgetState.disabled)
-        ? c.text.withValues(alpha: _disabledLabel)
+        ? c.text.withValues(alpha: disabledLabelOpacity)
         : enabled;
   }
 

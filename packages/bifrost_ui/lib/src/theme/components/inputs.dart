@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
+import 'constants.dart';
 
 /// Outline width of a checkbox box, from the mock stylesheet.
 const double _checkboxOutline = 2;
@@ -18,7 +19,7 @@ ThemeData applyInputs(
   final body = bifrostTypeStyle(BifrostTypeScale.body, c.text);
   final radius = BorderRadius.circular(BifrostRadius.field);
 
-  OutlineInputBorder border(Color color, [double width = 1]) {
+  OutlineInputBorder border(Color color, [double width = hairline]) {
     return OutlineInputBorder(
       borderRadius: radius,
       borderSide: BorderSide(color: color, width: width),
@@ -67,7 +68,7 @@ ThemeData applyInputs(
           base.brightness == Brightness.dark ? c.surface : c.background,
         ),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-        elevation: const WidgetStatePropertyAll(2),
+        elevation: const WidgetStatePropertyAll(floatingElevation),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
             borderRadius: radius,

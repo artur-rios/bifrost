@@ -1,4 +1,5 @@
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -163,6 +164,83 @@ void main() {
       expect(side.color, const Color(0xFF0A0A0A));
     },
   );
+
+  for (final selected in [false, true]) {
+    testWidgets(
+      'GivenAListTile_WhenRenderedSelected${selected}_ThenItsTextColoursFollowTheSpec',
+      (t) async {
+        await _pump(
+          t,
+          SizedBox(
+            width: 300,
+            child: ListTile(
+              selected: selected,
+              title: const Text('Title'),
+              subtitle: const Text('Detail'),
+            ),
+          ),
+        );
+
+        Color colorOf(String text) {
+          final paragraph = t.renderObject<RenderParagraph>(find.text(text));
+          return paragraph.text.style!.color!;
+        }
+
+        expect(colorOf('Title'), const Color(0xFF0A0A0A));
+        // Material gives a selected tile one colour for title and subtitle.
+        expect(
+          colorOf('Detail'),
+          selected ? const Color(0xFF0A0A0A) : const Color(0xFF5C5C5C),
+        );
+      },
+    );
+  }
+
+  testWidgets('GivenADenseListTile_WhenRendered_ThenItIsShorterThanARow', (
+    t,
+  ) async {
+    await _pump(
+      t,
+      const SizedBox(
+        width: 300,
+        child: ListTile(dense: true, title: Text('Title')),
+      ),
+    );
+
+    expect(t.getSize(find.byType(ListTile)).height, lessThan(60));
+  });
+
+  for (final dark in [false, true]) {
+    testWidgets(
+      'GivenAnErrorFilledButton_WhenRenderedInDark${dark}_ThenItKeepsTheErrorColours',
+      (t) async {
+        final theme = dark ? _dark() : _light();
+        final scheme = theme.colorScheme;
+        await _pump(
+          t,
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: scheme.error,
+              foregroundColor: scheme.onError,
+            ),
+            onPressed: () {},
+            child: const Text('Delete'),
+          ),
+          theme: theme,
+        );
+
+        expect(
+          _materialOf(t, find.byType(FilledButton)).color,
+          dark ? const Color(0xFFF28B82) : const Color(0xFFB3261E),
+        );
+        final label = t.renderObject<RenderParagraph>(find.text('Delete'));
+        expect(
+          label.text.style!.color,
+          dark ? const Color(0xFF1A0B0A) : const Color(0xFFFFFFFF),
+        );
+      },
+    );
+  }
 
   testWidgets(
     'GivenAnOutlinedButton_WhenRendered_ThenItHasAOnePixelFieldBorder',
