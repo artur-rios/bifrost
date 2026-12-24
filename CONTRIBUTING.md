@@ -10,19 +10,30 @@ git clone https://git.techcraftsmen.net/artur-rios/bifrost.git
 ## Prerequisites
 
 - Node.js 24 or later
+- Flutter 3.50.1 (the pin of every app), for the package and the gallery
 - Git
 
 ## Build and test
 
 ```bash
-npm ci --prefix tools
-npm test --prefix tools
 ci/tools.sh
 ci/analyze-and-test.sh
 ```
 
-Every test is named with the Given / When / Then pattern (`given x, when y, then z`). `ci/tools.sh` and
-`ci/analyze-and-test.sh` are the scripts CI runs; run them on your machine before pushing.
+These are the scripts CI runs; run them on your machine before pushing, one after the other.
+
+- `ci/tools.sh` installs the tools, runs their tests and the contrast gate, regenerates the CSS, the two
+  generated Dart files and the icons, and fails when any of them differs from what is committed (modified or
+  new). If it does, commit the regenerated files.
+- `ci/analyze-and-test.sh` checks formatting, runs `flutter analyze` and `flutter test` in
+  `packages/bifrost_ui` and then in `gallery`, whose tests are the golden images. It sources `ci/flutter-env.sh`,
+  which uses the Flutter SDK in `FLUTTER_SDK_DIR` when there is one and downloads Flutter 3.50.1 otherwise.
+- `ci/branch-policy.sh` runs on release pull requests: the version in `packages/bifrost_ui/pubspec.yaml` and in
+  `package.json` must be the release's, and `CHANGELOG.md` must have its heading.
+
+Every test is named with the Given / When / Then pattern (`given x, when y, then z` in the tools,
+`GivenX_WhenY_ThenZ` in Dart). Refresh the goldens, after looking at them, with `flutter test --update-goldens`
+in `gallery/`.
 
 ## Branching and pull requests
 
@@ -53,7 +64,8 @@ file, the generated outputs and the Flutter package:
    `feature/` or `fix/` branch merged like any other: rename `## [Unreleased]` in [CHANGELOG.md](./CHANGELOG.md) to
    `## [<version>] - <yyyy-mm-dd>` above a fresh, empty `## [Unreleased]`, and update the compare links at the bottom.
 2. Cut `release/<version>` from the updated `develop`, push it and open a pull request into `main`. Only `release/*`
-   branches can be merged into `main`.
+   branches can be merged into `main`, and `ci/branch-policy.sh` checks the version in `pubspec.yaml` and
+   `package.json` against the branch name. Bump both on `develop` with the changelog.
 3. Once its checks have passed, the owner merges it with a merge commit. Then tag the merge commit on `main` with the bare
    version, annotated:
 

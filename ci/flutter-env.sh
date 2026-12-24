@@ -1,0 +1,39 @@
+# shellcheck shell=bash
+# Puts the pinned Flutter SDK on PATH. Sourced by the other scripts under ci/, not run.
+#
+# This pins Flutter 3.50.1, the version the apps of the platform use, and fetches the SDK from Flutter's release
+# archive, checked against its checksum. FLUTTER_SHA256 comes from
+# https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json; change it together with
+# FLUTTER_VERSION (Renovate bumps the version, not the checksum).
+#
+# FLUTTER_SDK_DIR reuses an unpacked SDK between runs (default: a directory under $TMPDIR); when it already holds
+# bin/flutter, nothing is downloaded.
+
+# renovate: datasource=github-tags depName=flutter/flutter versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
+FLUTTER_VERSION=3.50.1
+FLUTTER_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+
+FLUTTER_SDK_DIR=${FLUTTER_SDK_DIR:-${TMPDIR:-/tmp}/flutter-$FLUTTER_VERSION}
+
+if [ ! -x "$FLUTTER_SDK_DIR/bin/flutter" ]; then
+  _flutter_work=$(mktemp -d)
+  echo "ci/flutter-env.sh: fetching Flutter $FLUTTER_VERSION"
+  curl --fail --silent --show-error --location --retry 3 -o "$_flutter_work/flutter.tar.xz" \
+    "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz"
+  echo "$FLUTTER_SHA256  $_flutter_work/flutter.tar.xz" | sha256sum -c -
+  tar -xJf "$_flutter_work/flutter.tar.xz" --no-same-owner -C "$_flutter_work"
+  mkdir -p "$(dirname "$FLUTTER_SDK_DIR")"
+  rm -rf "$FLUTTER_SDK_DIR"
+  mv "$_flutter_work/flutter" "$FLUTTER_SDK_DIR"
+  rm -rf "$_flutter_work"
+  unset _flutter_work
+fi
+
+export FLUTTER_ROOT=$FLUTTER_SDK_DIR
+export FLUTTER_HOME=$FLUTTER_SDK_DIR
+export PATH="$FLUTTER_SDK_DIR/bin:$FLUTTER_SDK_DIR/bin/cache/dart-sdk/bin:$PATH"
+export CI=true
+
+flutter config --no-analytics --no-cli-animations >/dev/null
+dart --disable-analytics >/dev/null
+flutter --version
