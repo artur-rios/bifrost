@@ -175,7 +175,7 @@ colour as text and as fill, at 4.5:1; `fieldBorder` and focus rings at 3:1. The 
 | Body | 15/22 | same | 400 | 0 |
 | Body strong (nav, buttons) | 15/22 | same | 600 to 700 | 0 |
 | Small (helper, captions, pager) | 13.5/20 | same | 400 | 0 |
-| Label (table headers, overlines) | 12/16, uppercase | same | 700 | 0.07em |
+| Label (table headers, overlines) | 12/16, uppercase (as built: not uppercased; a text style cannot change case, and the package does not rewrite an app's strings) | same | 700 | 0.07em |
 | Mono | 13/20 | same | 400 | 0 |
 
   Medium windows use a display size between the two (40/42). Maestro keeps a compact scale (see

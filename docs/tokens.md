@@ -33,9 +33,16 @@ fall out of date.
 | `shadow` | Two levels, for things that float | not generated: the component themes give dialogs, sheets, menus and the toast Material's elevation 2 | `--bf-shadow-1`, `--bf-shadow-2` |
 | `motion` | Three durations and one easing | `BifrostMotion` | `--bf-motion-*`, `--bf-ease` |
 | `breakpoint` | Where the window classes start | `BifrostBreakpoints` | |
-| `size` | Control, row and navigation heights, panel gap, content maximums, focus ring and its offset, minimum target, the height under which a window is short | `BifrostSizes` | `--bf-size-<name>`, for example `--bf-size-focus-offset` |
+| `size` | Control, row and navigation heights, panel gap, content maximums, focus ring and its offset, minimum target, the height under which a window is short, and the page inset of each window class (`pageInsetCompact`, `pageInsetMedium`, `pageInsetExpanded`) | `BifrostSizes`; the page inset also as `bifrostPageInset(windowClass)` and `context.bifrostPageInset` | `--bf-size-<name>`, for example `--bf-size-focus-offset` and `--bf-size-page-inset-compact` |
 
 The neutrals and semantic colours are the same in all nine apps and are never overridden by one.
+
+The `label` type style is not uppercase, in Dart or in CSS: a text style cannot change case, and the package
+does not rewrite an app's strings.
+
+The page inset is three sizes, one per window class, with the wide class using the expanded one. On the web
+there is no media query for it: pick the variable for the layout you are in. See
+[layout](layout.md#the-page-inset).
 
 ## The accents
 

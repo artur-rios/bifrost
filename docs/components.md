@@ -44,10 +44,16 @@ the small style; `labelLarge` the button; `labelMedium` the small style at the s
 `labelSmall` the label. Text is centred in its line box (even leading). The colours are in
 `BifrostColors`.
 
+The label style (table headers, overlines) is not uppercase: a text style cannot change case, and the package
+does not rewrite an app's strings, so a header reads as the app writes it. The CSS output sets no
+`text-transform` either.
+
 Things an adopter should know, because they differ from stock Material:
 
 - A text field's label stays on the outline.
 - In dark mode dialogs, bottom sheets and menus use the `surface` tone, one step above `background`.
+- A data table's columns are `BifrostSpace.s24` apart, not Material's 56, so a four-column table fits a
+  medium window.
 - The headline is one size, 21/28 (`BifrostTypeScale.headline`), in every window class. The display style has three sizes (compact,
   medium, expanded), and `BifrostPageHeader` and `BifrostScaffold` pick the right one.
 - Focus, drawn three ways (the principles say why):
@@ -123,6 +129,10 @@ With more than `maxBarItems` (5) destinations, the compact bar shows the first f
 a sheet with the rest (`moreLabel` and `moreIcon` change it). With a single destination there is no bar and
 no rail, since one destination is not navigation; from medium up the ground, the content panel and the
 toolbar stay. `selectedIndex` must be inside the list. The body sits in a `SafeArea`.
+
+The `AppBar` is kept and lined up with the page inset (`context.bifrostPageInset`): its title, or its leading
+icon's glyph, starts at the inset and its last action's glyph ends at it; see
+[layout](layout.md#the-page-inset). Pad the page's own content by the same inset.
 
 The scaffold resolves a window class (its `windowClass:` argument, else the width) and publishes it to
 everything under it through a `BifrostWindowClassScope`; see [Window class](#window-class).

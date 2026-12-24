@@ -38,18 +38,22 @@ which wins over the scope. A dialog's route is built outside the shell, so `show
 |---|---|---|---|
 | Navigation (`BifrostScaffold`) | Bottom bar, at most 5 items; more go behind a More item that opens a sheet | Rail, icons with labels under them, in a floating panel | Wider rail with labels beside the icons, and a `brand` slot |
 | Panels | Edge to edge, no gap | Float on the `ground` tone with a gap of `BifrostSizes.panelGap` (8 px) and rounded corners | Same |
-| Page title | Display, compact size | Display, medium size | Display, full size |
+| Page title (the app bar's title) | Headline (21/28), in the standard toolbar | Display, medium size, in the display toolbar | Display, full size, in the display toolbar |
+| Page inset (`bifrostPageInset`) | `BifrostSizes.pageInsetCompact` (16 px) | `BifrostSizes.pageInsetMedium` (24 px) | `BifrostSizes.pageInsetExpanded` (40 px) |
 | Tables (`BifrostAdaptiveCollection`) | One card per item | Table, columns marked `hideInMedium` dropped | Full table |
 | Dialogs (`showBifrostDialog`, `showBifrostDialogRoute`) | A form is a full-screen dialog with its actions full width at the bottom; a confirmation is a bottom sheet | Centred dialog, at least 280 px (Material's minimum) and at most `BifrostSizes.dialogMax` (560 px) wide | Centred dialog |
 | Toasts (`BifrostToast`) | Above the bottom bar, the window's width less `BifrostSpace.s16` (16 px) each side | At the bottom centre, at most `BifrostSizes.dialogMax` wide | Same |
 
 Details that matter:
 
-- Where the app has an `AppBar`, `BifrostScaffold` keeps it and, from medium up, restyles it as a flat toolbar
-  on the content panel with the page title in the display style. The toolbar is 96 px high (a private
-  constant of the scaffold, not a token) and grows by the factor `AppBar` draws its title with (the text
-  scale, clamped at 1.34), so the title is never clipped. An `AppBar` that sets its own `toolbarHeight` or
-  `titleTextStyle` overrides this, and an app bar that is not an `AppBar` is left as it is.
+- Where the app has an `AppBar`, `BifrostScaffold` keeps it. In a compact window it is the standard toolbar
+  with the title in the headline style (21 on 28); the compact display size stays in the tokens for in-page
+  titles, such as an auth screen's. From medium up the shell restyles it as a flat toolbar on the content
+  panel with the page title in the display style. The toolbar is 96 px high (a private constant of the
+  scaffold, not a token) and grows by the factor `AppBar` draws its title with (the text scale, clamped at
+  1.34), so the title is never clipped. An `AppBar` that sets its own `toolbarHeight` or `titleTextStyle`
+  overrides this, and an app bar that is not an `AppBar` is left as it is. In every form the toolbar lines
+  up with the page inset (see [The page inset](#the-page-inset)).
 - In a short window the display toolbar would leave the body too little room. When the visible height (the
   window's height less the keyboard's inset) is under `BifrostSizes.shortWindow` (480 px), as on a phone on
   its side or a tablet with the keyboard up, the shell keeps its ground, panels and rail but draws the app
@@ -70,12 +74,40 @@ Details that matter:
 - `BifrostAdaptiveCollection` does not scroll itself. Put it in a scrolling page.
 - A desktop-only app adapts down to its own minimum window, not to 360 px.
 
+## The page inset
+
+The horizontal padding of a page's content: `BifrostSizes.pageInsetCompact` (16 px),
+`BifrostSizes.pageInsetMedium` (24 px) and `BifrostSizes.pageInsetExpanded` (40 px, the wide class too).
+Read it in one call, `context.bifrostPageInset` (it follows the `BifrostWindowClassScope`) or
+`bifrostPageInset(windowClass)`; in CSS, `--bf-size-page-inset-compact`, `-medium` and `-expanded`.
+
+`BifrostScaffold` lines the app's `AppBar` up with it in every form, the standard toolbar of a compact or
+short window and the display toolbar, measured from the edge of the surface it sits on (the window in a
+compact window, the content panel from medium up):
+
+- Without a leading widget the title starts at the inset.
+- With one (a back arrow, or the back button `AppBar` implies on a pushed route), the icon's 24 px glyph
+  starts at the inset and the title starts `BifrostSpace.s16` after it in a compact window and
+  `BifrostSpace.s24` from medium up.
+- The last action's glyph ends at the inset from the other edge. Every icon button keeps its full 48 px
+  target inside the surface. A long title ends before the actions, or at the inset without them.
+- Right to left, the same holds mirrored.
+
+It does this through the `AppBarTheme` it gives the app bar (`titleSpacing`, `leadingWidth`,
+`actionsPadding`); an `AppBar` that sets one of them itself keeps its value, and an app bar that is not an
+`AppBar` is left as it is.
+
+Pad the page's own content by the same inset, so that it starts under the toolbar's title or leading icon.
+
 ## Rules the package does not apply for you
 
 These are tokens and conventions. An app applies them with its own widgets:
 
-- Content width: lists are at most `BifrostSizes.listMax` wide, forms and reading text
-  `BifrostSizes.formMax` and `BifrostSizes.readingMax`, centred in the wide class.
+- Content width: the content column is capped, at `BifrostSizes.listMax` for lists and at
+  `BifrostSizes.readingMax` for reading pages and the column a form sits in; a form's fields are at most
+  `BifrostSizes.formMax`. The column starts at the page inset and is aligned to the start edge, under the
+  page title, in every window class: it is not centred. Dialogs, toasts, the empty, loading and error states
+  and auth-style cards stay centred.
 - Forms: one column, each field with its label on the outline (where the theme draws it), helper or error
   text below. Two short related fields may share a row from medium up. The primary button is full width in
   compact windows.
