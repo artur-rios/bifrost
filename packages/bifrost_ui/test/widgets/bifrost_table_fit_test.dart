@@ -11,7 +11,7 @@ void main() {
   setUpAll(loadBifrostFonts);
 
   testWidgets(
-    'GivenAFourColumnTableInA768Shell_WhenRendered_ThenTheStatusPillIsInsideTheTable',
+    'GivenAFourColumnTableInA768Shell_WhenRendered_ThenItDoesNotScrollAndItsPillsAreInsideThePanel',
     (t) async {
       sizeWindow(t, 768, 1024);
       const rows = <(String, String, String, String)>[
@@ -67,24 +67,28 @@ void main() {
       );
       await t.pumpAndSettle();
 
-      // The table's box: the width the collection is given, past which the
-      // table scrolls sideways and the panel clips its last column. The
-      // table fits in it, and so do the last column's pills.
-      final table = t.getRect(
-        find.byType(
+      // The table does not scroll sideways: it fits the room it is given.
+      final scrollable = find.descendant(
+        of: find.byType(
           BifrostAdaptiveCollection<(String, String, String, String)>,
         ),
+        matching: find.byType(Scrollable),
       );
-      for (final pill in find.byType(BifrostStatusPill).evaluate()) {
-        expect(
-          t.getRect(find.byWidget(pill.widget)).right,
-          lessThanOrEqualTo(table.right),
-        );
+      final position = t.state<ScrollableState>(scrollable.first).position;
+      expect(position.axis, Axis.horizontal);
+      expect(position.maxScrollExtent, 0);
+      // And the last column's pills are inside the panel that clips it.
+      final panel = t.getRect(
+        find.ancestor(
+          of: find.byType(DataTable),
+          matching: find.byType(BifrostPanel),
+        ),
+      );
+      final pills = find.byType(BifrostStatusPill);
+      expect(pills, findsNWidgets(3));
+      for (var i = 0; i < 3; i++) {
+        expect(t.getRect(pills.at(i)).right, lessThanOrEqualTo(panel.right));
       }
-      expect(
-        t.getSize(find.byType(DataTable)).width,
-        lessThanOrEqualTo(table.width),
-      );
     },
   );
 }
