@@ -23,25 +23,42 @@ final isPhone = context.bifrostWindowClass == BifrostWindowClass.compact;
 final cls = bifrostWindowClassFor(constraints.maxWidth);
 ```
 
-The shared widgets read the class from the width and accept a `windowClass:` argument to force one, which is
-what the gallery and the tests do.
+`context.bifrostWindowClass` returns the class of the nearest `BifrostWindowClassScope`, and the class of the
+window's width when there is none. `BifrostScaffold` places a scope around its content with the class it
+resolved: the one passed as its `windowClass:` argument, else the width's. So an app that keeps its own
+boundaries passes its class to the scaffold once, and the page header, the adaptive collection, the dialogs
+and the app's own widgets under it all follow. An app without the scaffold places a
+`BifrostWindowClassScope` itself. `BifrostAdaptiveCollection` still takes a `windowClass:` of its own,
+which wins over the scope. A dialog's route is built outside the shell, so `showBifrostDialog` and
+`showBifrostDialogRoute` read the class where they are called and carry it into the dialog.
 
 ## How each part adapts
 
 | Part | Compact | Medium | Expanded and wide |
 |---|---|---|---|
-| Navigation (`BifrostScaffold`) | Bottom bar, at most 5 items; more go behind a More item that opens a sheet | Rail, icons with labels, in a floating panel | Wider rail with labels beside the icons, and a `brand` slot |
+| Navigation (`BifrostScaffold`) | Bottom bar, at most 5 items; more go behind a More item that opens a sheet | Rail, icons with labels under them, in a floating panel | Wider rail with labels beside the icons, and a `brand` slot |
 | Panels | Edge to edge, no gap | Float on the `ground` tone with a gap of `BifrostSizes.panelGap` (8 px) and rounded corners | Same |
 | Page title | Display, compact size | Display, medium size | Display, full size |
 | Tables (`BifrostAdaptiveCollection`) | One card per item | Table, columns marked `hideInMedium` dropped | Full table |
-| Dialogs (`showBifrostDialog`) | A form is a full-screen sheet; a confirmation is a bottom sheet | Centred dialog, at most `BifrostSizes.dialogMax` (560 px) wide | Centred dialog |
-| Toasts (`BifrostToast`) | A pill above the bottom bar | A pill at the bottom centre | Same |
+| Dialogs (`showBifrostDialog`, `showBifrostDialogRoute`) | A form is a full-screen dialog with its actions full width at the bottom; a confirmation is a bottom sheet | Centred dialog, at least 280 px (Material's minimum) and at most `BifrostSizes.dialogMax` (560 px) wide | Centred dialog |
+| Toasts (`BifrostToast`) | Above the bottom bar, the window's width less `BifrostSpace.s16` (16 px) each side | At the bottom centre, at most `BifrostSizes.dialogMax` wide | Same |
 
 Details that matter:
 
 - Where the app has an `AppBar`, `BifrostScaffold` keeps it and, from medium up, restyles it as a flat toolbar
-  on the content panel with the page title in the display style. The toolbar is 96 px high (a private constant of the scaffold, not a token) and grows with the
-  text scale. An `AppBar` that sets its own `toolbarHeight` or `titleTextStyle` overrides this.
+  on the content panel with the page title in the display style. The toolbar is 96 px high (a private
+  constant of the scaffold, not a token) and grows by the factor `AppBar` draws its title with (the text
+  scale, clamped at 1.34), so the title is never clipped. An `AppBar` that sets its own `toolbarHeight` or
+  `titleTextStyle` overrides this, and an app bar that is not an `AppBar` is left as it is.
+- With a single destination there is nothing to navigate: a compact window shows the body alone, without a
+  bar, and from medium up the ground, the content panel and the toolbar stay and only the rail is left out.
+- The body sits inside a `SafeArea` in every layout; in a compact window the bottom inset belongs to the bar.
+  A body that has its own `SafeArea` does not get the padding twice.
+- Navigation labels use the `navLabel` type style (`BifrostTypeScale.navLabel`, 12 on a 16 px line). The
+  bottom bar keeps each label on one line and ends it in an ellipsis. The collapsed rail gives a label up to
+  two centred lines in the rail's width, clamps its text scale at 1.3 as Material's bar does, and shows the
+  full label as a tooltip. The extended rail's labels are one line in the body style.
+- The `brand` starts at the same inset as the rail's icons.
 - The sidebar's width is `BifrostSizes.sidebar` (272 px).
 - In compact windows, `BifrostPageHeader` puts the actions below the title; from medium up they sit at its
   right, taking at most half the width and wrapping when they need more.
@@ -54,15 +71,20 @@ These are tokens and conventions. An app applies them with its own widgets:
 
 - Content width: lists are at most `BifrostSizes.listMax` wide, forms and reading text
   `BifrostSizes.formMax` and `BifrostSizes.readingMax`, centred in the wide class.
-- Forms: one column, label above the field, helper or error text below. Two short related fields may share
-  a row from medium up. The primary button is full width in compact windows.
+- Forms: one column, each field with its label on the outline (where the theme draws it), helper or error
+  text below. Two short related fields may share a row from medium up. The primary button is full width in
+  compact windows.
 - Lists: the same row in every class; secondary columns drop into a second line in compact.
 
 ## Density and targets
 
 - Controls are `BifrostSizes.control` (44 px) with a mouse and keyboard and `BifrostSizes.controlTouch` (48 px)
-  on Android, iOS and the web. Rows are `BifrostSizes.row` (60 px) and navigation items `BifrostSizes.navItem` (46 px).
-- Every touch target is at least `BifrostSizes.minTarget` (48 x 48 px) even when the visible control is smaller.
+  on touch platforms: Android, iOS and the web. The height follows the platform, not the window: a desktop
+  app in a compact window keeps 44 px controls. Rows are `BifrostSizes.row` (60 px).
+- `BifrostSizes.navItem` (46 px) is for navigation an app draws itself; the rail and the bar of
+  `BifrostScaffold` keep Material's own item sizes.
+- Every touch target is at least `BifrostSizes.minTarget` (48 x 48 px) even when the visible control is
+  smaller, on desktop too: the theme pads Material's targets on every platform.
 - Pass `touchTargets:` to `BifrostTheme.light` or `.dark` to override the platform default.
 - A compact density for dense desktop apps (controls of 32 to 36 px) is not part of 0.1.0.
 

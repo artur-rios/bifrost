@@ -24,15 +24,16 @@ fall out of date.
 | `color.neutral` | The greys of every app, light and dark: `ground`, `background`, `surface`, `raised`, `hover`, `border`, `fieldBorder`, `text`, `muted` | `BifrostColors` (through the theme) | `--bf-ground`, `--bf-background`, ... |
 | `color.semantic` | `success`, `warning`, `error`, `info`, the same in every app | `BifrostColors` | `--bf-success`, ... |
 | `color.onAccent`, `color.tint`, `color.logoTile` | Text on an accent fill, how strongly a colour is mixed into a tint, and the logo tile colour | `BifrostOnAccent`, `BifrostColors.accentTint` | `--bf-on-accent`, `--bf-accent-tint` |
+| `color.focusOverlay` | The opacity of `text` that marks a focused row, toggle or navigation item, one per theme | `BifrostFocusOverlay`, `BifrostColors.focusOverlay` | `--bf-focus-overlay` |
 | `color.accent` | One accent per app, with a deep value for light and a vivid one for dark | `BifrostAccents.<app>` | `css/accent-<app>.css` |
 | `font` | Geist for the interface, JetBrains Mono for code | `BifrostFonts` | `--bf-font-sans`, `--bf-font-mono` |
-| `type` | The type scale: size, line height, weight and tracking of each style | `BifrostTypeScale` | `--bf-type-<style>-size`, ... |
+| `type` | The type scale: size, line height, weight and tracking of each style, `navLabel` for navigation labels among them | `BifrostTypeScale`, `BifrostTextStyles` | `--bf-type-<style>-size`, ... |
 | `space` | The spacing steps, on a 4 px base (`BifrostSpace.s4` is the first step) | `BifrostSpace.s4` ... `s56` | `--bf-space-4` ... |
 | `radius` | `field`, `card`, `dialog`, `cover`, `pill` | `BifrostRadius` | `--bf-radius-*` |
 | `shadow` | Two levels, for things that float | not generated: the component themes give dialogs, sheets, menus and the toast Material's elevation 2 | `--bf-shadow-1`, `--bf-shadow-2` |
 | `motion` | Three durations and one easing | `BifrostMotion` | `--bf-motion-*`, `--bf-ease` |
 | `breakpoint` | Where the window classes start | `BifrostBreakpoints` | |
-| `size` | Control, row and navigation heights, panel gap, content maximums, focus ring, minimum target | `BifrostSizes` | |
+| `size` | Control, row and navigation heights, panel gap, content maximums, focus ring and its offset, minimum target | `BifrostSizes` | `--bf-size-<name>`, for example `--bf-size-focus-offset` |
 
 The neutrals and semantic colours are the same in all nine apps and are never overridden by one.
 

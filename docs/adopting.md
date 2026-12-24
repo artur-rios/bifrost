@@ -8,7 +8,22 @@ cannot resolve it.
 
 An app changes its look through the theme and the shared widgets, never by restyling Material widgets
 locally. If a button, field or table does not look right, the fix is a change in this repository, for all
-nine apps, not a `style:` or a `ThemeData` override in one of them. An app's own colours, sizes and spacing
+nine apps, not a `style:` or a `ThemeData` override in one of them. The one exception in 0.1.0 is a
+destructive button: the theme has no danger style yet, so an app styles its delete buttons itself, from
+the tokens and nothing else:
+
+```dart
+FilledButton(
+  style: FilledButton.styleFrom(
+    backgroundColor: BifrostColors.of(context).error,
+    foregroundColor: BifrostColors.of(context).onError,
+  ),
+  onPressed: delete,
+  child: const Text('Delete'),
+)
+```
+
+ An app's own colours, sizes and spacing
 come from `BifrostColors`, `BifrostSpace`, `BifrostSizes` and the other token classes. An app keeps its
 own widgets, keys and tests: Bifrost themes the Material widgets already in the tree.
 
@@ -70,12 +85,35 @@ Use your own app's accent: `BifrostAccents.moneta`, `.fortuna`, `.cerberus`, `.o
 
 Where the app has its own scaffold with navigation, move it onto `BifrostScaffold`, passing each existing key
 through `BifrostDestination.key`. Use `BifrostPageHeader`, the state views, `BifrostAdaptiveCollection`,
-`showBifrostDialog`, `BifrostToast` and `BifrostStatusPill` where the app has an equivalent. They are all in
+`showBifrostDialog` (or `showBifrostDialogRoute` with `BifrostDialogLayout` for a dialog whose actions
+follow its content), `BifrostToast` and `BifrostStatusPill` where the app has an equivalent. They are all in
 [components.md](components.md).
+
+An app that keeps window-class boundaries of its own passes its class to `BifrostScaffold` as
+`windowClass:`; the scaffold publishes it in a `BifrostWindowClassScope`, so the header, the collections and
+the dialogs follow it. Text set in a monospace family becomes `BifrostTextStyles.mono`.
+
+### 3a. Static pages from Dart
+
+A page the app writes outside its Flutter view (the web build's loading page, a static error page,
+generated HTML) takes the CSS from the package rather than copying it:
+
+```dart
+import 'package:bifrost_ui/static.dart';
+
+final css = '$bifrostCss\n${bifrostAccentCss['heimdall']}';
+```
+
+`static.dart` imports nothing from Flutter, so a script the app runs with `dart run` can use it. The
+fonts are not in it: serve `css/fonts.css` and its files as
+the web section below does, or let the page fall back to the system font.
 
 ### 4. Tests
 
-Widget tests and goldens need the real fonts. In `test/flutter_test_config.dart`:
+Goldens, and tests that measure text, need the real fonts; other widget tests do not, and loading the fonts
+changes every text's width, which can move what an existing test finds. A `flutter_test_config.dart`
+applies to its own directory and the ones under it, so put it in the directory of the goldens (for example
+`test/goldens/flutter_test_config.dart`):
 
 ```dart
 import 'dart:async';

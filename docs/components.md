@@ -19,7 +19,13 @@ To see every component in both themes at three widths, look at the gallery's gol
 [feedback](../gallery/test/goldens/feedback_light_768.png) and
 [shell](../gallery/test/goldens/shell_light_768.png), plus the
 [foundations](../gallery/test/goldens/foundations_light_768.png). File names are
-`<page>_<light|dark>_<360|768|1440>.png`.
+`<page>_<light|dark>_<360|768|1440>.png`. The open overlays and the focus states have their own, at 360 and
+1440: [a confirmation](../gallery/test/goldens/confirmation_dialog_light_1440.png),
+[a form dialog](../gallery/test/goldens/form_dialog_light_360.png),
+[a toast](../gallery/test/goldens/toast_light_1440.png), [a menu](../gallery/test/goldens/menu_light_1440.png)
+and [the focus strip](../gallery/test/goldens/focus_strip_light_1440.png) (a focused button, checkbox, list
+tile and selected segment), plus [a shell with one
+destination](../gallery/test/goldens/shell_one_destination_light_1440.png).
 
 ## What the theme covers
 
@@ -31,7 +37,12 @@ To see every component in both themes at three widths, look at the gallery's gol
 - Navigation: app bar, navigation bar, navigation rail, drawer, tabs.
 - Data: list tiles, data tables, progress indicators, dividers, badges, scrollbars.
 
-The text theme is the type scale of the token file, in Geist. The colours are in `BifrostColors`.
+The text theme is the type scale of the token file, in Geist, in all fifteen slots: the display slots are
+the three display sizes; `headlineLarge`, `headlineMedium`, `headlineSmall` and `titleLarge` the headline;
+`titleMedium` the title; `titleSmall` the strong body; `bodyLarge` and `bodyMedium` the body; `bodySmall`
+the small style; `labelLarge` the button; `labelMedium` the small style at the strong body's weight; and
+`labelSmall` the label. Text is centred in its line box (even leading). The colours are in
+`BifrostColors`.
 
 Things an adopter should know, because they differ from stock Material:
 
@@ -39,14 +50,30 @@ Things an adopter should know, because they differ from stock Material:
 - In dark mode dialogs, bottom sheets and menus use the `surface` tone, one step above `background`.
 - The headline is one size, 21/28 (`BifrostTypeScale.headline`), in every window class. The display style has three sizes (compact,
   medium, expanded), and `BifrostPageHeader` and `BifrostScaffold` pick the right one.
-- A focused filled button draws its 2 px outline in the text colour, because an accent outline on an accent
-  fill would be invisible. Outlined and text buttons, chips, segmented buttons and fields use the accent. The
-  floating action button keeps Material's focus overlay, because Material does not let a theme draw an
-  outline on it.
-- A selected list tile reads in the text colour, title and subtitle alike, on the `raised` tone.
+- Focus, drawn three ways (the principles say why):
+  - Buttons of every kind, the floating action button and chips: a 2 px accent ring
+    (`BifrostSizes.focusRing`) 2 px outside the edge (`BifrostSizes.focusOffset`). The ring paints outside
+    the button, so it changes neither its size nor its layout, and on a filled button it sits on the page,
+    not on the fill.
+  - A segmented control: the same ring around the whole control (Material draws its segments as plain
+    rectangles), and the focus overlay on the focused segment.
+  - Text fields and selects: the outline turns accent and `BifrostSizes.focusRing` wide, on the field's
+    edge.
+  - Checkboxes, radios, switches, list tiles, table rows, navigation bar and rail items, tabs and menu
+    items: the focus overlay, the text colour at the `focusOverlay` opacity (`BifrostColors.focusOverlay`,
+    also `ThemeData.focusColor`). Text on it is gated at 4.5:1; muted text on it is not, and is lower.
+- The selected segment of a segmented control is drawn in the accent on the accent tint, so its state is
+  not carried by the tint alone.
+- A selected list tile reads in the text colour, title and subtitle alike, on the `raised` tone. A list
+  tile's leading and trailing text is the small style in `muted`.
+- Dividers and `ThemeData.dividerColor` are the `border` colour.
+- A dialog is at least 280 px wide (Material's own minimum), however short its content.
+- A text field with a prefix or suffix icon is as high as one without.
 - `bodyLarge`, the text style inside a text field, has a 24 px line (the body token says 22) so that a text
   field and Material's dropdown draw the same 44 or 48 px outline. `bodyMedium` is the body token.
-- Navigation-bar labels stay on one line and end in an ellipsis instead of wrapping mid-word.
+- Navigation labels use the `navLabel` type style (12 on 16). Bar labels stay on one line and end in an
+  ellipsis instead of wrapping mid-word; collapsed-rail labels take up to two lines (see
+  [layout.md](layout.md)).
 - The extended navigation rail shows Material's selection indicator around the icon, not a pill across the
   whole row.
 - Disabled outlined buttons, checkboxes, radios and switches look disabled.
@@ -91,8 +118,12 @@ BifrostScaffold(
 ```
 
 With more than `maxBarItems` (5) destinations, the compact bar shows the first four and a More item that opens
-a sheet with the rest (`moreLabel` and `moreIcon` change it). With fewer than two destinations it is a plain
-`Scaffold`, since one destination is not navigation. `selectedIndex` must be inside the list.
+a sheet with the rest (`moreLabel` and `moreIcon` change it). With a single destination there is no bar and
+no rail, since one destination is not navigation; from medium up the ground, the content panel and the
+toolbar stay. `selectedIndex` must be inside the list. The body sits in a `SafeArea`.
+
+The scaffold resolves a window class (its `windowClass:` argument, else the width) and publishes it to
+everything under it through a `BifrostWindowClassScope`; see [Window class](#window-class).
 
 ### BifrostPageHeader
 
@@ -114,7 +145,13 @@ uses it for the rail and the content. Use it when you build your own floating la
 
 ### BifrostEmptyState, BifrostLoadingState, BifrostErrorState
 
-The three states of a page that has no content yet. All three are centred.
+The three states of a page that has no content yet. All three are centred. Give the loading state a
+`label`: it is announced to assistive technology, and Material has no word of its own to fall back on. An
+app that reserves its content's space with a skeleton of its own keeps that skeleton; 0.1.0 has none.
+
+The error state's retry button is a convenience (`onRetry`, `retryLabel`). To show something else (a
+retry that is disabled while one is in flight, a link to a status page), pass it as `action`: it takes the
+button's place.
 
 ```dart
 const BifrostLoadingState(label: 'Loading users')
@@ -131,6 +168,11 @@ BifrostErrorState(
   message: 'Check your connection.',
   onRetry: reload,
   retryLabel: 'Try again',
+)
+
+BifrostErrorState(
+  title: 'Could not load users',
+  action: FilledButton(onPressed: retrying ? null : reload, child: const Text('Try again')),
 )
 ```
 
@@ -153,11 +195,13 @@ BifrostAdaptiveCollection<User>(
 )
 ```
 
-### showBifrostDialog
+### showBifrostDialog, showBifrostDialogRoute and BifrostDialogLayout
 
 A centred dialog from medium up. In compact windows a `BifrostDialogSize.form` (the default) is a full-screen
-sheet with a close button, and a `BifrostDialogSize.confirmation` is a bottom sheet. It completes with what an
-action passes to `Navigator.pop`, or with null when dismissed.
+dialog with a close button and its actions full width at the bottom, one under another with the primary
+(the last) lowest; a `BifrostDialogSize.confirmation` is a bottom sheet with its actions stacked full width.
+It completes with what an action passes to `Navigator.pop`, or with null when dismissed. The window class
+is read where the dialog is opened (see [Window class](#window-class)).
 
 ```dart
 final confirmed = await showBifrostDialog<bool>(
@@ -172,9 +216,45 @@ final confirmed = await showBifrostDialog<bool>(
 );
 ```
 
+When the actions depend on the content (a Delete that waits for a typed name, a Save that waits for a
+valid form), build both in one widget of your own: `showBifrostDialogRoute` opens the route for the
+caller's window class and runs `builder` in it, and `BifrostDialogLayout` lays out the title, the content
+and the actions the way `showBifrostDialog` does. `showBifrostDialog` is these two.
+
+```dart
+final deleted = await showBifrostDialogRoute<bool>(
+  context: context,
+  size: BifrostDialogSize.confirmation,
+  builder: (context) => const DeleteScopeDialog(),
+);
+
+// In DeleteScopeDialog's state:
+@override
+Widget build(BuildContext context) {
+  return BifrostDialogLayout(
+    title: 'Delete scope?',
+    size: BifrostDialogSize.confirmation,
+    content: TextField(onChanged: (v) => setState(() => typed = v)),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+      FilledButton(
+        onPressed: typed == scopeName ? () => Navigator.pop(context, true) : null,
+        child: const Text('Delete'),
+      ),
+    ],
+  );
+}
+```
+
+`BifrostDialogLayout` takes a `windowClass:` too, for a test or a gallery that wants one form whatever the
+window.
+
 ### BifrostToast
 
-A pill at the bottom, through the nearest `ScaffoldMessenger` (above the bottom bar in compact windows). A
+A toast at the bottom, through the nearest `ScaffoldMessenger`. In compact windows it spans the window less
+`BifrostSpace.s16` (16 px) each side, above the bottom bar; from medium up it is at most
+`BifrostSizes.dialogMax` wide and centred, the same `BifrostSpace.s16` above the window's edge. Its corners are half the height of a one-line toast: one line is a
+pill, and a message that wraps is a rounded box whose text stays clear of the corners. A
 tone other than neutral adds its icon, drawn in the toast's text colour, because the tone colours do not have
 enough contrast on the inverse pill; the shape of the icon carries the tone.
 
@@ -204,10 +284,42 @@ under `IntrinsicWidth` or `IntrinsicHeight`.
 BifrostThemeModeControl(value: mode, onChanged: (m) => setState(() => mode = m))
 ```
 
-### Window class helper
+### Window class
 
-`context.bifrostWindowClass` returns a `BifrostWindowClass` (`compact`, `medium`, `expanded`, `wide`), and
-`bifrostWindowClassFor(width)` does the same for a width. See [layout.md](layout.md).
+`context.bifrostWindowClass` returns a `BifrostWindowClass` (`compact`, `medium`, `expanded`, `wide`): the
+class of the nearest `BifrostWindowClassScope`, else the class of the window's width.
+`bifrostWindowClassFor(width)` gives the class of a width. `BifrostScaffold` places the scope; an app
+without it can place one itself:
+
+```dart
+BifrostWindowClassScope(
+  windowClass: width < 840 ? BifrostWindowClass.compact : BifrostWindowClass.expanded,
+  child: page,
+)
+```
+
+`BifrostWindowClassScope.maybeOf(context)` reads the scope alone, null when there is none. See
+[layout.md](layout.md).
+
+### Text styles
+
+The type scale has two styles the `TextTheme` has no slot for. `BifrostTextStyles.mono` is JetBrains Mono
+(code, identifiers, keys) and `BifrostTextStyles.bodyStrong` the body at its strong weight. Neither sets a
+colour, so they take the ambient one:
+
+```dart
+Text(apiKey, style: BifrostTextStyles.mono)
+```
+
+Every entry of the scale is also in `BifrostTypeScale` (size, line height, weight, tracking), for example
+`BifrostTypeScale.navLabel`, the style of navigation labels.
+
+## Static pages
+
+`package:bifrost_ui/static.dart` has the generated CSS as Dart strings, `bifrostCss` (both themes) and
+`bifrostAccentCss` (one per app, by name), for a page the app writes outside its Flutter view (a loading
+or error page, generated HTML) from the same tokens. It imports nothing from Flutter, so a script run with
+`dart run` can use it. See [adopting.md](adopting.md).
 
 ## Testing
 

@@ -42,14 +42,27 @@ All nine apps use the same neutrals, type scale, spacing steps, radii and motion
 
 ## 5. Accessible by construction
 
-- Contrast: every colour pair the system uses meets WCAG AA in both themes (4.5:1 for text, 3:1 for field
-  borders and focus). A script, `tools/contrast.mjs`, checks all of them and CI fails when one does not.
+- Contrast: the colour pairs of the token file meet WCAG AA in both themes, and a script,
+  `tools/contrast.mjs`, checks them for every accent; CI fails when one drops. It checks text and muted
+  text on every neutral surface, the semantic colours on the surfaces and on their tints, the accent as
+  text, as a fill under `onAccent` and as the focus ring on the ground (4.5:1 for text, 3:1 for the ring),
+  field borders (3:1), and the focus overlay (3:1 against background, surface and ground, with text on
+  it at 4.5:1). It does not check hover and pressed overlays, or disabled controls, which WCAG exempts.
+  Muted text on a focused row is below 4.5:1: it cannot be while the overlay keeps its 3:1, and it is
+  accepted.
 - Targets: controls are `BifrostSizes.control` (44 px) high with a mouse and keyboard and
   `BifrostSizes.controlTouch` (48 px) on touch platforms (Android, iOS and
   the web, where touch is assumed); no target is smaller than `BifrostSizes.minTarget` (48 x 48).
-- Focus: every interactive element shows when it has keyboard focus. Where Material's component themes can
-  draw an outline (buttons, fields, chips, segmented controls) it is a ring of `BifrostSizes.focusRing` (2 px); elsewhere (list tiles,
-  checkboxes, switches, navigation items) Material's focus overlay is tuned to pass 3:1.
+- Focus: every interactive element shows when it has keyboard focus, in one of three ways.
+  - Buttons of every kind (filled, tonal, elevated, outlined, text, icon), the floating action button and
+    chips draw a ring in the accent, `BifrostSizes.focusRing` (2 px) wide, `BifrostSizes.focusOffset`
+    (2 px) outside their edge, so it sits on the page and never on the button's own fill. A segmented
+    control draws the ring around the whole control, and its focused segment also takes the overlay below.
+  - Text fields and selects draw their outline in the accent at `BifrostSizes.focusRing` (2 px), on the
+    field's edge with no gap: Material's field decorator has no outer ring.
+  - Checkboxes, radios, switches, list tiles, navigation bar and rail items, tabs, menu items and table
+    rows show the focus overlay: the text colour at the `focusOverlay` opacity, which the contrast gate
+    holds at 3:1 against background, surface and ground.
 - Motion: transitions are `BifrostMotion.fast` (120 ms), `base` (200 ms) or `slow` (320 ms) with one easing. When the platform's reduced-motion setting is
   on, a page change returns the page untouched, with no transition at all.
 - Text size: components follow the user's text scale; for example the display toolbar of `BifrostScaffold`
