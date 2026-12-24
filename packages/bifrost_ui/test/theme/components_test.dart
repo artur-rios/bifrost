@@ -1,0 +1,428 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+ThemeData _light({bool touch = false}) =>
+    BifrostTheme.light(accent: BifrostAccents.heimdall, touchTargets: touch);
+
+ThemeData _dark({bool touch = false}) =>
+    BifrostTheme.dark(accent: BifrostAccents.heimdall, touchTargets: touch);
+
+Future<void> _pump(WidgetTester t, Widget child, {ThemeData? theme}) {
+  return t.pumpWidget(
+    MaterialApp(
+      theme: theme ?? _light(),
+      home: Scaffold(body: Center(child: child)),
+    ),
+  );
+}
+
+Material _materialOf(WidgetTester t, Finder of) {
+  return t.widget<Material>(
+    find.descendant(of: of, matching: find.byType(Material)).first,
+  );
+}
+
+InputBorder _borderOf(WidgetTester t) {
+  final decorator = t.widget<InputDecorator>(find.byType(InputDecorator));
+  return decorator.decoration.border ??
+      Theme.of(t.element(find.byType(InputDecorator)))
+          .inputDecorationTheme
+          .border!;
+}
+
+Widget _everyControl() {
+  return SingleChildScrollView(
+    child: Column(
+      children: [
+        FilledButton(onPressed: () {}, child: const Text('Filled')),
+        OutlinedButton(onPressed: () {}, child: const Text('Outlined')),
+        TextButton(onPressed: () {}, child: const Text('Text')),
+        IconButton(
+          onPressed: () {},
+          tooltip: 'Add',
+          icon: const Icon(Icons.add),
+        ),
+        const SizedBox(
+          width: 300,
+          child: TextField(decoration: InputDecoration(labelText: 'Name')),
+        ),
+        Semantics(
+          label: 'Agree',
+          child: Checkbox(value: true, onChanged: (_) {}),
+        ),
+        Semantics(
+          label: 'Notify',
+          child: Switch(value: true, onChanged: (_) {}),
+        ),
+        const SizedBox(
+          width: 300,
+          child: ListTile(title: Text('Row'), subtitle: Text('Detail')),
+        ),
+        const Chip(label: Text('Chip')),
+      ],
+    ),
+  );
+}
+
+void main() {
+  testWidgets('GivenAFilledButton_WhenRenderedForMouse_ThenItIsAPillOf44', (
+    t,
+  ) async {
+    await _pump(t, FilledButton(onPressed: () {}, child: const Text('Save')));
+
+    final material = _materialOf(t, find.byType(FilledButton));
+    expect(
+      t
+          .getSize(
+            find.descendant(
+              of: find.byType(FilledButton),
+              matching: find.byType(Material),
+            ),
+          )
+          .height,
+      44,
+    );
+    expect(material.shape, isA<StadiumBorder>());
+    expect(material.color, const Color(0xFF1459B3));
+  });
+
+  testWidgets('GivenAFilledButton_WhenRenderedForTouch_ThenItIs48High', (
+    t,
+  ) async {
+    await _pump(
+      t,
+      FilledButton(onPressed: () {}, child: const Text('Save')),
+      theme: _light(touch: true),
+    );
+
+    expect(
+      t
+          .getSize(
+            find.descendant(
+              of: find.byType(FilledButton),
+              matching: find.byType(Material),
+            ),
+          )
+          .height,
+      48,
+    );
+  });
+
+  testWidgets(
+    'GivenAnOutlinedButton_WhenRendered_ThenItHasAOnePixelFieldBorder',
+    (t) async {
+      await _pump(
+        t,
+        OutlinedButton(onPressed: () {}, child: const Text('Back')),
+      );
+
+      final shape = _materialOf(t, find.byType(OutlinedButton)).shape;
+      expect(shape, isA<StadiumBorder>());
+      expect((shape! as StadiumBorder).side.width, 1);
+      expect((shape as StadiumBorder).side.color, const Color(0xFF858585));
+    },
+  );
+
+  testWidgets('GivenATextField_WhenFocused_ThenItsBorderIsTwoPixelsOfAccent', (
+    t,
+  ) async {
+    await _pump(
+      t,
+      const SizedBox(
+        width: 300,
+        child: TextField(decoration: InputDecoration(labelText: 'Name')),
+      ),
+    );
+    await t.tap(find.byType(TextField));
+    await t.pump();
+
+    final border = _borderOf(t);
+    expect(border, isA<OutlineInputBorder>());
+    final decorator = t.widget<InputDecorator>(find.byType(InputDecorator));
+    expect(decorator.isFocused, isTrue);
+    final focused =
+        Theme.of(t.element(find.byType(InputDecorator)))
+                .inputDecorationTheme
+                .focusedBorder!
+            as OutlineInputBorder;
+    expect(focused.borderSide.width, 2);
+    expect(focused.borderSide.color, const Color(0xFF1459B3));
+    expect(focused.borderRadius, BorderRadius.circular(8));
+  });
+
+  testWidgets(
+    'GivenATextField_WhenNotFocused_ThenItsBorderIsOnePixelOfFieldBorder',
+    (t) async {
+      await _pump(
+        t,
+        const SizedBox(
+          width: 300,
+          child: TextField(decoration: InputDecoration(labelText: 'Name')),
+        ),
+      );
+
+      final enabled =
+          Theme.of(t.element(find.byType(InputDecorator)))
+                  .inputDecorationTheme
+                  .enabledBorder!
+              as OutlineInputBorder;
+      expect(enabled.borderSide.width, 1);
+      expect(enabled.borderSide.color, const Color(0xFF858585));
+      expect(
+        t.getSize(find.byType(InputDecorator)).height,
+        greaterThanOrEqualTo(44),
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenATextFieldWithAnError_WhenRendered_ThenItsBorderIsTheErrorColour',
+    (t) async {
+      await _pump(
+        t,
+        const SizedBox(
+          width: 300,
+          child: TextField(
+            decoration: InputDecoration(
+              labelText: 'Name',
+              errorText: 'Required',
+            ),
+          ),
+        ),
+      );
+
+      final theme = Theme.of(t.element(find.byType(InputDecorator)));
+      final error =
+          theme.inputDecorationTheme.errorBorder! as OutlineInputBorder;
+      final focusedError =
+          theme.inputDecorationTheme.focusedErrorBorder! as OutlineInputBorder;
+      expect(error.borderSide.color, const Color(0xFFB3261E));
+      expect(error.borderSide.width, 1);
+      expect(focusedError.borderSide.color, const Color(0xFFB3261E));
+      expect(focusedError.borderSide.width, 2);
+      expect(find.text('Required'), findsOneWidget);
+    },
+  );
+
+  testWidgets('GivenASnackBar_WhenShown_ThenItFloatsAsAnInversePill', (
+    t,
+  ) async {
+    await _pump(
+      t,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('Saved'),
+              action: SnackBarAction(label: 'Undo', onPressed: () {}),
+            ),
+          ),
+          child: const Text('Show'),
+        ),
+      ),
+    );
+    await t.tap(find.text('Show'));
+    await t.pumpAndSettle();
+
+    final bar = t.widget<SnackBar>(find.byType(SnackBar));
+    final theme = Theme.of(t.element(find.byType(SnackBar)));
+    expect(theme.snackBarTheme.behavior, SnackBarBehavior.floating);
+    expect(theme.snackBarTheme.backgroundColor, const Color(0xFF161616));
+    expect(theme.snackBarTheme.shape, isA<StadiumBorder>());
+    expect(theme.snackBarTheme.actionTextColor, const Color(0xFFFFFFFF));
+    expect(bar.action, isNotNull);
+  });
+
+  testWidgets('GivenACard_WhenRenderedInLight_ThenItIsFlatRaisedAndRadius12', (
+    t,
+  ) async {
+    await _pump(t, const Card(child: SizedBox(width: 100, height: 100)));
+
+    final card = _materialOf(t, find.byType(Card));
+    expect(card.elevation, 0);
+    expect(card.color, const Color(0xFFF0F0F0));
+    final shape = card.shape! as RoundedRectangleBorder;
+    expect(shape.borderRadius, BorderRadius.circular(12));
+    expect(shape.side, BorderSide.none);
+  });
+
+  testWidgets('GivenACard_WhenRenderedInDark_ThenItIsTheSurfaceColour', (
+    t,
+  ) async {
+    await _pump(
+      t,
+      const Card(child: SizedBox(width: 100, height: 100)),
+      theme: _dark(),
+    );
+
+    expect(_materialOf(t, find.byType(Card)).color, const Color(0xFF1B1B1B));
+  });
+
+  testWidgets('GivenADialog_WhenShown_ThenItIsAtMost560WideWithRadius16', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(1440, 900);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    await _pump(
+      t,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => const AlertDialog(
+              title: Text('Delete'),
+              content: SizedBox(width: 2000, child: Text('Sure?')),
+            ),
+          ),
+          child: const Text('Open'),
+        ),
+      ),
+    );
+    await t.tap(find.text('Open'));
+    await t.pumpAndSettle();
+
+    final material = _materialOf(t, find.byType(AlertDialog));
+    expect(t.getSize(find.byWidget(material)).width, 560);
+    expect(
+      (material.shape! as RoundedRectangleBorder).borderRadius,
+      BorderRadius.circular(16),
+    );
+    expect(material.color, const Color(0xFFFFFFFF));
+  });
+
+  testWidgets('GivenADialog_WhenShownInDark_ThenItIsOneToneUpOnSurface', (
+    t,
+  ) async {
+    await _pump(
+      t,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showDialog<void>(
+            context: context,
+            builder: (_) => const AlertDialog(title: Text('Delete')),
+          ),
+          child: const Text('Open'),
+        ),
+      ),
+      theme: _dark(),
+    );
+    await t.tap(find.text('Open'));
+    await t.pumpAndSettle();
+
+    expect(
+      _materialOf(t, find.byType(AlertDialog)).color,
+      const Color(0xFF1B1B1B),
+    );
+  });
+
+  testWidgets('GivenAnAppBar_WhenRendered_ThenItIsFlatOnBackground', (t) async {
+    await t.pumpWidget(
+      MaterialApp(
+        theme: _light(),
+        home: Scaffold(appBar: AppBar(title: const Text('Title'))),
+      ),
+    );
+
+    final theme = Theme.of(t.element(find.byType(AppBar)));
+    expect(theme.appBarTheme.backgroundColor, const Color(0xFFFFFFFF));
+    expect(theme.appBarTheme.elevation, 0);
+    expect(theme.appBarTheme.scrolledUnderElevation, 0);
+    expect(theme.appBarTheme.centerTitle, isFalse);
+  });
+
+  testWidgets('GivenThePageTransitions_WhenRead_ThenEveryPlatformIsCovered', (
+    t,
+  ) async {
+    final builders = _light().pageTransitionsTheme.builders;
+
+    for (final platform in TargetPlatform.values) {
+      expect(builders.containsKey(platform), isTrue, reason: '$platform');
+    }
+  });
+
+  testWidgets(
+    'GivenEveryControlInBothThemes_WhenChecked_ThenContrastAndTapTargetsPass',
+    (t) async {
+      for (final theme in [_light(touch: true), _dark(touch: true)]) {
+        final handle = t.ensureSemantics();
+        await t.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            home: Scaffold(body: Center(child: _everyControl())),
+          ),
+        );
+
+        await expectLater(t, meetsGuideline(textContrastGuideline));
+        await expectLater(t, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(t, meetsGuideline(labeledTapTargetGuideline));
+        handle.dispose();
+      }
+    },
+  );
+
+  testWidgets(
+    'GivenReducedMotion_WhenARouteIsPushed_ThenItAppearsWithoutAnimating',
+    (t) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await t.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          theme: _light(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(disableAnimations: true),
+            child: child!,
+          ),
+          home: const Scaffold(body: Text('First')),
+        ),
+      );
+
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('Second')),
+        ),
+      );
+      await t.pump();
+      await t.pump();
+
+      expect(find.text('Second'), findsOneWidget);
+      expect(t.hasRunningAnimations, isFalse);
+    },
+  );
+
+  testWidgets(
+    'GivenA200PercentTextScale_WhenAButtonHasALongLabel_ThenNothingOverflows',
+    (t) async {
+      t.view.physicalSize = const Size(360, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: _light(touch: true),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: const TextScaler.linear(2)),
+            child: child!,
+          ),
+          home: Scaffold(
+            body: Column(
+              children: [
+                FilledButton(
+                  onPressed: () {},
+                  child: const Text('Save the changes you made'),
+                ),
+                OutlinedButton(
+                  onPressed: () {},
+                  child: const Text('Discard everything now'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      expect(t.takeException(), isNull);
+    },
+  );
+}

@@ -1,0 +1,113 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../tokens.g.dart';
+import '../bifrost_colors.dart';
+import '../type_style.dart';
+
+/// Themes the cards, the floating surfaces (dialog, sheet, menus, tooltip,
+/// snack bar) and the dividers, scrollbars, progress indicators and badges.
+ThemeData applySurfaces(
+  ThemeData base,
+  BifrostColors c, {
+  required double control,
+}) {
+  final dark = base.brightness == Brightness.dark;
+  final small = bifrostTypeStyle(BifrostTypeScale.small, c.onInverse);
+  final headline = bifrostTypeStyle(BifrostTypeScale.headline, c.text);
+  final body = bifrostTypeStyle(BifrostTypeScale.body, c.text);
+  const transparent = Colors.transparent;
+
+  // Floating things step one tone up in dark.
+  final floating = dark ? c.surface : c.background;
+  final dialogShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(BifrostRadius.dialog),
+  );
+  final menuShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(BifrostRadius.field),
+    side: BorderSide(color: c.border),
+  );
+
+  return base.copyWith(
+    cardTheme: CardThemeData(
+      elevation: 0,
+      color: dark ? c.surface : c.raised,
+      surfaceTintColor: transparent,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(BifrostRadius.card),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: floating,
+      surfaceTintColor: transparent,
+      elevation: 2,
+      shape: dialogShape,
+      titleTextStyle: headline,
+      contentTextStyle: body,
+      constraints: const BoxConstraints(maxWidth: BifrostSizes.dialogMax),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: floating,
+      surfaceTintColor: transparent,
+      modalBackgroundColor: floating,
+      elevation: 2,
+      showDragHandle: true,
+      dragHandleColor: c.fieldBorder,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(BifrostRadius.dialog),
+        ),
+      ),
+    ),
+    menuTheme: MenuThemeData(
+      style: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(floating),
+        surfaceTintColor: const WidgetStatePropertyAll(transparent),
+        elevation: const WidgetStatePropertyAll(2),
+        shape: WidgetStatePropertyAll(menuShape),
+      ),
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: floating,
+      surfaceTintColor: transparent,
+      elevation: 2,
+      shape: menuShape,
+      textStyle: body,
+    ),
+    tooltipTheme: TooltipThemeData(
+      decoration: BoxDecoration(
+        color: c.inverse,
+        borderRadius: BorderRadius.circular(BifrostRadius.field),
+      ),
+      textStyle: small,
+      padding: const EdgeInsets.symmetric(
+        horizontal: BifrostSpace.s12,
+        vertical: BifrostSpace.s8,
+      ),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: c.inverse,
+      contentTextStyle: small,
+      actionTextColor: c.onInverse,
+      disabledActionTextColor: c.onInverse.withValues(alpha: 0.38),
+      shape: const StadiumBorder(),
+      elevation: 2,
+    ),
+    dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
+    scrollbarTheme: ScrollbarThemeData(
+      thumbColor: WidgetStatePropertyAll(c.fieldBorder),
+      radius: const Radius.circular(BifrostRadius.pill),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: c.accent,
+      linearTrackColor: c.raised,
+      circularTrackColor: c.raised,
+    ),
+    badgeTheme: BadgeThemeData(
+      backgroundColor: c.accent,
+      textColor: c.onAccent,
+      textStyle: bifrostTypeStyle(BifrostTypeScale.label, c.onAccent),
+    ),
+  );
+}

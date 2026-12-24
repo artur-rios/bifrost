@@ -1,0 +1,121 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../tokens.g.dart';
+import '../bifrost_colors.dart';
+import '../type_style.dart';
+
+/// Outline width of a checkbox box, from the mock stylesheet.
+const double _checkboxOutline = 2;
+
+/// Themes the text fields, the select, the search bar and the checkbox,
+/// radio and switch.
+ThemeData applyInputs(
+  ThemeData base,
+  BifrostColors c, {
+  required double control,
+}) {
+  final small = bifrostTypeStyle(BifrostTypeScale.small, c.text);
+  final body = bifrostTypeStyle(BifrostTypeScale.body, c.text);
+  final radius = BorderRadius.circular(BifrostRadius.field);
+
+  OutlineInputBorder border(Color color, [double width = 1]) {
+    return OutlineInputBorder(
+      borderRadius: radius,
+      borderSide: BorderSide(color: color, width: width),
+    );
+  }
+
+  final focusWidth = BifrostSizes.focusRing;
+  // The content padding makes the field at least [control] high.
+  final vertical = (control - BifrostTypeScale.body.height) / 2;
+
+  final inputTheme = InputDecorationTheme(
+    isDense: false,
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+    contentPadding: EdgeInsets.symmetric(
+      horizontal: BifrostSpace.s16,
+      vertical: vertical,
+    ),
+    constraints: BoxConstraints(minHeight: control),
+    border: border(c.fieldBorder),
+    enabledBorder: border(c.fieldBorder),
+    focusedBorder: border(c.accent, focusWidth),
+    errorBorder: border(c.error),
+    focusedErrorBorder: border(c.error, focusWidth),
+    disabledBorder: border(c.border),
+    labelStyle: small.copyWith(color: c.muted),
+    floatingLabelStyle: small.copyWith(color: c.muted),
+    hintStyle: body.copyWith(color: c.muted),
+    helperStyle: small.copyWith(color: c.muted),
+    errorStyle: small.copyWith(color: c.error),
+  );
+
+  // On: accent; off: the field border as an outline.
+  WidgetStateProperty<Color?> onAccent() {
+    return WidgetStateProperty.resolveWith(
+      (s) => s.contains(WidgetState.selected) ? c.accent : c.fieldBorder,
+    );
+  }
+
+  return base.copyWith(
+    inputDecorationTheme: inputTheme,
+    dropdownMenuTheme: DropdownMenuThemeData(
+      inputDecorationTheme: inputTheme,
+      textStyle: body,
+      menuStyle: MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(
+          base.brightness == Brightness.dark ? c.surface : c.background,
+        ),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(2),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: radius,
+            side: BorderSide(color: c.border),
+          ),
+        ),
+      ),
+    ),
+    searchBarTheme: SearchBarThemeData(
+      elevation: const WidgetStatePropertyAll(0),
+      backgroundColor: WidgetStatePropertyAll(c.raised),
+      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+      constraints: BoxConstraints(minHeight: control),
+      shape: WidgetStateProperty.resolveWith(
+        (s) => StadiumBorder(
+          side: s.contains(WidgetState.focused)
+              ? BorderSide(color: c.accent, width: BifrostSizes.focusRing)
+              : BorderSide(color: c.fieldBorder),
+        ),
+      ),
+      textStyle: WidgetStatePropertyAll(body),
+      hintStyle: WidgetStatePropertyAll(body.copyWith(color: c.muted)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: BifrostSpace.s16),
+      ),
+    ),
+    checkboxTheme: CheckboxThemeData(
+      fillColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? c.accent : null,
+      ),
+      checkColor: WidgetStatePropertyAll(c.onAccent),
+      side: WidgetStateBorderSide.resolveWith(
+        (s) => s.contains(WidgetState.selected)
+            ? BorderSide(color: c.accent, width: _checkboxOutline)
+            : BorderSide(color: c.fieldBorder, width: _checkboxOutline),
+      ),
+    ),
+    radioTheme: RadioThemeData(fillColor: onAccent()),
+    switchTheme: SwitchThemeData(
+      thumbColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? c.onAccent : c.fieldBorder,
+      ),
+      trackColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? c.accent : c.raised,
+      ),
+      trackOutlineColor: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? c.accent : c.fieldBorder,
+      ),
+    ),
+  );
+}

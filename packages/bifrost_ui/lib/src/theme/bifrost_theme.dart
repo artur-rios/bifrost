@@ -4,7 +4,17 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens.g.dart';
 import 'bifrost_colors.dart';
 import 'color_scheme.dart';
+import 'components/actions.dart';
+import 'components/data.dart';
+import 'components/inputs.dart';
+import 'components/motion.dart';
+import 'components/navigation.dart';
+import 'components/surfaces.dart';
 import 'text_theme.dart';
+
+/// The opacity of the text colour used as the focus overlay of components
+/// that draw no outline, so it passes 3:1 against its surface.
+const double _focusOverlay = 0.16;
 
 /// Builds the [ThemeData] of an app from its [BifrostAccent].
 abstract final class BifrostTheme {
@@ -30,7 +40,6 @@ abstract final class BifrostTheme {
         : BifrostSizes.control;
   }
 
-  // [controlHeight] is what the component themes will size controls with.
   static ThemeData _build(
     Brightness brightness,
     BifrostAccent accent,
@@ -40,7 +49,7 @@ abstract final class BifrostTheme {
       brightness: brightness,
       accent: accent,
     );
-    return ThemeData(
+    final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: bifrostColorScheme(
@@ -55,6 +64,22 @@ abstract final class BifrostTheme {
       package: BifrostFonts.package,
       textTheme: bifrostTextTheme(colors),
       extensions: [colors],
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      visualDensity: VisualDensity.standard,
+      splashFactory: InkRipple.splashFactory,
+      focusColor: colors.text.withValues(alpha: _focusOverlay),
+      pageTransitionsTheme: bifrostPageTransitions(),
     );
+    var themed = base;
+    for (final apply in [
+      applyActions,
+      applyInputs,
+      applySurfaces,
+      applyNavigation,
+      applyData,
+    ]) {
+      themed = apply(themed, colors, control: controlHeight);
+    }
+    return themed;
   }
 }
