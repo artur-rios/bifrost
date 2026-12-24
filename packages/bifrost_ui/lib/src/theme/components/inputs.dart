@@ -8,6 +8,10 @@ import 'constants.dart';
 /// Outline width of a checkbox box, from the mock stylesheet.
 const double _checkboxOutline = 2;
 
+/// Size of a field's label before it floats onto the outline and shrinks to
+/// three quarters of it.
+const double _floatingLabelSize = 16;
+
 /// Themes the text fields, the select, the search bar and the checkbox,
 /// radio and switch.
 ThemeData applyInputs(
@@ -17,6 +21,13 @@ ThemeData applyInputs(
 }) {
   final small = bifrostTypeStyle(BifrostTypeScale.small, c.text);
   final body = bifrostTypeStyle(BifrostTypeScale.body, c.text);
+  // The label sits on the outline at three quarters of its size: 16 floats at
+  // 12, the size of the label token (13.5 floated at 10, too small to read).
+  final label = small.copyWith(
+    color: c.muted,
+    fontSize: _floatingLabelSize,
+    fontWeight: FontWeight.w600,
+  );
   final radius = BorderRadius.circular(BifrostRadius.field);
 
   OutlineInputBorder border(Color color, [double width = hairline]) {
@@ -37,15 +48,14 @@ ThemeData applyInputs(
       horizontal: BifrostSpace.s16,
       vertical: vertical,
     ),
-    constraints: BoxConstraints(minHeight: control),
     border: border(c.fieldBorder),
     enabledBorder: border(c.fieldBorder),
     focusedBorder: border(c.accent, focusWidth),
     errorBorder: border(c.error),
     focusedErrorBorder: border(c.error, focusWidth),
     disabledBorder: border(c.border),
-    labelStyle: small.copyWith(color: c.muted),
-    floatingLabelStyle: small.copyWith(color: c.muted),
+    labelStyle: label,
+    floatingLabelStyle: label,
     hintStyle: body.copyWith(color: c.muted),
     helperStyle: small.copyWith(color: c.muted),
     errorStyle: small.copyWith(color: c.error),
@@ -81,7 +91,6 @@ ThemeData applyInputs(
       elevation: const WidgetStatePropertyAll(0),
       backgroundColor: WidgetStatePropertyAll(c.raised),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-      constraints: BoxConstraints(minHeight: control),
       shape: WidgetStateProperty.resolveWith(
         (s) => StadiumBorder(
           side: s.contains(WidgetState.focused)

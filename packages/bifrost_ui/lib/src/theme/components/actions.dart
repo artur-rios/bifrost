@@ -122,8 +122,13 @@ ThemeData applyActions(
                 )
               : const CircleBorder(),
         ),
+        // Enabled, the icon keeps Material's own colour for its variant: muted
+        // for a plain icon button, on the accent for a filled one. A single
+        // colour here would paint the filled variant's icon dark on the accent.
         foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => disabledText(s, c.text),
+          (s) => s.contains(WidgetState.disabled)
+              ? c.text.withValues(alpha: disabledLabelOpacity)
+              : null,
         ),
       ),
     ),

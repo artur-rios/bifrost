@@ -123,6 +123,67 @@ void main() {
     expect(material.color, const Color(0xFF1459B3));
   });
 
+  testWidgets('GivenASearchBar_WhenRendered_ThenItsHintIsCentredOnItsIcon', (
+    t,
+  ) async {
+    await _pump(
+      t,
+      const SizedBox(
+        width: 400,
+        child: SearchBar(hintText: 'Search items', leading: Icon(Icons.search)),
+      ),
+    );
+
+    expect(
+      t.getCenter(find.text('Search items')).dy,
+      closeTo(t.getCenter(find.byIcon(Icons.search)).dy, 1.5),
+    );
+  });
+
+  testWidgets(
+    'GivenATextField_WhenRendered_ThenItsFloatingLabelIsAtLeast12Pixels',
+    (t) async {
+      await _pump(
+        t,
+        const SizedBox(
+          width: 300,
+          child: TextField(decoration: InputDecoration(labelText: 'Name')),
+        ),
+      );
+
+      final theme = Theme.of(t.element(find.byType(TextField)));
+
+      // The label floats at three quarters of its style's size.
+      expect(
+        theme.inputDecorationTheme.floatingLabelStyle!.fontSize! * 0.75,
+        greaterThanOrEqualTo(12),
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenAFilledIconButton_WhenRenderedInLight_ThenItsIconIsOnAccent',
+    (t) async {
+      await _pump(
+        t,
+        IconButton.filled(
+          onPressed: () {},
+          tooltip: 'Edit',
+          icon: const Icon(Icons.edit),
+        ),
+      );
+
+      final icon = t.widget<RichText>(
+        find.descendant(
+          of: find.byType(IconButton),
+          matching: find.byType(RichText),
+        ),
+      );
+
+      expect(icon.text.style!.color, const Color(0xFFFFFFFF));
+    },
+  );
+
   testWidgets('GivenAFilledButton_WhenRenderedForTouch_ThenItIs48High', (
     t,
   ) async {
