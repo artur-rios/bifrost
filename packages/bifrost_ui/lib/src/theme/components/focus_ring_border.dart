@@ -126,7 +126,8 @@ class FocusRingBorder extends OutlinedBorder {
 
   @override
   bool operator ==(Object other) {
-    return other is FocusRingBorder &&
+    return other.runtimeType == runtimeType &&
+        other is FocusRingBorder &&
         other.shape == shape &&
         other.ring == ring &&
         other.ringWidth == ringWidth &&
@@ -138,6 +139,94 @@ class FocusRingBorder extends OutlinedBorder {
 
   @override
   String toString() => 'FocusRingBorder($shape, ring: $ring)';
+}
+
+/// A [FocusRingBorder] that resolves itself per state: [shape] alone, and in
+/// the focused state with a ring in [focusRing].
+///
+/// For the component themes whose shape is an [OutlinedBorder] that may be a
+/// [WidgetStateProperty] (chips, the floating action button). Unlike
+/// `WidgetStateOutlinedBorder.resolveWith`, which is a square-cornered
+/// rectangle underneath, it is the shape itself, so a theme lerp (light to
+/// dark) keeps the shape and the ring on focus at every step.
+@immutable
+class FocusRingStateBorder extends FocusRingBorder
+    implements WidgetStateProperty<OutlinedBorder?> {
+  const FocusRingStateBorder({
+    required super.shape,
+    required this.focusRing,
+    super.ringWidth,
+    super.gap,
+  });
+
+  /// The ring's colour in the focused state.
+  final Color focusRing;
+
+  @override
+  OutlinedBorder resolve(Set<WidgetState> states) => FocusRingBorder(
+    shape: shape,
+    ring: states.contains(WidgetState.focused) ? focusRing : null,
+    ringWidth: ringWidth,
+    gap: gap,
+  );
+
+  @override
+  FocusRingStateBorder copyWith({BorderSide? side}) {
+    return FocusRingStateBorder(
+      shape: shape.copyWith(side: side),
+      focusRing: focusRing,
+      ringWidth: ringWidth,
+      gap: gap,
+    );
+  }
+
+  @override
+  ShapeBorder scale(double t) {
+    return FocusRingStateBorder(
+      shape: shape.scale(t) as OutlinedBorder,
+      focusRing: focusRing,
+      ringWidth: ringWidth * t,
+      gap: gap * t,
+    );
+  }
+
+  static FocusRingStateBorder _lerpStates(
+    FocusRingStateBorder a,
+    FocusRingStateBorder b,
+    double t,
+  ) {
+    if (t == 0) return a;
+    if (t == 1) return b;
+
+    return FocusRingStateBorder(
+      shape: OutlinedBorder.lerp(a.shape, b.shape, t)!,
+      focusRing: Color.lerp(a.focusRing, b.focusRing, t)!,
+      ringWidth: lerpDouble(a.ringWidth, b.ringWidth, t)!,
+      gap: lerpDouble(a.gap, b.gap, t)!,
+    );
+  }
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is FocusRingStateBorder
+      ? _lerpStates(a, this, t)
+      : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) =>
+      b is FocusRingStateBorder ? _lerpStates(this, b, t) : super.lerpTo(b, t);
+
+  @override
+  bool operator ==(Object other) {
+    return super == other &&
+        other is FocusRingStateBorder &&
+        other.focusRing == focusRing;
+  }
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, focusRing);
+
+  @override
+  String toString() => 'FocusRingStateBorder($shape, focusRing: $focusRing)';
 }
 
 /// [shape] with no ring and, in the focused state, with a ring in [ring]:

@@ -1,4 +1,5 @@
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -392,6 +393,64 @@ void main() {
           },
         );
       }
+
+      testWidgets(
+        'GivenTheSelectedSegment_WhenFocused_ThenItsLabelAndIconAreTextOnTheOverlayWithoutTheTint',
+        (t) async {
+          await _pump(
+            t,
+            SegmentedButton<int>(
+              segments: const [
+                ButtonSegment(value: 1, label: Text('One')),
+                ButtonSegment(value: 2, label: Text('Two')),
+              ],
+              selected: const {1},
+              onSelectionChanged: (_) {},
+            ),
+            b,
+          );
+          final colors = _theme(b).extension<BifrostColors>()!;
+          Color? labelColour() => t
+              .renderObject<RenderParagraph>(find.text('One'))
+              .text
+              .style
+              ?.color;
+          Color? iconColour() => t
+              .renderObject<RenderParagraph>(
+                find.descendant(
+                  of: find.byIcon(Icons.check),
+                  matching: find.byType(RichText),
+                ),
+              )
+              .text
+              .style
+              ?.color;
+          Color? fill() => t
+              .widget<Material>(
+                find
+                    .ancestor(
+                      of: find.text('One'),
+                      matching: find.byType(Material),
+                    )
+                    .first,
+              )
+              .color;
+
+          expect(labelColour(), colors.accent);
+          expect(fill(), colors.accentTint);
+
+          await _focus(t, find.text('One'));
+          expect(labelColour(), colors.text);
+          expect(iconColour(), colors.text);
+          expect(fill(), Colors.transparent);
+          final calls = _calls(t, find.byType(SegmentedButton<int>));
+          expect(_paintsFill(calls, _overlay(b)), isTrue);
+
+          await _focus(t, find.text('Two'));
+          expect(labelColour(), colors.accent);
+          expect(fill(), colors.accentTint);
+        },
+      );
 
       testWidgets(
         'GivenASegmentedButton_WhenASegmentIsFocused_ThenAnAccentRingIsPaintedOutsideItsOutline',

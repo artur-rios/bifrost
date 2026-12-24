@@ -25,6 +25,15 @@ ThemeData applyActions(
   // in the accent, which an accent fill does not hide behind the gap.
   final pill = ringWhenFocused(const StadiumBorder(), c.accent);
   final circle = ringWhenFocused(const CircleBorder(), c.accent);
+  // Chips and the floating action button take a border that resolves itself,
+  // and keeps its stadium through a theme lerp.
+  final ringedPill = FocusRingStateBorder(
+    shape: const StadiumBorder(),
+    focusRing: c.accent,
+  );
+
+  bool selectedUnfocused(Set<WidgetState> s) =>
+      s.contains(WidgetState.selected) && !s.contains(WidgetState.focused);
 
   Color? disabledFill(Set<WidgetState> s, Color enabled) {
     return s.contains(WidgetState.disabled)
@@ -132,23 +141,22 @@ ThemeData applyActions(
         shape: WidgetStateProperty.resolveWith(pill),
         side: WidgetStateProperty.resolveWith(outline),
         overlayColor: focusedOverlay(c.focusOverlay),
-        backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected)
-              ? c.accentTint
-              : Colors.transparent,
-        ),
         // The selected segment shows its state by more than the faint tint:
         // its label and icon are the accent (gated on the tint at 4.5:1).
+        // While it has the focus it is a focused segment like the others:
+        // no tint, the overlay on the background and the label in text, the
+        // gated pair (the accent on the overlay would fall under 3:1, and
+        // text on the overlay over the tint under 4.5:1 for some accents).
+        backgroundColor: WidgetStateProperty.resolveWith(
+          (s) => selectedUnfocused(s) ? c.accentTint : Colors.transparent,
+        ),
         foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => disabledText(
-            s,
-            s.contains(WidgetState.selected) ? c.accent : c.text,
-          ),
+          (s) => disabledText(s, selectedUnfocused(s) ? c.accent : c.text),
         ),
       ),
     ),
     chipTheme: ChipThemeData(
-      shape: WidgetStateOutlinedBorder.resolveWith(pill),
+      shape: ringedPill,
       side: BorderSide(color: c.border),
       backgroundColor: Colors.transparent,
       selectedColor: c.accentTint,
@@ -164,7 +172,7 @@ ThemeData applyActions(
       focusElevation: 0,
       hoverElevation: 0,
       highlightElevation: 0,
-      shape: WidgetStateOutlinedBorder.resolveWith(pill),
+      shape: ringedPill,
       extendedTextStyle: label,
     ),
   );

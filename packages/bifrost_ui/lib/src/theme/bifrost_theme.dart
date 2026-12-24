@@ -18,8 +18,11 @@ import 'text_theme.dart';
 /// in a `build` method hands [MaterialApp] an identical theme on every rebuild,
 /// so the theme does not animate and nothing that depends on it rebuilds.
 abstract final class BifrostTheme {
-  static final Map<(Brightness, BifrostAccent, double), ThemeData> _cache =
-      <(Brightness, BifrostAccent, double), ThemeData>{};
+  static final Map<
+    (Brightness, BifrostAccent, double, TargetPlatform),
+    ThemeData
+  >
+  _cache = <(Brightness, BifrostAccent, double, TargetPlatform), ThemeData>{};
 
   static ThemeData light({required BifrostAccent accent, bool? touchTargets}) {
     return _cached(Brightness.light, accent, _controlHeight(touchTargets));
@@ -30,7 +33,9 @@ abstract final class BifrostTheme {
   }
 
   // Every argument of the factories is in the key: the brightness, the
-  // accent and the control height that touchTargets resolves to.
+  // accent and the control height that touchTargets resolves to. So is the
+  // platform, which ThemeData freezes when it is built (it changes only when
+  // a test overrides it).
   static ThemeData _cached(
     Brightness brightness,
     BifrostAccent accent,
@@ -40,6 +45,7 @@ abstract final class BifrostTheme {
       brightness,
       accent,
       controlHeight,
+      defaultTargetPlatform,
     ), () => _build(brightness, accent, controlHeight));
   }
 
