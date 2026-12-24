@@ -693,7 +693,7 @@ void main() {
     },
   );
 
-  testWidgets('GivenASnackBar_WhenShown_ThenItFloatsAsAnInversePill', (
+  testWidgets('GivenASnackBar_WhenShown_ThenItFloatsAsAnInverseRoundedPill', (
     t,
   ) async {
     await _pump(
@@ -717,7 +717,14 @@ void main() {
     final theme = Theme.of(t.element(find.byType(SnackBar)));
     expect(theme.snackBarTheme.behavior, SnackBarBehavior.floating);
     expect(theme.snackBarTheme.backgroundColor, const Color(0xFF161616));
-    expect(theme.snackBarTheme.shape, isA<StadiumBorder>());
+    // A pill for one line (radius 24, half its 48), a rounded box when it
+    // wraps: a stadium would clip a wrapped message.
+    expect(
+      theme.snackBarTheme.shape,
+      const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(24)),
+      ),
+    );
     expect(theme.snackBarTheme.actionTextColor, const Color(0xFFFFFFFF));
     expect(bar.action, isNotNull);
   });

@@ -100,6 +100,11 @@ class BifrostEmptyState extends StatelessWidget {
 
 /// Work in progress: a circular indicator and, when given, a [label] that is
 /// announced as a live region.
+///
+/// Give it a [label]: Material has no localized "Loading" to fall back on, so
+/// without one assistive technology announces nothing. An app that reserves
+/// the space of its content with a skeleton of its own keeps that skeleton,
+/// restyled from the tokens: this view is the progress form only.
 class BifrostLoadingState extends StatelessWidget {
   const BifrostLoadingState({super.key, this.label});
 
@@ -127,8 +132,10 @@ class BifrostLoadingState extends StatelessWidget {
   }
 }
 
-/// Something failed: a [title], a [message] and, with [onRetry], a button that
-/// tries again.
+/// Something failed: a [title], a [message] and what the user can do about
+/// it: an [action] of the app's own (a retry button it disables while a retry
+/// is in flight, a banner, a link), or, as the convenience, with [onRetry] a
+/// button labelled [retryLabel] that tries again.
 class BifrostErrorState extends StatelessWidget {
   const BifrostErrorState({
     super.key,
@@ -136,12 +143,16 @@ class BifrostErrorState extends StatelessWidget {
     this.message,
     this.onRetry,
     this.retryLabel = 'Try again',
+    this.action,
   });
 
   final String title;
   final String? message;
   final VoidCallback? onRetry;
   final String retryLabel;
+
+  /// Replaces the retry button when given.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -155,9 +166,9 @@ class BifrostErrorState extends StatelessWidget {
         ),
         const SizedBox(height: BifrostSpace.s12),
         ..._texts(context, title, message),
-        if (onRetry != null) ...<Widget>[
+        if (action != null || onRetry != null) ...<Widget>[
           const SizedBox(height: BifrostSpace.s16),
-          FilledButton(onPressed: onRetry, child: Text(retryLabel)),
+          action ?? FilledButton(onPressed: onRetry, child: Text(retryLabel)),
         ],
       ],
     );

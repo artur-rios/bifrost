@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../layout/window_class.dart';
 import '../theme/bifrost_colors.dart';
 import '../tokens.g.dart';
 import 'bifrost_tone.dart';
@@ -7,8 +8,9 @@ import 'bifrost_tone.dart';
 const double _toastIconSize = 18;
 
 /// Shows toasts: the theme's floating inverse pill, through the nearest
-/// [ScaffoldMessenger]. In a compact window the [Scaffold] places it above the
-/// bottom bar.
+/// [ScaffoldMessenger]. In a compact window it spans the window less its
+/// margins and the [Scaffold] places it above the bottom bar; from medium up it
+/// is at most as wide as a dialog, centred at the bottom.
 abstract final class BifrostToast {
   /// Shows [message]. A [tone] other than neutral puts its icon before it, in
   /// the colour of the text (the tone's own colour does not contrast on the
@@ -22,9 +24,11 @@ abstract final class BifrostToast {
     VoidCallback? onAction,
   }) {
     final onInverse = BifrostColors.of(context).onInverse;
+    final compact = context.bifrostWindowClass == BifrostWindowClass.compact;
 
     return ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
+        width: compact ? null : BifrostSizes.dialogMax,
         content: Row(
           children: <Widget>[
             if (tone != BifrostTone.neutral) ...<Widget>[

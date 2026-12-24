@@ -6,13 +6,65 @@ import '../tokens.g.dart';
 /// How much a dialog holds: a short [confirmation] or a [form].
 enum BifrostDialogSize { confirmation, form }
 
-/// Shows a dialog that adapts to the window. From medium up it is a centred
-/// [AlertDialog]. In a compact window a [BifrostDialogSize.form] is a
-/// full-screen [Dialog] with a close button and the title in its app bar and
-/// the [actions] at the bottom, and a [BifrostDialogSize.confirmation] is a
-/// bottom sheet with the title, the content and the actions stacked full
-/// width. The content scrolls when it is taller than the screen, and the
-/// compact layouts keep clear of the keyboard and the bottom safe area.
+/// The route a [showBifrostDialogRoute] opened, and its size, for the layout
+/// built inside it.
+class _DialogRouteScope extends InheritedWidget {
+  const _DialogRouteScope({required this.size, required super.child});
+
+  final BifrostDialogSize size;
+
+  static BifrostDialogSize? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_DialogRouteScope>()?.size;
+
+  @override
+  bool updateShouldNotify(_DialogRouteScope oldWidget) =>
+      size != oldWidget.size;
+}
+
+/// Opens the route a dialog of [size] takes in the caller's window class: a
+/// dialog from medium up; in a compact window a full-screen route for a
+/// [BifrostDialogSize.form] and a modal bottom sheet for a
+/// [BifrostDialogSize.confirmation].
+///
+/// The class is read from [context], the caller's: the route itself is built
+/// outside the [BifrostWindowClassScope] of a shell, so [builder] runs inside
+/// a scope of the caller's class. [builder] returns a [BifrostDialogLayout],
+/// usually from the app's own stateful widget, so that its actions can follow
+/// its content (a Save that waits for a valid form, a confirm that waits for
+/// a typed word).
+///
+/// Closing with the close button or by dismissing completes with null; an
+/// action completes with what it passes to `Navigator.pop`.
+Future<T?> showBifrostDialogRoute<T>({
+  required BuildContext context,
+  required WidgetBuilder builder,
+  BifrostDialogSize size = BifrostDialogSize.form,
+}) {
+  final windowClass = context.bifrostWindowClass;
+  Widget scoped(BuildContext context) => BifrostWindowClassScope(
+    windowClass: windowClass,
+    child: _DialogRouteScope(
+      size: size,
+      child: Builder(builder: builder),
+    ),
+  );
+
+  if (windowClass != BifrostWindowClass.compact) {
+    return showDialog<T>(context: context, builder: scoped);
+  }
+  if (size == BifrostDialogSize.form) {
+    return showDialog<T>(context: context, useSafeArea: false, builder: scoped);
+  }
+
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    builder: scoped,
+  );
+}
+
+/// Shows a dialog that adapts to the window: [showBifrostDialogRoute] with a
+/// [BifrostDialogLayout] of [title], [content] and [actions].
 ///
 /// Closing with the close button or by dismissing completes with null; an
 /// action completes with what it passes to `Navigator.pop`.
@@ -23,40 +75,71 @@ Future<T?> showBifrostDialog<T>({
   List<Widget> Function(BuildContext)? actions,
   BifrostDialogSize size = BifrostDialogSize.form,
 }) {
-  if (context.bifrostWindowClass != BifrostWindowClass.compact) {
-    return showDialog<T>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        scrollable: true,
-        content: content(context),
-        actions: actions?.call(context),
-      ),
-    );
-  }
-  if (size == BifrostDialogSize.form) {
-    return showDialog<T>(
-      context: context,
-      useSafeArea: false,
-      builder: (context) => Dialog.fullscreen(
-        child: _FullScreenForm(
-          title: title,
-          content: content(context),
-          actions: actions?.call(context),
-        ),
-      ),
-    );
-  }
-
-  return showModalBottomSheet<T>(
+  return showBifrostDialogRoute<T>(
     context: context,
-    isScrollControlled: true,
-    builder: (context) => _ConfirmationSheet(
+    size: size,
+    builder: (context) => BifrostDialogLayout(
       title: title,
       content: content(context),
       actions: actions?.call(context),
+      size: size,
     ),
   );
+}
+
+/// What a dialog shows, laid out for its window class. From medium up it is
+/// a centred [AlertDialog]. In a compact window a [BifrostDialogSize.form] is
+/// a full-screen [Dialog] with a close button and the title in its app bar
+/// and the [actions] at the bottom, full width, the last (the primary) lowest;
+/// a [BifrostDialogSize.confirmation] is the body of a bottom sheet with the
+/// title, the content and the actions stacked full width. The content scrolls
+/// when it is taller than the screen, and the compact layouts keep clear of
+/// the keyboard and the bottom safe area.
+///
+/// Inside a [showBifrostDialogRoute] the route's size wins over [size], since
+/// the route already has that form. [windowClass] null reads the class from
+/// the context: the route's scope, which is the caller's.
+class BifrostDialogLayout extends StatelessWidget {
+  const BifrostDialogLayout({
+    super.key,
+    required this.title,
+    required this.content,
+    this.actions,
+    this.size = BifrostDialogSize.form,
+    this.windowClass,
+  });
+
+  final String title;
+  final Widget content;
+  final List<Widget>? actions;
+  final BifrostDialogSize size;
+  final BifrostWindowClass? windowClass;
+
+  @override
+  Widget build(BuildContext context) {
+    final windowClass = this.windowClass ?? context.bifrostWindowClass;
+    final size = _DialogRouteScope.maybeOf(context) ?? this.size;
+
+    if (windowClass != BifrostWindowClass.compact) {
+      return AlertDialog(
+        title: Text(title),
+        scrollable: true,
+        content: content,
+        actions: actions,
+      );
+    }
+    if (size == BifrostDialogSize.form) {
+      return Dialog.fullscreen(
+        child: _FullScreenForm(
+          title: title,
+          content: content,
+          actions: actions,
+        ),
+      );
+    }
+
+    return _ConfirmationSheet(title: title, content: content, actions: actions);
+  }
 }
 
 class _FullScreenForm extends StatelessWidget {
@@ -96,14 +179,19 @@ class _FullScreenForm extends StatelessWidget {
                 child: content,
               ),
             ),
+            // Full width, one under another, in their order: the primary
+            // action comes last, lowest, nearest the thumb.
             if (actions != null && actions!.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.all(BifrostSpace.s16),
-                child: Wrap(
-                  alignment: WrapAlignment.end,
-                  spacing: BifrostSpace.s8,
-                  runSpacing: BifrostSpace.s8,
-                  children: actions!,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    for (var i = 0; i < actions!.length; i++) ...<Widget>[
+                      if (i > 0) const SizedBox(height: BifrostSpace.s8),
+                      actions![i],
+                    ],
+                  ],
                 ),
               ),
           ],

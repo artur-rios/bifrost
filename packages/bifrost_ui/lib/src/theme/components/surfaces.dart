@@ -6,6 +6,15 @@ import '../type_style.dart';
 import 'constants.dart';
 import 'focus_ring_border.dart';
 
+/// Material's vertical padding of a one-line snack bar's message.
+const double _snackBarLinePadding = 14;
+
+/// The corner radius of a toast: half the height of a one-line toast, so that
+/// one line is a pill and a toast that wraps is a rounded box whose text stays
+/// clear of its corners (a stadium would clip it).
+final double _toastRadius =
+    (BifrostTypeScale.small.height + 2 * _snackBarLinePadding) / 2;
+
 /// Material's own minimum width of a dialog, kept so a short confirmation
 /// does not shrink to its title.
 const double _dialogMinWidth = 280;
@@ -106,7 +115,9 @@ ThemeData applySurfaces(
       disabledActionTextColor: c.onInverse.withValues(
         alpha: disabledLabelOpacity,
       ),
-      shape: const StadiumBorder(),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(_toastRadius),
+      ),
       elevation: floatingElevation,
     ),
     dividerTheme: DividerThemeData(
