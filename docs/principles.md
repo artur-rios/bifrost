@@ -4,6 +4,10 @@ Bifrost gives nine apps one look: the same neutrals, type, spacing, radius and m
 colour and one logo per app. These five principles decide every choice in the system. When something is not
 written down anywhere else, use them to decide.
 
+The numbers quoted on this page are the values in `tokens/tokens.json` at the time of writing, each beside the
+name of its token; the file is the source, and the page is updated when it changes. The WCAG ratios are what
+the contrast gate enforces.
+
 The direction is called "Stage": content first, bold hierarchy, one confident accent, and panels that float
 on a quiet ground.
 
@@ -40,12 +44,13 @@ All nine apps use the same neutrals, type scale, spacing steps, radii and motion
 
 - Contrast: every colour pair the system uses meets WCAG AA in both themes (4.5:1 for text, 3:1 for field
   borders and focus). A script, `tools/contrast.mjs`, checks all of them and CI fails when one does not.
-- Targets: controls are 44 px high with a mouse and keyboard and 48 px on touch platforms (Android, iOS and
-  the web, where touch is assumed); no target is smaller than 48 x 48.
+- Targets: controls are `BifrostSizes.control` (44 px) high with a mouse and keyboard and
+  `BifrostSizes.controlTouch` (48 px) on touch platforms (Android, iOS and
+  the web, where touch is assumed); no target is smaller than `BifrostSizes.minTarget` (48 x 48).
 - Focus: every interactive element shows when it has keyboard focus. Where Material's component themes can
-  draw an outline (buttons, fields, chips, segmented controls) it is a 2 px ring; elsewhere (list tiles,
+  draw an outline (buttons, fields, chips, segmented controls) it is a ring of `BifrostSizes.focusRing` (2 px); elsewhere (list tiles,
   checkboxes, switches, navigation items) Material's focus overlay is tuned to pass 3:1.
-- Motion: transitions are 120, 200 or 320 ms with one easing. When the platform's reduced-motion setting is
+- Motion: transitions are `BifrostMotion.fast` (120 ms), `base` (200 ms) or `slow` (320 ms) with one easing. When the platform's reduced-motion setting is
   on, a page change returns the page untouched, with no transition at all.
 - Text size: components follow the user's text scale; for example the display toolbar of `BifrostScaffold`
   grows with it instead of clipping the title.

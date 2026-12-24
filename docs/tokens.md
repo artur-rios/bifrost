@@ -27,7 +27,7 @@ fall out of date.
 | `color.accent` | One accent per app, with a deep value for light and a vivid one for dark | `BifrostAccents.<app>` | `css/accent-<app>.css` |
 | `font` | Geist for the interface, JetBrains Mono for code | `BifrostFonts` | `--bf-font-sans`, `--bf-font-mono` |
 | `type` | The type scale: size, line height, weight and tracking of each style | `BifrostTypeScale` | `--bf-type-<style>-size`, ... |
-| `space` | The spacing steps, on a 4 px base | `BifrostSpace.s4` ... `s56` | `--bf-space-4` ... |
+| `space` | The spacing steps, on a 4 px base (`BifrostSpace.s4` is the first step) | `BifrostSpace.s4` ... `s56` | `--bf-space-4` ... |
 | `radius` | `field`, `card`, `dialog`, `cover`, `pill` | `BifrostRadius` | `--bf-radius-*` |
 | `shadow` | Two levels, for things that float | not generated: the component themes give dialogs, sheets, menus and the toast Material's elevation 2 | `--bf-shadow-1`, `--bf-shadow-2` |
 | `motion` | Three durations and one easing | `BifrostMotion` | `--bf-motion-*`, `--bf-ease` |
@@ -67,10 +67,9 @@ On the web, the variables follow `data-theme`; see [adopting.md](adopting.md).
 ## How to change a value
 
 1. Edit `tokens/tokens.json`. Nothing else is edited by hand.
-2. Run the checks and the generator, from the repository root:
+2. With Node 24 or later on your PATH, run the checks and the generator, from the repository root:
 
    ```bash
-   export PATH=~/sdk/node/bin:$PATH   # or any Node 24 or later
    npm ci --prefix tools
    npm run contrast --prefix tools    # fails if a colour pair drops under its ratio
    npm run generate --prefix tools    # rewrites css/ and the two .g.dart files

@@ -37,7 +37,9 @@ else
   echo "package.json says $version, as the release does."
 fi
 
-if grep -q "^## \[$version\]" CHANGELOG.md; then
+# The version is matched literally (its dots are not wildcards); the heading may carry a date.
+escaped=$(printf %s "$version" | sed 's/[.]/[.]/g')
+if grep -qE "^## \[$escaped\]( - .*)?\$" CHANGELOG.md; then
   echo "CHANGELOG.md has a [$version] heading, as the release does."
 else
   echo "CHANGELOG.md has no '## [$version]' heading. Add it on develop and cut the release branch again." >&2

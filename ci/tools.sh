@@ -6,7 +6,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # CI mounts the checkout as another user; git refuses such a directory unless it is marked safe.
 if [ -n "${CI:-}" ] || [ "$(stat -c %u .)" != "$(id -u)" ]; then
-  git config --global --add safe.directory "$PWD"
+  git config --global --get-all safe.directory | grep -qxF "$PWD" || git config --global --add safe.directory "$PWD"
 fi
 
 npm ci --prefix tools

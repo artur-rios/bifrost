@@ -37,7 +37,7 @@ Things an adopter should know, because they differ from stock Material:
 
 - A text field's label stays on the outline.
 - In dark mode dialogs, bottom sheets and menus use the `surface` tone, one step above `background`.
-- The headline is one size, 21/28, in every window class. The display style has three sizes (compact,
+- The headline is one size, 21/28 (`BifrostTypeScale.headline`), in every window class. The display style has three sizes (compact,
   medium, expanded), and `BifrostPageHeader` and `BifrostScaffold` pick the right one.
 - A focused filled button draws its 2 px outline in the text colour, because an accent outline on an accent
   fill would be invisible. Outlined and text buttons, chips, segmented buttons and fields use the accent. The
@@ -54,7 +54,7 @@ Things an adopter should know, because they differ from stock Material:
 
 ### Touch targets
 
-`BifrostTheme.light` and `.dark` size controls to 44 px, or 48 px on Android, iOS and the web. To force one,
+`BifrostTheme.light` and `.dark` size controls to `BifrostSizes.control` (44 px), or `controlTouch` (48 px) on Android, iOS and the web. To force one,
 pass `touchTargets: true` or `false`:
 
 ```dart
