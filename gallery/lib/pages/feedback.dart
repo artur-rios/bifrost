@@ -121,6 +121,24 @@ class FeedbackPage extends StatelessWidget {
                   CircularProgressIndicator(),
                 ],
               ),
+              SizedBox(height: BifrostSpace.s16),
+              // On a card, which is raised: the track keeps showing.
+              SizedBox(
+                width: BifrostSizes.formMax,
+                child: Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(BifrostSpace.s16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text('Storage used'),
+                        SizedBox(height: BifrostSpace.s12),
+                        LinearProgressIndicator(value: 0.6),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
