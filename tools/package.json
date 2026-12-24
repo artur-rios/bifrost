@@ -1,0 +1,13 @@
+{
+  "name": "bifrost-tools",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "test": "node --test test/",
+    "generate": "node generate.mjs",
+    "contrast": "node contrast.mjs",
+    "icons": "node icons.mjs"
+  },
+  "dependencies": { "@resvg/resvg-js": "2.6.2" }
+}

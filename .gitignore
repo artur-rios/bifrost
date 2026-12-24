@@ -1,0 +1,6 @@
+node_modules/
+.dart_tool/
+build/
+coverage/
+**/failures/
+pubspec_overrides.yaml
