@@ -21,7 +21,7 @@ ColorScheme bifrostColorScheme(
     onPrimaryContainer: c.text,
     secondary: c.accent,
     onSecondary: c.onAccent,
-    secondaryContainer: c.raised,
+    secondaryContainer: c.container,
     onSecondaryContainer: c.text,
     tertiary: c.info,
     onTertiary: c.onInverse,
@@ -39,8 +39,10 @@ ColorScheme bifrostColorScheme(
     surfaceContainerLowest: c.background,
     surfaceContainerLow: c.surface,
     surfaceContainer: c.surface,
-    surfaceContainerHigh: c.raised,
-    surfaceContainerHighest: c.raised,
+    // A card is `raised` in light: the containers drawn on it are one step
+    // past it.
+    surfaceContainerHigh: c.container,
+    surfaceContainerHighest: c.container,
     outline: c.fieldBorder,
     outlineVariant: c.border,
     shadow: Colors.black,

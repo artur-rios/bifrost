@@ -102,7 +102,7 @@ ThemeData applyInputs(
     ),
     searchBarTheme: SearchBarThemeData(
       elevation: const WidgetStatePropertyAll(0),
-      backgroundColor: WidgetStatePropertyAll(c.raised),
+      backgroundColor: WidgetStatePropertyAll(c.container),
       surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
       constraints: BoxConstraints(minHeight: control),
       shape: WidgetStateProperty.resolveWith(
@@ -156,7 +156,7 @@ ThemeData applyInputs(
       trackColor: WidgetStateProperty.resolveWith((s) {
         if (s.contains(WidgetState.disabled)) return faint;
 
-        return s.contains(WidgetState.selected) ? c.accent : c.raised;
+        return s.contains(WidgetState.selected) ? c.accent : c.container;
       }),
       trackOutlineColor: WidgetStateProperty.resolveWith((s) {
         if (s.contains(WidgetState.disabled)) return faint;

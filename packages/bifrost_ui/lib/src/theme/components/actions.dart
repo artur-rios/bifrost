@@ -66,7 +66,7 @@ ThemeData applyActions(
         elevation: const WidgetStatePropertyAll(0),
         shape: WidgetStateProperty.resolveWith(pill),
         // Enabled, the colours come from the colour scheme, per variant:
-        // accent on onAccent for the filled button, raised on text for the
+        // accent on onAccent for the filled button, container on text for the
         // tonal one. Forcing one pair here would paint both the same.
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.disabled)
@@ -88,7 +88,7 @@ ThemeData applyActions(
         elevation: const WidgetStatePropertyAll(0),
         shape: WidgetStateProperty.resolveWith(pill),
         backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => disabledFill(s, c.raised),
+          (s) => disabledFill(s, c.container),
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => disabledText(s, c.text),

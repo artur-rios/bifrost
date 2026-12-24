@@ -12,6 +12,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
     required this.surface,
     required this.raised,
     required this.hover,
+    required this.container,
     required this.border,
     required this.fieldBorder,
     required this.text,
@@ -45,6 +46,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
       surface: n.surface,
       raised: n.raised,
       hover: n.hover,
+      container: n.container,
       border: n.border,
       fieldBorder: n.fieldBorder,
       text: n.text,
@@ -97,6 +99,11 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
   final Color surface;
   final Color raised;
   final Color hover;
+
+  /// A fill that sits on a card: the tonal button, the container roles of
+  /// the colour scheme, a neutral pill, a selected row. One step past the
+  /// card's tone, so it shows on a card and on the page alike.
+  final Color container;
   final Color border;
   final Color fieldBorder;
   final Color text;
@@ -129,6 +136,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
     surface,
     raised,
     hover,
+    container,
     border,
     fieldBorder,
     text,
@@ -168,6 +176,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
     Color? surface,
     Color? raised,
     Color? hover,
+    Color? container,
     Color? border,
     Color? fieldBorder,
     Color? text,
@@ -190,6 +199,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
       surface: surface ?? this.surface,
       raised: raised ?? this.raised,
       hover: hover ?? this.hover,
+      container: container ?? this.container,
       border: border ?? this.border,
       fieldBorder: fieldBorder ?? this.fieldBorder,
       text: text ?? this.text,
@@ -218,6 +228,7 @@ class BifrostColors extends ThemeExtension<BifrostColors> {
       surface: mix(surface, other.surface),
       raised: mix(raised, other.raised),
       hover: mix(hover, other.hover),
+      container: mix(container, other.container),
       border: mix(border, other.border),
       fieldBorder: mix(fieldBorder, other.fieldBorder),
       text: mix(text, other.text),

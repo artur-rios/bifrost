@@ -163,7 +163,7 @@ void main() {
 
   for (final dark in [false, true]) {
     testWidgets('GivenATonalButton_WhenRendered${dark ? 'InDark' : 'InLight'}_'
-        'ThenItIsARaisedPillWithReadableText', (t) async {
+        'ThenItIsAContainerPillWithReadableText', (t) async {
       final theme = dark ? _dark() : _light();
       final colors = theme.extension<BifrostColors>()!;
       await _pump(
@@ -179,7 +179,7 @@ void main() {
           .style!
           .color!;
 
-      expect(material.color, colors.raised);
+      expect(material.color, colors.container);
       expect(label, colors.text);
       expect(contrast(material.color!, label), greaterThanOrEqualTo(4.5));
       expect(material.shape, _isPill);

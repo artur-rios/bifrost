@@ -58,7 +58,7 @@ void main() {
     expect(t.widget<Icon>(find.byType(Icon)).color, success);
   });
 
-  testWidgets('GivenNeutral_WhenRendered_ThenItSitsOnTheRaisedSurface', (
+  testWidgets('GivenNeutral_WhenRendered_ThenItSitsOnTheContainerTone', (
     t,
   ) async {
     sizeWindow(t, 400);
@@ -75,7 +75,10 @@ void main() {
                 )
                 .decoration
             as ShapeDecoration;
-    expect(decoration.color, lightTheme().extension<BifrostColors>()!.raised);
+    expect(
+      decoration.color,
+      lightTheme().extension<BifrostColors>()!.container,
+    );
     expect(decoration.shape, isA<StadiumBorder>());
   });
 

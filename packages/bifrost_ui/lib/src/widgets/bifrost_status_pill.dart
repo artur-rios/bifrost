@@ -9,7 +9,7 @@ const double _pillHeight = 26;
 const double _pillIconSize = 16;
 
 /// A small stadium that states a status: an icon and a label in the colour of
-/// the [tone], on a tint of it (neutral: on the raised surface).
+/// the [tone], on a tint of it (neutral: on the container tone).
 class BifrostStatusPill extends StatelessWidget {
   const BifrostStatusPill({
     super.key,
@@ -29,7 +29,7 @@ class BifrostStatusPill extends StatelessWidget {
     final colors = BifrostColors.of(context);
     final color = tone.colorIn(colors);
     final background = tone == BifrostTone.neutral
-        ? colors.raised
+        ? colors.container
         : colors.tint(color);
 
     return DecoratedBox(

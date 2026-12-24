@@ -29,7 +29,7 @@ ThemeData applyData(
       // ListTile gives title and subtitle the same colour once selected, so
       // a selected tile reads in the text colour throughout.
       selectedColor: c.text,
-      selectedTileColor: c.raised,
+      selectedTileColor: c.container,
       contentPadding: const EdgeInsets.symmetric(horizontal: BifrostSpace.s16),
     ),
     dataTableTheme: DataTableThemeData(
