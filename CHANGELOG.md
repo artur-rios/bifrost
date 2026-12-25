@@ -53,9 +53,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   ("Two-factor authentication" with a back button in a 1024 px window), where an app's own standard bar
   never cut it. It is measured in the room the bar really leaves it, its leading widget and actions taken
   out, at the bar's clamped text scale. The toolbar keeps its height, a title that fits draws as before, and
-  a resize across a step keeps the bar's and the page's state. Only a `Text` title steps (a `Text.rich` too,
-  unless it holds a `WidgetSpan`); another title widget, or an `AppBar` with its own `titleTextStyle`, is
-  drawn as given. Applies to the shell's own `appBar:` and to `bifrostPageBar`.
+  a resize across a step keeps the bar's and the page's state. The measure is the one `Text` draws with,
+  the accessibility text-spacing overrides of a web build included. Only a `Text` title steps (a
+  `Text.rich` too, unless it holds a `WidgetSpan`); another title widget, a `Text` whose own style sets a
+  font size or does not inherit, and an `AppBar` with its own `titleTextStyle` are drawn as given. Applies
+  to the shell's own `appBar:` and to `bifrostPageBar`. From the medium class up the `AppBar` in the tree
+  is therefore a copy of the app's, with the same key and arguments: a test that finds the bar by identity
+  (`find.byWidget(bar)`) no longer matches it, one by type or key does. A `Text` title is remounted when the
+  window crosses between the standard form (compact or short) and the display form, which a stateless
+  `Text` does not show; any other title widget (a search field) is never wrapped, so never remounted.
 - Turning a phone on its side, or any resize between the compact layout and the one from the medium window
   class up (600 px wide when the scaffold reads the width), no longer resets the page inside
   `BifrostScaffold`: a text field keeps its text and focus and a list its scroll position. Apps no longer

@@ -547,8 +547,11 @@ class _BifrostScaffoldState extends State<BifrostScaffold> {
 /// bar's title style (the theme's `appBarTheme.titleTextStyle`, the
 /// headline), where a title that still does not fit is cut with an ellipsis.
 /// The toolbar keeps its height and the title stays centred in it. A title
-/// that is another widget (or a [Text.rich] holding a [WidgetSpan]) is the
-/// app's to fit, and is not stepped.
+/// that is another widget (or a [Text.rich] holding a [WidgetSpan]), a
+/// [Text] whose own style sets a font size or does not inherit, and an
+/// [AppBar] with its own `titleTextStyle` are the app's to fit, and are not
+/// stepped. In this form the [AppBar] drawn is a copy of [appBar], with the
+/// same key and arguments: finding it by identity no longer matches.
 ///
 /// A compact window keeps the standard form, the theme's toolbar height and
 /// headline title. So does a short window (a phone on its side, a tablet
@@ -748,12 +751,16 @@ class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   /// The app bar's title, wrapped to step down when it is a [Text] whose
-  /// text can be measured and the app bar keeps the shell's title style;
-  /// any other title is the app's to fit, and is passed through as it is.
+  /// text can be measured and whose size is the bar's to give: the app bar
+  /// keeps the shell's title style, and the [Text]'s own style, if any,
+  /// inherits and sets no font size. Any other title is the app's to fit,
+  /// and is passed through as it is: stepping could not change its size.
   Widget? _fittingTitle() {
     final title = appBar.title;
+    final own = title is Text ? title.style : null;
     if (appBar.titleTextStyle != null ||
         title is! Text ||
+        (own != null && (!own.inherit || own.fontSize != null)) ||
         !_canMeasure(title)) {
       return title;
     }
@@ -844,7 +851,10 @@ class _FittingTitle extends StatelessWidget {
         // Null is the bar's own style, which then stays as it is.
         for (final step in <TextStyle?>[null, ...styles]) {
           fitting = step == null ? null : _inBarColour(step, bar.style);
-          if (_fits(context, bar, fitting ?? bar.style, constraints.maxWidth)) {
+          // Measured as drawn: the merge below of the step into the bar's
+          // style, which a step that inherits takes its family from.
+          final drawn = fitting == null ? bar.style : bar.style.merge(fitting);
+          if (_fits(context, bar, drawn, constraints.maxWidth)) {
             break;
           }
         }
@@ -861,8 +871,10 @@ class _FittingTitle extends StatelessWidget {
       ? step
       : step.copyWith(color: bar.color);
 
-  /// Whether [child] fits on one line [width] wide in [style], measured as
-  /// [Text] draws it.
+  /// Whether [child] fits on one line [width] wide in the default style
+  /// [style], measured as [Text.build] draws it: its own style merged in,
+  /// bold text, the accessibility text-spacing overrides (which a web build
+  /// takes from the page's text-spacing styles) and its text scaler.
   bool _fits(
     BuildContext context,
     DefaultTextStyle bar,
@@ -870,24 +882,50 @@ class _FittingTitle extends StatelessWidget {
     double width,
   ) {
     final text = child;
-    var effective = style.merge(text.style);
+    final own = text.style;
+    var effective = own == null || own.inherit ? style.merge(own) : own;
     if (MediaQuery.boldTextOf(context)) {
       effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
     }
+    final lineHeight = MediaQuery.maybeLineHeightScaleFactorOverrideOf(context);
+    final letterSpacing = MediaQuery.maybeLetterSpacingOverrideOf(context);
+    final wordSpacing = MediaQuery.maybeWordSpacingOverrideOf(context);
+    var span = TextSpan(
+      style: effective,
+      text: text.data,
+      locale: text.locale,
+      children: text.textSpan == null ? null : <InlineSpan>[text.textSpan!],
+    );
+    if (lineHeight != null || letterSpacing != null || wordSpacing != null) {
+      span = _withSpacingOverrides(
+        TextStyle(
+          height: lineHeight,
+          letterSpacing: letterSpacing,
+          wordSpacing: wordSpacing,
+        ),
+        span,
+      );
+    }
+    // Text draws a title that has no scaler of its own but the deprecated
+    // factor at that factor, past the bar's clamp.
+    // ignore: deprecated_member_use
+    final factor = text.textScaleFactor;
     final painter = TextPainter(
-      text: TextSpan(
-        style: effective,
-        text: text.data,
-        children: text.textSpan == null ? null : <InlineSpan>[text.textSpan!],
-      ),
+      text: span,
       textDirection: text.textDirection ?? Directionality.of(context),
       textScaler:
           text.textScaler ??
-          MediaQuery.textScalerOf(context)
-              .clamp(maxScaleFactor: _appBarTitleMaxScale),
+          (factor != null
+              ? TextScaler.linear(factor)
+              : MediaQuery.textScalerOf(context)
+                    .clamp(maxScaleFactor: _appBarTitleMaxScale)),
       locale: text.locale ?? Localizations.maybeLocaleOf(context),
-      strutStyle: text.strutStyle,
+      strutStyle: text.strutStyle?.merge(StrutStyle(height: lineHeight)),
       textWidthBasis: text.textWidthBasis ?? bar.textWidthBasis,
+      textHeightBehavior:
+          text.textHeightBehavior ??
+          bar.textHeightBehavior ??
+          DefaultTextHeightBehavior.maybeOf(context),
       maxLines: 1,
       ellipsis: '\u2026',
     )..layout(maxWidth: width);
@@ -897,3 +935,21 @@ class _FittingTitle extends StatelessWidget {
     return fits;
   }
 }
+
+/// [span] with [overrides] merged into its style and into every plain
+/// [TextSpan] under it, as [Text] applies the accessibility text-spacing
+/// overrides of [MediaQuery] to what it draws (its private helper,
+/// `_OverridingTextStyleTextSpanUtils`, in Flutter 3.50).
+TextSpan _withSpacingOverrides(TextStyle overrides, TextSpan span) => TextSpan(
+  text: span.text,
+  children: span.children
+      ?.map(
+        (child) => child is TextSpan && child.runtimeType == TextSpan
+            ? _withSpacingOverrides(overrides, child)
+            : child,
+      )
+      .toList(),
+  style: span.style?.merge(overrides) ?? overrides,
+  locale: span.locale,
+  spellOut: span.spellOut,
+);

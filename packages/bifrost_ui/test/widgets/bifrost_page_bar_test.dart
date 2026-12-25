@@ -91,26 +91,92 @@ Widget _shell(
   );
 }
 
-Widget _app(Widget home, {double textScale = 1}) => DefaultTabController(
+Widget _app(
+  Widget home, {
+  double textScale = 1,
+  double? letterSpacing,
+  double? wordSpacing,
+  ThemeData? theme,
+}) => DefaultTabController(
   length: 2,
   child: MaterialApp(
-    theme: BifrostTheme.light(
-      accent: BifrostAccents.heimdall,
-      touchTargets: true,
-    ),
+    theme:
+        theme ??
+        BifrostTheme.light(accent: BifrostAccents.heimdall, touchTargets: true),
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context)
-          .copyWith(textScaler: TextScaler.linear(textScale)),
+          .copyWith(textScaler: TextScaler.linear(textScale))
+          .applyTextStyleOverrides(
+            lineHeightScaleFactorOverride: null,
+            letterSpacingOverride: letterSpacing,
+            wordSpacingOverride: wordSpacing,
+            paragraphSpacingOverride: null,
+          ),
       child: child!,
     ),
     home: home,
   ),
 );
 
-Future<void> _pump(WidgetTester t, Widget home, {double textScale = 1}) async {
-  await t.pumpWidget(_app(home, textScale: textScale));
+Future<void> _pump(
+  WidgetTester t,
+  Widget home, {
+  double textScale = 1,
+  double? letterSpacing,
+  double? wordSpacing,
+  ThemeData? theme,
+}) async {
+  await t.pumpWidget(
+    _app(
+      home,
+      textScale: textScale,
+      letterSpacing: letterSpacing,
+      wordSpacing: wordSpacing,
+      theme: theme,
+    ),
+  );
   await t.pumpAndSettle();
 }
+
+/// Every field of [AppBar] that is a constructor argument, as the shell's
+/// copy of an app's bar must carry it over.
+final Map<String, Object? Function(AppBar)> _appBarArguments =
+    <String, Object? Function(AppBar)>{
+      'key': (b) => b.key,
+      'leading': (b) => b.leading,
+      'automaticallyImplyLeading': (b) => b.automaticallyImplyLeading,
+      'title': (b) => b.title,
+      'actions': (b) => b.actions,
+      'automaticallyImplyActions': (b) => b.automaticallyImplyActions,
+      'flexibleSpace': (b) => b.flexibleSpace,
+      'bottom': (b) => b.bottom,
+      'elevation': (b) => b.elevation,
+      'scrolledUnderElevation': (b) => b.scrolledUnderElevation,
+      'notificationPredicate': (b) => b.notificationPredicate,
+      'shadowColor': (b) => b.shadowColor,
+      'surfaceTintColor': (b) => b.surfaceTintColor,
+      'shape': (b) => b.shape,
+      'backgroundColor': (b) => b.backgroundColor,
+      'foregroundColor': (b) => b.foregroundColor,
+      'iconTheme': (b) => b.iconTheme,
+      'actionsIconTheme': (b) => b.actionsIconTheme,
+      'primary': (b) => b.primary,
+      'centerTitle': (b) => b.centerTitle,
+      'excludeHeaderSemantics': (b) => b.excludeHeaderSemantics,
+      'titleSpacing': (b) => b.titleSpacing,
+      'toolbarOpacity': (b) => b.toolbarOpacity,
+      'bottomOpacity': (b) => b.bottomOpacity,
+      'toolbarHeight': (b) => b.toolbarHeight,
+      'leadingWidth': (b) => b.leadingWidth,
+      'toolbarTextStyle': (b) => b.toolbarTextStyle,
+      'titleTextStyle': (b) => b.titleTextStyle,
+      'systemOverlayStyle': (b) => b.systemOverlayStyle,
+      'forceMaterialTransparency': (b) => b.forceMaterialTransparency,
+      'useDefaultSemanticsOrder': (b) => b.useDefaultSemanticsOrder,
+      'clipBehavior': (b) => b.clipBehavior,
+      'actionsPadding': (b) => b.actionsPadding,
+      'animateColor': (b) => b.animateColor,
+    };
 
 Finder _inBar(Finder f) =>
     find.descendant(of: find.byType(AppBar).last, matching: f);
@@ -462,10 +528,16 @@ void main() {
       AppBar Function() bar, {
       bool screenOwnsBar = false,
       double textScale = 1,
+      double? letterSpacing,
+      double? wordSpacing,
+      ThemeData? theme,
     }) => _pump(
       t,
       _shell(bar, screenOwnsBar: screenOwnsBar),
       textScale: textScale,
+      letterSpacing: letterSpacing,
+      wordSpacing: wordSpacing,
+      theme: theme,
     );
 
     RenderParagraph title(WidgetTester t, String text) =>
@@ -744,6 +816,96 @@ void main() {
       },
     );
 
+    for (final (name, letterSpacing, wordSpacing, text)
+        in <(String, double?, double?, String)>[
+          // 40 with 4 px letters is 627 of 600, though without it 487.
+          ('ALetterSpacingOverride', 4, null, twoFactor),
+          // 40 with 8 px words is 610 of 600, though without it 586.
+          ('AWordSpacingOverride', null, 8, installment),
+        ]) {
+      testWidgets(
+        'Given${name}At1024_WhenTheTitleIsMeasured_ThenItIsMeasuredAsDrawnAndNotCut',
+        (t) async {
+          _size(t, 1024, 768);
+          await pumpBar(
+            t,
+            () => backBar(text),
+            letterSpacing: letterSpacing,
+            wordSpacing: wordSpacing,
+          );
+
+          final p = title(t, text);
+          expect(p.text.style?.fontSize, BifrostTypeScale.headline.size);
+          expect(p.didExceedMaxLines, isFalse);
+        },
+      );
+    }
+
+    testWidgets(
+      'GivenAThemesTitleStyleThatInherits_WhenTheTitleStepsToIt_ThenItIsDrawnInTheBarsFamilyAtThatSize',
+      (t) async {
+        _size(t, 1024, 768);
+        final base = BifrostTheme.light(
+          accent: BifrostAccents.heimdall,
+          touchTargets: true,
+        );
+        final theme = base.copyWith(
+          appBarTheme: base.appBarTheme.copyWith(
+            titleTextStyle: const TextStyle(fontSize: 18),
+          ),
+        );
+        await pumpBar(t, () => backBar(household), theme: theme);
+
+        final style = title(t, household).text.style!;
+        expect(style.fontSize, 18);
+        expect(style.fontFamily, textTheme(t).displayLarge!.fontFamily);
+        expect(style.fontWeight, textTheme(t).displayLarge!.fontWeight);
+        expect(title(t, household).didExceedMaxLines, isFalse);
+      },
+    );
+
+    testWidgets(
+      'GivenATitleWithTheDeprecatedTextScaleFactor_WhenItIsMeasured_ThenItIsAtThatFactorAndNotCut',
+      (t) async {
+        // 52 at 1.7 is 1075 of 1016; 40 at 1.7 is 827.
+        _size(t, 1440, 900);
+        await pumpBar(
+          t,
+          () => AppBar(
+            leading: const BackButton(),
+            // The deprecated factor is what is under test.
+            // ignore: deprecated_member_use
+            title: const Text(twoFactor, textScaleFactor: 1.7),
+          ),
+        );
+
+        final p = title(t, twoFactor);
+        expect(p.textScaler, const TextScaler.linear(1.7));
+        expect(p.text.style?.fontSize, BifrostTypeScale.displayMedium.size);
+        expect(p.didExceedMaxLines, isFalse);
+      },
+    );
+
+    for (final (name, style) in <(String, TextStyle)>[
+      ('ItsOwnFontSize', const TextStyle(fontSize: 30)),
+      ('ACompleteStyle', const TextStyle(inherit: false, fontSize: 30)),
+    ]) {
+      testWidgets(
+        'GivenATextTitleWith${name}_WhenItDoesNotFit_ThenItIsPassedThroughUntouched',
+        (t) async {
+          _size(t, 1024, 768);
+          final own = Text(household, style: style);
+          await pumpBar(
+            t,
+            () => AppBar(leading: const BackButton(), title: own),
+          );
+
+          expect(t.widget<AppBar>(find.byType(AppBar).last).title, same(own));
+          expect(title(t, household).text.style?.fontSize, 30);
+        },
+      );
+    }
+
     testWidgets(
       'GivenABarWithEveryArgumentSet_WhenTheShellRebuildsIt_ThenEveryArgumentIsCopied',
       (t) async {
@@ -793,42 +955,7 @@ void main() {
         final built = t.widget<AppBar>(find.byType(AppBar).last);
         expect(built, isNot(same(original)), reason: 'rebuilt');
         final defaults = AppBar();
-        final fields = <String, Object? Function(AppBar)>{
-          'key': (b) => b.key,
-          'leading': (b) => b.leading,
-          'automaticallyImplyLeading': (b) => b.automaticallyImplyLeading,
-          'title': (b) => b.title,
-          'actions': (b) => b.actions,
-          'automaticallyImplyActions': (b) => b.automaticallyImplyActions,
-          'flexibleSpace': (b) => b.flexibleSpace,
-          'bottom': (b) => b.bottom,
-          'elevation': (b) => b.elevation,
-          'scrolledUnderElevation': (b) => b.scrolledUnderElevation,
-          'notificationPredicate': (b) => b.notificationPredicate,
-          'shadowColor': (b) => b.shadowColor,
-          'surfaceTintColor': (b) => b.surfaceTintColor,
-          'shape': (b) => b.shape,
-          'backgroundColor': (b) => b.backgroundColor,
-          'foregroundColor': (b) => b.foregroundColor,
-          'iconTheme': (b) => b.iconTheme,
-          'actionsIconTheme': (b) => b.actionsIconTheme,
-          'primary': (b) => b.primary,
-          'centerTitle': (b) => b.centerTitle,
-          'excludeHeaderSemantics': (b) => b.excludeHeaderSemantics,
-          'titleSpacing': (b) => b.titleSpacing,
-          'toolbarOpacity': (b) => b.toolbarOpacity,
-          'bottomOpacity': (b) => b.bottomOpacity,
-          'toolbarHeight': (b) => b.toolbarHeight,
-          'leadingWidth': (b) => b.leadingWidth,
-          'toolbarTextStyle': (b) => b.toolbarTextStyle,
-          'titleTextStyle': (b) => b.titleTextStyle,
-          'systemOverlayStyle': (b) => b.systemOverlayStyle,
-          'forceMaterialTransparency': (b) => b.forceMaterialTransparency,
-          'useDefaultSemanticsOrder': (b) => b.useDefaultSemanticsOrder,
-          'clipBehavior': (b) => b.clipBehavior,
-          'actionsPadding': (b) => b.actionsPadding,
-          'animateColor': (b) => b.animateColor,
-        };
+        final fields = _appBarArguments;
         // Through equals: a function (the notification predicate) given to
         // expect directly would be taken for a predicate matcher.
         for (final MapEntry(key: name, value: field) in fields.entries) {
