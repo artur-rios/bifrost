@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../layout/window_class.dart';
@@ -123,13 +124,59 @@ class BifrostScaffold extends StatefulWidget {
 
     return BifrostWindowClassScope(
       windowClass: windowClass,
-      // Read here, above the shell's scaffolds: a Scaffold takes the
-      // keyboard out of its body's view insets. Only this builder follows
-      // the keyboard; the shell is rebuilt when the reading changes.
-      child: Builder(
-        builder: (context) =>
-            _ShortWindowScope(short: _isShortWindow(context), child: shell),
+      child: _statusBar(
+        context,
+        windowClass,
+        // Read here, above the shell's scaffolds: a Scaffold takes the
+        // keyboard out of its body's view insets. Only this builder follows
+        // the keyboard; the shell is rebuilt when the reading changes.
+        Builder(
+          builder: (context) =>
+              _ShortWindowScope(short: _isShortWindow(context), child: shell),
+        ),
       ),
+    );
+  }
+
+  /// Sets the status bar's style for the surface the shell draws under it,
+  /// as Material's [AppBar] does for its own background: from medium up the
+  /// ground, in a compact window the background when no [AppBar] of the
+  /// shell's sets it (a screen's own bar starts under the status bar).
+  ///
+  /// The style is annotated over the status bar's strip alone, behind the
+  /// shell: an [AppBar] or an app's own [AnnotatedRegion] there still wins,
+  /// and nothing is set for the navigation bar.
+  Widget _statusBar(
+    BuildContext context,
+    BifrostWindowClass windowClass,
+    Widget shell,
+  ) {
+    final colors = BifrostColors.of(context);
+    final surface = windowClass != BifrostWindowClass.compact
+        ? colors.ground
+        : appBar is AppBar
+        ? null
+        : colors.background;
+
+    // The Stack is always there, so that the shell keeps its place in the
+    // tree whichever the surface.
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: MediaQuery.paddingOf(context).top,
+          child: surface == null
+              ? const SizedBox.shrink()
+              : AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: _statusBarStyleOver(surface),
+                  child: const SizedBox.expand(),
+                ),
+        ),
+        shell,
+      ],
     );
   }
 
@@ -465,6 +512,22 @@ PreferredSizeWidget bifrostPageBar(BuildContext context, AppBar appBar) {
     inset: inset,
     titleStyle: style,
     toolbarHeight: toolbarHeight,
+  );
+}
+
+/// The status bar's style over [surface], as Material's [AppBar] builds it
+/// for its background under Material 3: transparent, icons of the other
+/// brightness, and no navigation bar fields.
+SystemUiOverlayStyle _statusBarStyleOver(Color surface) {
+  final style = ThemeData.estimateBrightnessForColor(surface) == Brightness.dark
+      ? SystemUiOverlayStyle.light
+      : SystemUiOverlayStyle.dark;
+
+  return SystemUiOverlayStyle(
+    statusBarColor: const Color(0x00000000),
+    statusBarBrightness: style.statusBarBrightness,
+    statusBarIconBrightness: style.statusBarIconBrightness,
+    systemStatusBarContrastEnforced: style.systemStatusBarContrastEnforced,
   );
 }
 

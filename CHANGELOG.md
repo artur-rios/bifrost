@@ -32,6 +32,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Changing `BifrostPanel`'s `floating` keeps the same surface around what the panel holds: nothing under it
   is moved or rebuilt. The corners now animate between rounded and square, over the 200 ms Material
   animates a shape in; in 0.1.0 the switch was instant.
+- `BifrostScaffold` sets the status bar's style for the surface it draws under the status bar, as Material's
+  `AppBar` does for its own: from the medium class up the `ground` (in 0.1.0 nothing set it there, the app bar
+  being inside the panel), and in a compact window the `background` when the shell has no `AppBar` of its own,
+  so a screen whose bar is its own gets dark icons on the light theme and light icons on the dark one. A
+  shell's own compact `AppBar` sets it as in 0.1.0, and an `AppBar` or an app's own `AnnotatedRegion` over the
+  status bar still wins. The navigation bar's style is left alone.
 
 ## [0.1.0] - 2026-12-25
 
