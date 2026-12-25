@@ -97,7 +97,17 @@ class BifrostScaffold extends StatefulWidget {
   }) : assert(maxBarItems >= 2, 'maxBarItems must be at least 2');
 
   final List<BifrostDestination> destinations;
-  final int selectedIndex;
+
+  /// The selected destination, or null for none: a screen that is under no
+  /// destination (a form opened from one, say).
+  ///
+  /// With null the rail and the sidebar highlight nothing. The compact bar
+  /// with a More item shows More selected, and its sheet marks no tile. The
+  /// compact bar without one draws every destination unselected: Material's
+  /// [NavigationBar] cannot select none, so it is given the first, which
+  /// assistive technology still reads as selected. A non-null index must be
+  /// inside [destinations].
+  final int? selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final Widget body;
   final PreferredSizeWidget? appBar;
@@ -189,10 +199,11 @@ class BifrostScaffold extends StatefulWidget {
     // fewer than two: the shell keeps its layout and leaves the rail or the
     // bar out.
     final navigates = destinations.length >= 2;
-    if (navigates) {
+    final selected = selectedIndex;
+    if (navigates && selected != null) {
       assert(
-        selectedIndex >= 0 && selectedIndex < destinations.length,
-        'selectedIndex $selectedIndex is outside the ${destinations.length} '
+        selected >= 0 && selected < destinations.length,
+        'selectedIndex $selected is outside the ${destinations.length} '
         'destinations',
       );
     }
@@ -213,7 +224,13 @@ class BifrostScaffold extends StatefulWidget {
   Widget _compact(BuildContext context, Widget page) {
     final overflows = destinations.length > maxBarItems;
     final shown = overflows ? maxBarItems - 1 : destinations.length;
-    final hiddenSelected = overflows && selectedIndex >= shown;
+    final selected = selectedIndex;
+    // More stands for what is not in the bar: a destination in its sheet, or
+    // none.
+    final moreSelected = overflows && (selected == null || selected >= shown);
+    // Material's NavigationBar must select one of its destinations. With no
+    // More to stand for none, it is given the first, drawn as the others.
+    final noneShown = selected == null && !overflows;
     final border = BifrostColors.of(context).border;
 
     return Scaffold(
@@ -228,34 +245,69 @@ class BifrostScaffold extends StatefulWidget {
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: border)),
         ),
-        child: NavigationBar(
-          selectedIndex: hiddenSelected ? shown : selectedIndex,
-          onDestinationSelected: (index) {
-            if (overflows && index == shown) {
-              _openMore(context, shown);
-            } else {
-              onDestinationSelected(index);
-            }
-          },
-          destinations: <Widget>[
-            for (final destination in destinations.take(shown))
-              NavigationDestination(
-                key: destination.key,
-                icon: Icon(destination.icon),
-                selectedIcon: Icon(
-                  destination.selectedIcon ?? destination.icon,
+        child: _unselectedBar(
+          context,
+          apply: noneShown,
+          child: NavigationBar(
+            selectedIndex: moreSelected ? shown : selected ?? 0,
+            indicatorColor: noneShown ? const Color(0x00000000) : null,
+            onDestinationSelected: (index) {
+              if (overflows && index == shown) {
+                _openMore(context, shown);
+              } else {
+                onDestinationSelected(index);
+              }
+            },
+            destinations: <Widget>[
+              for (final destination in destinations.take(shown))
+                NavigationDestination(
+                  key: destination.key,
+                  icon: Icon(destination.icon),
+                  selectedIcon: Icon(
+                    noneShown
+                        ? destination.icon
+                        : destination.selectedIcon ?? destination.icon,
+                  ),
+                  label: destination.label,
                 ),
-                label: destination.label,
-              ),
-            if (overflows)
-              NavigationDestination(
-                key: _moreKey,
-                icon: Icon(moreIcon),
-                label: moreLabel,
-              ),
-          ],
+              if (overflows)
+                NavigationDestination(
+                  key: _moreKey,
+                  icon: Icon(moreIcon),
+                  label: moreLabel,
+                ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// When [apply], [child]'s bar resolves its icons and labels in the
+  /// selected state as in the unselected one: the bar's own theme, read
+  /// without the selected state.
+  Widget _unselectedBar(
+    BuildContext context, {
+    required bool apply,
+    required Widget child,
+  }) {
+    if (!apply) return child;
+    final theme = NavigationBarTheme.of(context);
+    WidgetStateProperty<T?>? unselected<T>(WidgetStateProperty<T?>? of) =>
+        of == null
+        ? null
+        : WidgetStateProperty.resolveWith(
+            (states) => of.resolve(
+              states.difference(const <WidgetState>{WidgetState.selected}),
+            ),
+          );
+
+    return NavigationBarTheme(
+      data: theme.copyWith(
+        iconTheme: unselected(theme.iconTheme),
+        labelTextStyle: unselected(theme.labelTextStyle),
+      ),
+      child: child,
     );
   }
 

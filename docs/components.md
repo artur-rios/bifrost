@@ -139,7 +139,13 @@ BifrostScaffold(
 With more than `maxBarItems` (5) destinations, the compact bar shows the first four and a More item that opens
 a sheet with the rest (`moreLabel` and `moreIcon` change it). With a single destination there is no bar and
 no rail, since one destination is not navigation; from medium up the ground, the content panel and the
-toolbar stay. `selectedIndex` must be inside the list. The body sits in a `SafeArea`.
+toolbar stay. The body sits in a `SafeArea`.
+
+`selectedIndex` is inside the list, or null when the screen is under no destination (a form opened from one,
+say). With null the rail and the sidebar highlight nothing, and the compact bar with a More item shows More
+selected, its sheet marking no tile. The compact bar without a More item draws every destination unselected,
+but Material's `NavigationBar` cannot select none: it is given the first, which a screen reader still
+announces as selected.
 
 The `AppBar` is kept and lined up with the page inset (`context.bifrostPageInset`): its title, or its leading
 icon's glyph, starts at the inset and its last action's glyph ends at it; see

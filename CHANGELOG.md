@@ -22,6 +22,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   drawing is checked against the Shell page's goldens.
 - Moneta's rendered icon set, `logos/moneta/dist/`: the web favicons and icons, the in-app mark for
   Flutter (`flutter/mark.png` at 1x, 2x and 3x) and the contact sheet.
+- `BifrostScaffold`'s `selectedIndex` may be null, for a screen under no destination (a form opened from
+  one): the rail and the sidebar highlight nothing, and the compact bar with a More item shows More selected,
+  its sheet marking no tile. The compact bar without a More item draws every destination unselected, but
+  Material's `NavigationBar` must select one: it is given the first, which a screen reader still announces
+  as selected. A call with an `int` compiles and draws as before.
 
 ### Fixed
 
