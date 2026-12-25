@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:bifrost_ui/testing.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
@@ -813,6 +816,43 @@ void main() {
         expect(headers.evaluate().single.label, twoFactor);
         expect(find.semantics.byLabel(twoFactor), findsOne);
         semantics.dispose();
+      },
+    );
+
+    testWidgets(
+      'GivenAPinnedMaterialAppBar_WhenItsConstructorIsRead_ThenItsArgumentsAreTheOnesTheShellCopies',
+      (t) async {
+        // The package config pub writes for this package: a test isolate
+        // cannot resolve a package: URI itself.
+        final config = File('.dart_tool/package_config.json');
+        expect(config.existsSync(), isTrue, reason: 'run from the package');
+        final material =
+            ((jsonDecode(config.readAsStringSync())
+                        as Map<String, Object?>)['packages']!
+                    as List<Object?>)
+                .cast<Map<String, Object?>>()
+                .singleWhere((p) => p['name'] == 'material_ui');
+        final root = material['rootUri']! as String;
+        final uri = config.absolute.uri
+            .resolve(root.endsWith('/') ? root : '$root/')
+            .resolve('${material['packageUri']}src/app_bar.dart');
+        final source = File.fromUri(uri).readAsStringSync();
+        final start = source.indexOf(RegExp(r'\n  (const )?AppBar\(\{'));
+        expect(start, isNot(-1), reason: "AppBar's constructor is found");
+        final end = source.indexOf('})', start);
+        final arguments = RegExp(r'(?:this|super)\.(\w+)')
+            .allMatches(source.substring(start, end))
+            .map((m) => m.group(1)!)
+            .toSet();
+
+        expect(
+          arguments,
+          _appBarArguments.keys.toSet(),
+          reason:
+              "material_ui's AppBar constructor changed: re-read it and "
+              'extend _copyAppBar in bifrost_scaffold.dart and '
+              '_appBarArguments here to match',
+        );
       },
     );
 
