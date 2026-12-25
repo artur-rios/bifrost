@@ -43,7 +43,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   gets dark icons on the light theme and light icons on the dark one. The style is built as Material's
   `AppBar` builds its default; `AppBarTheme.systemOverlayStyle` is not read. Under the shell the status bar's
   style is now the shell's: the shell's own compact `AppBar` sets it as in 0.1.0, and a route above the shell
-  (on the root navigator) sets its own, but a screen in the body cannot change it (nor could it in 0.1.0),
+  (on the root navigator) sets its own, but a screen in the body cannot reliably change it (nor could it in 0.1.0),
   and an `AnnotatedRegion` around the shell or a `SystemChrome.setSystemUIOverlayStyle` call, which set it in
   0.1.0 from the medium class up and in a compact window without a shell `AppBar`, now supplies only the
   navigation bar's fields. The navigation bar's style is left alone.

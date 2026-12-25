@@ -122,8 +122,9 @@ their own: the shell's own compact `appBar:`, as Material's `AppBar` always did,
 on the root navigator (a full-screen form pushed over it). A screen in the body cannot change it with an
 `AppBar(systemOverlayStyle:)` or an `AnnotatedRegion` of its own (nor could it in 0.1.0): the shell keeps the
 body below the status bar. Only an unsized one, `AnnotatedRegion(sized: false)`, reaches it, and only in a
-compact window with no nested `Navigator` between it and the shell; do not rely on it. An `AnnotatedRegion` around the shell (around `MaterialApp`, or in its `builder`)
-and a `SystemChrome.setSystemUIOverlayStyle` call now supply only the navigation bar's fields, whose style the
+compact window with no nested `Navigator` between it and the shell; do not rely on it. An `AnnotatedRegion`
+around the shell (around `MaterialApp`, or in its `builder`) and a `SystemChrome.setSystemUIOverlayStyle` call
+now supply only the navigation bar's fields, whose style the
 shell leaves to the app. The shell builds its style as Material's `AppBar` builds its default, but does not
 read `AppBarTheme.systemOverlayStyle`.
 
