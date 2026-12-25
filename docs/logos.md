@@ -41,8 +41,8 @@ raster.
 | `symbol-small.svg` | Optional. A simplified drawing used for sizes of 24 px and under, when the main one does not hold. Orpheus and Fortuna have one |
 
 [`logos/logos.json`](../logos/logos.json) lists each app, the platforms it ships (`web`, `android`, `linux`,
-`windows`, `tauri`) and whether the renderer draws its set yet (`"render"`). In 0.1.0 only Heimdall is
-rendered; the others have their sources and are rendered when the app that needs them is adopted. `tauri` is
+`windows`, `tauri`) and whether the renderer draws its set yet (`"render"`). Heimdall and Moneta are rendered
+so far; the others have their sources and are rendered when the app that needs them is adopted. `tauri` is
 a valid platform name, but the renderer writes no files for it yet.
 
 ## What the renderer writes

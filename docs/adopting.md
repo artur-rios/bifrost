@@ -7,7 +7,7 @@ pilot is Heimdall. The examples pin Bifrost 0.2.0 by the tag `0.2.0`; 0.1.0 was 
 
 An app changes its look through the theme and the shared widgets, never by restyling Material widgets
 locally. If a button, field or table does not look right, the fix is a change in this repository, for all
-nine apps, not a `style:` or a `ThemeData` override in one of them. The one exception in 0.1.0 is a
+nine apps, not a `style:` or a `ThemeData` override in one of them. The one exception so far is a
 destructive button: the theme has no danger style yet, so an app styles its delete buttons itself, from
 the tokens and nothing else:
 
@@ -117,8 +117,15 @@ than on the panel. Below the medium class there is one `Scaffold`.
 
 The shell sets the status bar's style (its icons dark on the light theme, light on the dark one) for what it
 draws under the status bar: the `ground` from the medium class up, and in a compact window the `background`
-when it has no `AppBar` of its own, whose bar sets it as Material's always did; an `AppBar` or the app's own
-`AnnotatedRegion` over the status bar still wins, and the navigation bar's style is left to the app.
+when it has no `AppBar` of its own. Under the shell the status bar's style is the shell's. Two things still set
+their own: the shell's own compact `appBar:`, as Material's `AppBar` always did, and a route above the shell,
+on the root navigator (a full-screen form pushed over it). A screen in the body cannot change it with an
+`AppBar(systemOverlayStyle:)` or an `AnnotatedRegion` of its own (nor could it in 0.1.0): the shell keeps the
+body below the status bar. Only an unsized one, `AnnotatedRegion(sized: false)`, reaches it, and only in a
+compact window with no nested `Navigator` between it and the shell; do not rely on it. An `AnnotatedRegion` around the shell (around `MaterialApp`, or in its `builder`)
+and a `SystemChrome.setSystemUIOverlayStyle` call now supply only the navigation bar's fields, whose style the
+shell leaves to the app. The shell builds its style as Material's `AppBar` builds its default, but does not
+read `AppBarTheme.systemOverlayStyle`.
 
 The body keeps its State when the window changes class, a phone turned on its side for one: a field keeps
 its text and focus, a list its scroll position. The app passes its page as it is, with no key of its own; a

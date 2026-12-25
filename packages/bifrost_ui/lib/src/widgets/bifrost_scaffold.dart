@@ -148,14 +148,24 @@ class BifrostScaffold extends StatefulWidget {
     );
   }
 
-  /// Sets the status bar's style for the surface the shell draws under it,
-  /// as Material's [AppBar] does for its own background: from medium up the
-  /// ground, in a compact window the background when no [AppBar] of the
-  /// shell's sets it (a screen's own bar starts under the status bar).
+  /// Sets the status bar's style for the surface the shell draws under it:
+  /// from medium up the ground, in a compact window the background when no
+  /// [AppBar] of the shell's sets it (a screen's own bar starts below the
+  /// status bar). The style is built as Material's [AppBar] builds its
+  /// default for its background, but `AppBarTheme.systemOverlayStyle` is not
+  /// read.
   ///
   /// The style is annotated over the status bar's strip alone, behind the
-  /// shell: an [AppBar] or an app's own [AnnotatedRegion] there still wins,
-  /// and nothing is set for the navigation bar.
+  /// shell. Flutter finds it before any region around the shell (around the
+  /// `MaterialApp`, in its `builder`) and before a style set through
+  /// `SystemChrome`, which then supply only the navigation bar's fields. A
+  /// screen in the body cannot change it: the shell's [SafeArea] keeps the
+  /// screen's bar and sized regions below the strip. Only an unsized region
+  /// reaches it, and only in a compact window with no nested [Navigator] in
+  /// between: the panel's clip from medium up, and a nested navigator's
+  /// overlay, cut it off. What still sets its own: the shell's compact
+  /// [appBar], which covers the strip, and a route above the shell, on the
+  /// root navigator. Nothing is set for the navigation bar.
   Widget _statusBar(
     BuildContext context,
     BifrostWindowClass windowClass,
@@ -630,8 +640,9 @@ TextStyle? _displayTitleStyle(
 /// reads, added to the device's own. The title, or the leading glyph, then
 /// starts at the inset, the title 24 after a leading glyph, and the last
 /// action's glyph ends at the inset. The bar's background still spans the
-/// surface; a `bottom` (a [TabBar]) is moved in with the row and so lines up
-/// with the content. An app bar with `primary: false` reads no padding and
+/// surface; a `bottom` (a [TabBar]) is moved in with the row, so its edges
+/// sit 12 outside the page inset, where the leading button's box starts, not
+/// on it. An app bar with `primary: false` reads no padding and
 /// is left in Material's place.
 ///
 /// An [AppBar] that sets its own `titleSpacing`, `leadingWidth`,
