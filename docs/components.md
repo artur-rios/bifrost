@@ -261,6 +261,18 @@ dialog with a close button and its actions full width at the bottom, one under a
 It completes with what an action passes to `Navigator.pop`, or with null when dismissed. The window class
 is read where the dialog is opened (see [Window class](#window-class)).
 
+All three (the dialog, the full-screen dialog and the bottom sheet) open on the root navigator, so one opened
+from a screen in a shell with a navigator of its own (go_router's `ShellRoute`) covers the whole window, the
+shell's bottom bar included: nothing under it can be tapped while it is open. `useRootNavigator: false` opens
+it on the navigator nearest `context` instead, inside the shell's panel; it is `showDialog`'s own parameter of
+that name, and both `showBifrostDialog` and `showBifrostDialogRoute` take it. The bottom sheet keeps clear of
+the status bar: content taller than the window scrolls below it.
+
+A full-screen form's title wraps onto a second line before it is cut, and ends in an ellipsis after the
+second. Two lines of the headline fill the standard 56 px bar, so the bar keeps its height and a one-line
+title draws as it always did; only a larger text size, which makes two lines taller than the bar, grows the
+bar to hold them. The close button stays centred on the bar.
+
 ```dart
 final confirmed = await showBifrostDialog<bool>(
   context: context,

@@ -27,9 +27,22 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   its sheet marking no tile. The compact bar without a More item draws every destination unselected, but
   Material's `NavigationBar` must select one: it is given the first, which a screen reader still announces
   as selected. A call with an `int` compiles and draws as before.
+- `useRootNavigator` on `showBifrostDialog` and `showBifrostDialogRoute`, `showDialog`'s own parameter of
+  that name: true by default, false to open the dialog, the full-screen form or the bottom sheet on the
+  navigator nearest `context`.
 
 ### Fixed
 
+- The compact confirmation's bottom sheet opens on the root navigator, as the dialog and the full-screen
+  form always did. In 0.1.0 it opened on the nearest navigator: inside a shell with a navigator of its own
+  (go_router's `ShellRoute`) it sat in the shell's panel and the shell's bottom bar stayed tappable under
+  it. Pass `useRootNavigator: false` for the old placement.
+- The compact confirmation's bottom sheet keeps clear of the status bar: in 0.1.0 a sheet taller than the
+  window took its whole height and its handle and title went under the status bar.
+- A full-screen form's title wraps onto a second line before it is cut, and ends in an ellipsis after the
+  second; in 0.1.0 it was cut on one line ("New recurring commitment" at 360 px). The bar keeps its 56 px,
+  which two lines fill at the normal text size, so a one-line title draws as before; at a larger text size a
+  title on two lines grows the bar to hold them.
 - Turning a phone on its side, or any resize between the compact layout and the one from the medium window
   class up (600 px wide when the scaffold reads the width), no longer resets the page inside
   `BifrostScaffold`: a text field keeps its text and focus and a list its scroll position. Apps no longer
