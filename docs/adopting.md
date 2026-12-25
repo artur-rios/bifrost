@@ -120,8 +120,8 @@ the dialogs follow it. Text set in a monospace family becomes `BifrostTextStyles
 From the medium window class up (600 px wide when the scaffold reads the width) the shell nests two
 `Scaffold`s: the outer one holds the rail and the panel, the inner one, in the panel, the app bar, the body
 and the floating action button. `Scaffold.of` from the body reaches the inner one; a snack bar
-(`BifrostToast` included) shows in the outer one: at the bottom of the window, centred on the window rather
-than on the panel. Below the medium class there is one `Scaffold`.
+(`BifrostToast` included) shows in the outer one: at the bottom of the window, above the footer when there is
+one, centred on the window rather than on the panel. Below the medium class there is one `Scaffold`.
 
 The shell sets the status bar's style (its icons dark on the light theme, light on the dark one) for what it
 draws under the status bar: the `ground` from the medium class up, and in a compact window the `background`

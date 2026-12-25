@@ -184,15 +184,19 @@ BifrostScaffold(
 ```
 
 - In a compact window it spans the window above the bottom bar, with a line of the `border` colour above it
-  and another between it and the bar, as the bar has alone. The bar keeps clear of the system's bottom inset;
+  (the footer starts under it, so its first row is its own) and another between it and the bar, as the bar
+  has alone. The bar keeps clear of the system's bottom inset;
   without a bar (a single destination) the footer does.
 - From medium up it is a floating panel of its own (a `BifrostPanel`) under the rail and the content panel:
   from the rail's left edge to the content's right edge, `BifrostSizes.panelGap` below them and from the
   window's edges, inside the same safe area.
-- Its height is the footer's own, and the body ends where it starts; when it grows, the body shrinks.
+- Its height is the footer's own; when it grows, the body shrinks. In a compact window the body ends on the
+  footer's line; from medium up the content panel ends `BifrostSizes.panelGap` above the footer's panel.
 - It paints no background of its own: the shell's surface is behind it, the bar's in a compact window and the
   panel's from medium up. Its ink draws on that surface.
 - Snack bars (`BifrostToast` included) float above it.
+- A footer that comes and goes (null, then a widget) rebuilds the compact navigation bar, and keyboard focus on
+  one of its destinations is lost: an app keeps its footer in place and changes what is in it.
 - Its State is kept when the window changes class, as the body's is: a playing animation or a slider being
   dragged is not reset. It reads the shell's window class (`context.bifrostWindowClass`,
   `context.bifrostPageInset`).

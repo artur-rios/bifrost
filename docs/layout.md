@@ -43,7 +43,7 @@ which wins over the scope. A dialog's route is built outside the shell, so `show
 | Page inset (`bifrostPageInset`) | `BifrostSizes.pageInsetCompact` (16 px) | `BifrostSizes.pageInsetMedium` (24 px) | `BifrostSizes.pageInsetExpanded` (40 px) |
 | Tables (`BifrostAdaptiveCollection`) | One card per item | Table, columns marked `hideInMedium` dropped | Full table |
 | Dialogs (`showBifrostDialog`, `showBifrostDialogRoute`) | A form is a full-screen dialog with its actions full width at the bottom; a confirmation is a bottom sheet | Centred dialog, at least 280 px (Material's minimum) and at most `BifrostSizes.dialogMax` (560 px) wide | Centred dialog |
-| Toasts (`BifrostToast`) | Above the bottom bar, the window's width less `BifrostSpace.s16` (16 px) each side | At the bottom centre, at most `BifrostSizes.dialogMax` wide | Same |
+| Toasts (`BifrostToast`) | Above the bottom bar, and above the footer when there is one, the window's width less `BifrostSpace.s16` (16 px) each side | At the bottom centre, above the footer when there is one, at most `BifrostSizes.dialogMax` wide | Same |
 
 Details that matter:
 

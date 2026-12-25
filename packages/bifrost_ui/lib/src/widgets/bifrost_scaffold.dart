@@ -72,7 +72,8 @@ class BifrostDestination {
 /// the panel, the inner one, in the panel, the app bar, the [body] and the
 /// floating action button. `Scaffold.of` from the body reaches the inner one;
 /// a snack bar (`BifrostToast` included) shows in the outer one: at the
-/// bottom of the window, centred on the window rather than on the panel.
+/// bottom of the window, above the [footer] when there is one, centred on
+/// the window rather than on the panel.
 ///
 /// The [body] keeps its State when the window changes class (a phone turned
 /// to its side): the shell moves it, under a key of its own, from one layout
@@ -128,7 +129,9 @@ class BifrostScaffold extends StatefulWidget {
   /// floating panel of its own under the rail and the content, as wide as
   /// both, [BifrostSizes.panelGap] from them and from the window's edges.
   ///
-  /// Its height is its own, and the body ends where it starts. It paints no
+  /// Its height is its own: in a compact window the body ends on its line,
+  /// and from medium up the content panel ends [BifrostSizes.panelGap] above
+  /// the footer's. It paints no
   /// background: the shell's surface is behind it, the bar's in a compact
   /// window and the panel's from medium up. Snack bars float above it. Its
   /// State is kept when the window changes class, as the [body]'s is, and it
