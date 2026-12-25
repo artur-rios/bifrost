@@ -168,6 +168,35 @@ title widget (a search field, say) is never wrapped, so never remounted.
 The scaffold resolves a window class (its `windowClass:` argument, else the width) and publishes it to
 everything under it through a `BifrostWindowClassScope`; see [Window class](#window-class).
 
+#### A footer
+
+`footer:` is a bar the shell keeps under the page at every window size, a music player's playback bar for
+one. Null, the default, leaves the shell as it was.
+
+```dart
+BifrostScaffold(
+  destinations: destinations,
+  selectedIndex: index,
+  onDestinationSelected: (i) => setState(() => index = i),
+  footer: const PlaybackBar(),
+  body: const LibraryPage(),
+)
+```
+
+- In a compact window it spans the window above the bottom bar, with a line of the `border` colour above it
+  and another between it and the bar, as the bar has alone. The bar keeps clear of the system's bottom inset;
+  without a bar (a single destination) the footer does.
+- From medium up it is a floating panel of its own (a `BifrostPanel`) under the rail and the content panel:
+  from the rail's left edge to the content's right edge, `BifrostSizes.panelGap` below them and from the
+  window's edges, inside the same safe area.
+- Its height is the footer's own, and the body ends where it starts; when it grows, the body shrinks.
+- It paints no background of its own: the shell's surface is behind it, the bar's in a compact window and the
+  panel's from medium up. Its ink draws on that surface.
+- Snack bars (`BifrostToast` included) float above it.
+- Its State is kept when the window changes class, as the body's is: a playing animation or a slider being
+  dragged is not reset. It reads the shell's window class (`context.bifrostWindowClass`,
+  `context.bifrostPageInset`).
+
 #### When a screen owns its bar
 
 An app whose screens each build their own `Scaffold(appBar: …)`, placed as the shell's `body` (through a

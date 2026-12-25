@@ -105,6 +105,14 @@ them, gives the shell no `appBar:`, and writes `appBar: bifrostPageBar(context, 
 shell's own would be. Pad the screen's content by `context.bifrostPageInset`, as with the shell's own bar. See
 [components.md](components.md#when-a-screen-owns-its-bar).
 
+An app with a bar it keeps under every page, a music player's playback bar for one, passes it as
+`BifrostScaffold`'s `footer:` rather than stacking it with its own navigation in a `bottomNavigationBar`.
+The shell puts it above the bottom bar in a compact window and in a panel of its own under the rail and the
+content from medium up, keeps its State when the window changes class, and floats snack bars above it. The
+footer sets its own height and paints no background: drop the bar's own `Material` or colour, and the
+`Divider` the app drew between it and the navigation, since the shell draws that line. See
+[components.md](components.md#a-footer).
+
 An app that keeps window-class boundaries of its own passes its class to `BifrostScaffold` as
 `windowClass:`; the scaffold publishes it in a `BifrostWindowClassScope`, so the header, the collections and
 the dialogs follow it. Text set in a monospace family becomes `BifrostTextStyles.mono`.

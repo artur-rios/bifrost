@@ -37,6 +37,7 @@ which wins over the scope. A dialog's route is built outside the shell, so `show
 | Part | Compact | Medium | Expanded and wide |
 |---|---|---|---|
 | Navigation (`BifrostScaffold`) | Bottom bar, at most 5 items; more go behind a More item that opens a sheet | Rail, icons with labels under them, in a floating panel | Wider rail with labels beside the icons, and a `brand` slot |
+| Footer (`BifrostScaffold.footer`) | Across the window above the bottom bar, a line above it and another above the bar; without a bar it keeps clear of the bottom inset itself | A floating panel under the rail and the content, as wide as both, `BifrostSizes.panelGap` from them and from the window's edges | Same |
 | Panels | Edge to edge, no gap | Float on the `ground` tone with a gap of `BifrostSizes.panelGap` (8 px) and rounded corners | Same |
 | Page title (the app bar's title) | Headline (21/28), in the standard toolbar | Display, medium size, in the display toolbar | Display, full size, in the display toolbar |
 | Page inset (`bifrostPageInset`) | `BifrostSizes.pageInsetCompact` (16 px) | `BifrostSizes.pageInsetMedium` (24 px) | `BifrostSizes.pageInsetExpanded` (40 px) |

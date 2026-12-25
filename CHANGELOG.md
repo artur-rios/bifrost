@@ -7,6 +7,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `BifrostScaffold`'s `footer`, a bar the shell keeps under the page at every window size (a music player's
+  playback bar): in a compact window across the window above the bottom bar, with the bar's top line above
+  it too; from medium up a floating panel of its own under the rail and the content. Its State is kept when
+  the window changes class, snack bars float above it, and it paints no background of its own. Null, the
+  default, draws the shell as before. The gallery captures its Shell page with one.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added
