@@ -1,0 +1,233 @@
+# Adopting Bifrost in an app
+
+This is the checklist for putting an app on Bifrost: a Flutter app, or a web app that uses the CSS. The
+pilot is Heimdall. The examples pin Bifrost 0.1.0, its first release, by the tag `0.1.0`.
+
+## The one rule
+
+An app changes its look through the theme and the shared widgets, never by restyling Material widgets
+locally. If a button, field or table does not look right, the fix is a change in this repository, for all
+nine apps, not a `style:` or a `ThemeData` override in one of them. The one exception in 0.1.0 is a
+destructive button: the theme has no danger style yet, so an app styles its delete buttons itself, from
+the tokens and nothing else:
+
+```dart
+FilledButton(
+  style: FilledButton.styleFrom(
+    backgroundColor: BifrostColors.of(context).error,
+    foregroundColor: BifrostColors.of(context).onError,
+  ),
+  onPressed: delete,
+  child: const Text('Delete'),
+)
+```
+
+An app's own colours, sizes and spacing
+come from `BifrostColors`, `BifrostSpace`, `BifrostSizes` and the other token classes. An app keeps its
+own widgets, keys and tests: Bifrost themes the Material widgets already in the tree.
+
+## Flutter
+
+### 1. The dependency
+
+In the app's `pubspec.yaml`, pinned to a tag:
+
+```yaml
+dependencies:
+  material_ui: ^1.11.0
+  bifrost_ui:
+    git:
+      url: https://github.com/artur-rios/bifrost.git
+      path: packages/bifrost_ui
+      ref: 0.1.0
+```
+
+The URL is Bifrost's public mirror on GitHub, not Forgejo: Forgejo refuses a fetch without a sign-in, and
+neither Jenkins's check containers, the Docker builds nor GitHub's runners hold a credential for it. The
+mirror follows Forgejo, so a tag is usable once the mirror shows it.
+
+Then run `flutter pub get`. The package needs Flutter 3.50.0 or later, and the app imports
+`package:material_ui/material_ui.dart`, not `package:flutter/material.dart`.
+
+The repository is public, so no credential is needed. The fonts (Geist and JetBrains Mono) are bundled in the
+package and declared in its pubspec; the app declares nothing.
+
+### 2. The theme
+
+```dart
+import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:material_ui/material_ui.dart';
+
+class App extends StatefulWidget {
+  const App({super.key});
+
+  @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  ThemeMode mode = ThemeMode.system;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      theme: BifrostTheme.light(accent: BifrostAccents.heimdall),
+      darkTheme: BifrostTheme.dark(accent: BifrostAccents.heimdall),
+      themeMode: mode,
+      home: const HomePage(),
+    );
+  }
+}
+```
+
+Use your own app's accent: `BifrostAccents.moneta`, `.fortuna`, `.cerberus`, `.orpheus`, `.alexandria`,
+`.chimera`, `.maestro` or `.mosaic`. The default is to follow the system; offer System, Light and Dark with
+`BifrostThemeModeControl` and keep the choice in your own storage. See [components.md](components.md).
+
+### 3. The shell and the shared widgets
+
+Where the app has its own scaffold with navigation, move it onto `BifrostScaffold`, passing each existing key
+through `BifrostDestination.key`. Use `BifrostPageHeader`, the state views, `BifrostAdaptiveCollection`,
+`showBifrostDialog` (or `showBifrostDialogRoute` with `BifrostDialogLayout` for a dialog whose actions
+follow its content), `BifrostToast` and `BifrostStatusPill` where the app has an equivalent. They are all in
+[components.md](components.md).
+
+An app that keeps window-class boundaries of its own passes its class to `BifrostScaffold` as
+`windowClass:`; the scaffold publishes it in a `BifrostWindowClassScope`, so the header, the collections and
+the dialogs follow it. Text set in a monospace family becomes `BifrostTextStyles.mono`.
+
+### 3a. Static pages from Dart
+
+A page the app writes outside its Flutter view (the web build's loading page, a static error page,
+generated HTML) takes the CSS from the package rather than copying it:
+
+```dart
+import 'package:bifrost_ui/static.dart';
+
+final css = '$bifrostCss\n${bifrostAccentCss['heimdall']}';
+```
+
+`static.dart` imports nothing from Flutter, so a script the app runs with `dart run` can use it. The
+fonts are not in it: serve `css/fonts.css` and its files as
+the web section below does, or let the page fall back to the system font.
+
+### 4. Tests
+
+The shared widgets and `BifrostColors.of` also work without the Bifrost theme, so an existing test that
+pumps a widget in a bare `MaterialApp` keeps passing; they look right only under `BifrostTheme`.
+
+Goldens, and tests that measure text, need the real fonts; other widget tests do not, and loading the fonts
+changes every text's width, which can move what an existing test finds. A `flutter_test_config.dart`
+applies to its own directory and the ones under it, so put it in the directory of the goldens (for example
+`test/goldens/flutter_test_config.dart`):
+
+```dart
+import 'dart:async';
+
+import 'package:bifrost_ui/testing.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<void> testExecutable(FutureOr<void> Function() testMain) async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  await loadBifrostFonts();
+  await testMain();
+}
+```
+
+Goldens that pin colours or layout change with the redesign: update them, and name them in the pull request.
+
+### 5. CI
+
+Nothing to configure: the pubspec names the public mirror, which Jenkins's checks, the Docker builds and
+GitHub-hosted runners (for example a Windows release build) all fetch without a credential.
+
+### 6. The logo and the icons
+
+Copy the files of `logos/<app>/dist` into the app. Run [the renderer](logos.md) first if the app's `dist`
+folder does not exist yet. Paths in a Flutter project:
+
+| From `dist/` | To |
+|---|---|
+| `web/favicon.svg`, `web/favicon.png`, `web/favicon-16.png`, `web/favicon-48.png`, `web/apple-touch-icon.png` | `web/` (the first two replace the template's `favicon.png`; point `index.html` at the rest) |
+| `web/icons/*.png` | `web/icons/`, and match the names in `web/manifest.json` |
+| `windows/app_icon.ico` | `windows/runner/resources/app_icon.ico` |
+| `android/res/*` | `android/app/src/main/res/` (keeps `mipmap-*`, `mipmap-anydpi-v26/ic_launcher.xml` and `values/ic_launcher_background.xml`) |
+| `android/play-store-512.png` | The Play Console listing; it is not part of the build |
+| `linux/icon-*.png`, `linux/icon.svg` | Where the app's Linux runner and desktop file load their icon from; Flutter's Linux template has no icon by default, so the app wires it up |
+| `flutter/mark.png`, `2.0x/mark.png`, `3.0x/mark.png` | An assets folder, declared under `flutter: assets:`, for the in-app logo (sidebar brand, sign-in); load it as `Image.asset` |
+
+Only the platforms an app ships are rendered (see `logos/logos.json`). No Flutter placeholder icon should
+remain.
+
+## Web, with the CSS
+
+Mosaic's web client uses the CSS and fonts instead of the Flutter package.
+
+### 1. The dependency
+
+The repository's root `package.json` (package name `bifrost-tokens`) exposes `css/`. Add it as an npm git
+dependency pinned to the same tag:
+
+```json
+{
+  "dependencies": {
+    "bifrost-tokens": "git+https://github.com/artur-rios/bifrost.git#0.1.0"
+  }
+}
+```
+
+The URL is the GitHub mirror, for the same reason as the Flutter dependency's: Forgejo refuses a fetch
+without a sign-in.
+
+### 2. The stylesheets
+
+Import three files, in this order. The accent is the app's own; `mosaic` is the example:
+
+```css
+@import "bifrost-tokens/fonts.css";
+@import "bifrost-tokens/bifrost.css";
+@import "bifrost-tokens/accent-mosaic.css";
+```
+
+`fonts.css` declares Geist and JetBrains Mono from `woff2` files bundled next to it, so no font request leaves
+your own origin (a CSP of `font-src 'self'` is enough). Your bundler must copy the files it references.
+
+### 3. Light and dark
+
+The variables follow the system. To let the user choose, set the `data-theme` attribute on the root element to
+`light` or `dark`; remove it to follow the system again:
+
+```js
+document.documentElement.dataset.theme = 'dark';
+```
+
+### 4. Using the variables
+
+Colours, spacing, radii, motion and type come from `--bf-*` variables, for example:
+
+```css
+.card {
+  background: var(--bf-surface);
+  color: var(--bf-text);
+  border: 1px solid var(--bf-border);
+  border-radius: var(--bf-radius-card);
+  padding: var(--bf-space-16);
+}
+
+:focus-visible {
+  outline: var(--bf-focus-ring);
+  outline-offset: var(--bf-size-focus-offset);
+}
+```
+
+The names are in [`css/bifrost.css`](../css/bifrost.css) and [`css/accent-mosaic.css`](../css/accent-mosaic.css);
+[tokens.md](tokens.md) maps them to the token groups. The same rule applies as in Flutter: do not type a token
+value by hand.
+
+## Upgrading
+
+Bump the tag in the pubspec (or `package.json`) and read the changelog first. Before 1.0 a visual or token
+change is a minor version, so read every minor you skip. Run the app's tests and update the goldens that the
+upgrade is meant to change.
+
+See also: [principles](principles.md), [components](components.md), [logos](logos.md).

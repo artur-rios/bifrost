@@ -1,0 +1,11 @@
+{
+  "name": "bifrost-tokens",
+  "version": "0.1.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "files": ["css"],
+  "exports": {
+    "./bifrost.css": "./css/bifrost.css",
+    "./fonts.css": "./css/fonts.css",
+    "./accent-*.css": "./css/accent-*.css"
+  }
+}

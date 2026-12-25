@@ -1,0 +1,353 @@
+# Components
+
+Bifrost works theme-first. `BifrostTheme` builds a `ThemeData` that themes the Material components an app
+already uses, so the app's widgets stay in the tree and its keys, finders and tests keep working. On top of
+that the package adds a few shared widgets, only where Material has nothing.
+
+Everything is imported from one library, and the package imports `package:material_ui/material_ui.dart`,
+never `package:flutter/material.dart`:
+
+```dart
+import 'package:bifrost_ui/bifrost_ui.dart';
+```
+
+To see every component in both themes at three widths, look at the gallery's golden images in
+[`gallery/test/goldens/`](../gallery/test/goldens): one page each for
+[actions](../gallery/test/goldens/actions_light_768.png),
+[inputs](../gallery/test/goldens/inputs_light_768.png),
+[data](../gallery/test/goldens/data_light_768.png),
+[feedback](../gallery/test/goldens/feedback_light_768.png) and
+[shell](../gallery/test/goldens/shell_light_768.png), plus the
+[foundations](../gallery/test/goldens/foundations_light_768.png). File names are
+`<page>_<light|dark>_<360|768|1440>.png`. The open overlays and the focus states have their own, at 360 and
+1440: [a confirmation](../gallery/test/goldens/confirmation_dialog_light_1440.png),
+[a form dialog](../gallery/test/goldens/form_dialog_light_360.png),
+[a toast](../gallery/test/goldens/toast_light_1440.png), [a menu](../gallery/test/goldens/menu_light_1440.png)
+and [the focus strip](../gallery/test/goldens/focus_strip_light_1440.png) (a focused button, checkbox, list
+tile and selected segment), plus [a shell with one
+destination](../gallery/test/goldens/shell_one_destination_light_1440.png).
+
+## What the theme covers
+
+`BifrostTheme.light(accent: ...)` and `BifrostTheme.dark(accent: ...)` theme these, all in both themes:
+
+- Actions: filled, outlined and text buttons (pills), icon buttons, the floating action button.
+- Inputs: text fields and selects, checkbox, radio, switch, segmented buttons, chips, the search bar.
+- Surfaces: cards, dialogs, bottom sheets, menus, popup menus, tooltips, snack bars.
+- Navigation: app bar, navigation bar, navigation rail, drawer, tabs.
+- Data: list tiles, data tables, progress indicators, dividers, badges, scrollbars.
+
+The text theme is the type scale of the token file, in Geist, in all fifteen slots: the display slots are
+the three display sizes; `headlineLarge`, `headlineMedium`, `headlineSmall` and `titleLarge` the headline;
+`titleMedium` the title; `titleSmall` the strong body; `bodyLarge` and `bodyMedium` the body; `bodySmall`
+the small style; `labelLarge` the button; `labelMedium` the small style at the strong body's weight; and
+`labelSmall` the label. Text is centred in its line box (even leading). The colours are in
+`BifrostColors`.
+
+The label style (table headers, overlines) is not uppercase: a text style cannot change case, and the package
+does not rewrite an app's strings, so a header reads as the app writes it. The CSS output sets no
+`text-transform` either.
+
+Things an adopter should know, because they differ from stock Material:
+
+- A text field's label stays on the outline.
+- In dark mode dialogs, bottom sheets and menus use the `surface` tone, one step above `background`.
+- A light card is `raised`, not `surface`. What sits on a card (the tonal button, the container roles of
+  the colour scheme, the neutral status pill, the search bar, a switch's track when off) is the
+  `container` tone, one step past the card in both themes (see
+  [the surface ladder](tokens.md#the-surface-ladder)).
+- A selected list tile is itself `container`, so a `container` fill inside it (a neutral pill, a tonal
+  button) does not show, and an unchecked checkbox or radio outline (`fieldBorder`) falls under 3:1 on it
+  in light. Keep pills and tonal buttons out of rows that can be selected, and leave `selected` unset on a
+  `CheckboxListTile` or `RadioListTile`: its control already shows the choice.
+- A switch's thumb is `muted` when off, on the `container` track with a `fieldBorder` outline.
+- A data table's columns are `BifrostSpace.s24` apart, not Material's 56, so a four-column table fits a
+  medium window.
+- The headline is one size, 21/28 (`BifrostTypeScale.headline`), in every window class. The display style has three sizes (compact,
+  medium, expanded), and `BifrostPageHeader` and `BifrostScaffold` pick the right one.
+- Focus, drawn three ways (the principles say why):
+  - Buttons of every kind, the floating action button and chips: a 2 px accent ring
+    (`BifrostSizes.focusRing`) 2 px outside the edge (`BifrostSizes.focusOffset`). The ring paints outside
+    the button, so it changes neither its size nor its layout, and on a filled button it sits on the page,
+    not on the fill.
+  - A segmented control: the same ring around the whole control (Material draws its segments as plain
+    rectangles), and the focus overlay on the focused segment. A focused selected segment drops its accent
+    tint and draws its label and check in the text colour, the gated pair on the overlay; the tint and
+    the accent come back when the focus leaves. While it has the focus the check (or, in
+    `BifrostThemeModeControl`, which shows no check, the filled glyph) still marks it as selected.
+  - Text fields and selects: the outline turns accent and `BifrostSizes.focusRing` wide, on the field's
+    edge.
+  - Checkboxes, radios, switches, list tiles, table rows, navigation bar and rail items, tabs and menu
+    items: the focus overlay, the text colour at the `focusOverlay` opacity (`BifrostColors.focusOverlay`,
+    also `ThemeData.focusColor`). Text on it is gated at 4.5:1; muted text on it is not, and is lower.
+- The selected segment of a segmented control is drawn in the accent on the accent tint, so its state is
+  not carried by the tint alone.
+- A selected list tile reads in the text colour, title and subtitle alike, on the `container` tone. A list
+  tile's leading and trailing text is the small style in `muted`.
+- Dividers and `ThemeData.dividerColor` are the `border` colour.
+- A dialog is at least 280 px wide (Material's own minimum), however short its content.
+- A text field with a prefix or suffix icon is as high as one without.
+- `bodyLarge`, the text style inside a text field, has a 24 px line (the body token says 22) so that a text
+  field and Material's dropdown draw the same 44 or 48 px outline. `bodyMedium` is the body token.
+- Navigation labels use the `navLabel` type style (12 on 16). Bar labels stay on one line and end in an
+  ellipsis instead of wrapping mid-word; collapsed-rail labels take up to two lines (see
+  [layout.md](layout.md)).
+- The extended navigation rail shows Material's selection indicator around the icon, not a pill across the
+  whole row.
+- Disabled outlined buttons, checkboxes, radios and switches look disabled.
+- Reduced motion: when the platform asks for it, page transitions return the page untouched.
+
+### Touch targets
+
+`BifrostTheme.light` and `.dark` size controls to `BifrostSizes.control` (44 px), or `controlTouch` (48 px) on Android, iOS and the web. To force one,
+pass `touchTargets: true` or `false`:
+
+```dart
+BifrostTheme.light(accent: BifrostAccents.heimdall, touchTargets: true)
+```
+
+## Shared widgets
+
+Each wraps or composes the Material widget an app already uses: `BifrostScaffold` builds a `NavigationBar` or
+a `NavigationRail`, `BifrostAdaptiveCollection` builds a `DataTable` or `Card`s, `BifrostToast` shows a
+`SnackBar`, `showBifrostDialog` shows an `AlertDialog`, and the theme-mode control is a `SegmentedButton`.
+None replaces its Material widget with a look-alike.
+
+The examples below are fragments: `context` is the one of a widget under a `MaterialApp` that uses a Bifrost
+theme.
+
+### BifrostScaffold
+
+The shell of an app. From one list of destinations it builds a bottom bar in compact windows, a rail in a
+floating panel from medium up, and a wider rail with labels (and your `brand`) in expanded and wide windows.
+Each destination takes the `key` your tests already use.
+
+```dart
+BifrostScaffold(
+  destinations: const [
+    BifrostDestination(icon: Icons.home_outlined, selectedIcon: Icons.home, label: 'Home'),
+    BifrostDestination(icon: Icons.settings_outlined, label: 'Settings'),
+  ],
+  selectedIndex: index,
+  onDestinationSelected: (i) => setState(() => index = i),
+  appBar: AppBar(title: const Text('Home')),
+  body: const HomePage(),
+)
+```
+
+With more than `maxBarItems` (5) destinations, the compact bar shows the first four and a More item that opens
+a sheet with the rest (`moreLabel` and `moreIcon` change it). With a single destination there is no bar and
+no rail, since one destination is not navigation; from medium up the ground, the content panel and the
+toolbar stay. `selectedIndex` must be inside the list. The body sits in a `SafeArea`.
+
+The `AppBar` is kept and lined up with the page inset (`context.bifrostPageInset`): its title, or its leading
+icon's glyph, starts at the inset and its last action's glyph ends at it; see
+[layout](layout.md#the-page-inset). Pad the page's own content by the same inset.
+
+The scaffold resolves a window class (its `windowClass:` argument, else the width) and publishes it to
+everything under it through a `BifrostWindowClassScope`; see [Window class](#window-class).
+
+### BifrostPageHeader
+
+The title of a page, in the display style, with an optional subtitle and actions. From medium up the actions
+sit at the right; in compact windows they sit below.
+
+```dart
+BifrostPageHeader(
+  title: 'Users',
+  subtitle: 'Everyone with access',
+  actions: [FilledButton(onPressed: invite, child: const Text('Invite'))],
+)
+```
+
+### BifrostPanel
+
+A `background`-coloured surface. With `floating: true` (the default) it has rounded corners; `BifrostScaffold`
+uses it for the rail and the content. Use it when you build your own floating layout.
+
+### BifrostEmptyState, BifrostLoadingState, BifrostErrorState
+
+The three states of a page that has no content yet. All three are centred. Give the loading state a
+`label`: it is announced to assistive technology, and Material has no word of its own to fall back on. An
+app that reserves its content's space with a skeleton of its own keeps that skeleton; 0.1.0 has none.
+
+The error state's retry button is a convenience (`onRetry`, `retryLabel`). To show something else (a
+retry that is disabled while one is in flight, a link to a status page), pass it as `action`: it takes the
+button's place.
+
+```dart
+const BifrostLoadingState(label: 'Loading users')
+
+BifrostEmptyState(
+  icon: Icons.group_outlined,
+  title: 'No users yet',
+  message: 'Invite the first one.',
+  action: FilledButton(onPressed: invite, child: const Text('Invite')),
+)
+
+BifrostErrorState(
+  title: 'Could not load users',
+  message: 'Check your connection.',
+  onRetry: reload,
+  retryLabel: 'Try again',
+)
+
+BifrostErrorState(
+  title: 'Could not load users',
+  action: FilledButton(onPressed: retrying ? null : reload, child: const Text('Try again')),
+)
+```
+
+### BifrostAdaptiveCollection
+
+A table from medium up and one card per item in compact windows. A column can be dropped from the table of a
+medium window with `hideInMedium`. It does not scroll vertically: it takes the height of its rows and expects
+the page to scroll, so it can sit under a page header. A table wider than its room scrolls sideways by itself.
+For a long list, paginate; it does not build rows lazily.
+
+```dart
+BifrostAdaptiveCollection<User>(
+  items: users,
+  columns: [
+    BifrostColumn(label: 'Name', cell: (context, u) => Text(u.name)),
+    BifrostColumn(label: 'Email', cell: (context, u) => Text(u.email), hideInMedium: true),
+  ],
+  cardBuilder: (context, u) => Text(u.name),
+  onTap: openUser,
+)
+```
+
+### showBifrostDialog, showBifrostDialogRoute and BifrostDialogLayout
+
+A centred dialog from medium up. In compact windows a `BifrostDialogSize.form` (the default) is a full-screen
+dialog with a close button and its actions full width at the bottom, one under another with the primary
+(the last) lowest; a `BifrostDialogSize.confirmation` is a bottom sheet with its actions stacked full width.
+It completes with what an action passes to `Navigator.pop`, or with null when dismissed. The window class
+is read where the dialog is opened (see [Window class](#window-class)).
+
+```dart
+final confirmed = await showBifrostDialog<bool>(
+  context: context,
+  title: 'Delete user?',
+  size: BifrostDialogSize.confirmation,
+  content: (context) => const Text('This cannot be undone.'),
+  actions: (context) => [
+    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+    FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Delete')),
+  ],
+);
+```
+
+When the actions depend on the content (a Delete that waits for a typed name, a Save that waits for a
+valid form), build both in one widget of your own: `showBifrostDialogRoute` opens the route for the
+caller's window class and runs `builder` in it, and `BifrostDialogLayout` lays out the title, the content
+and the actions the way `showBifrostDialog` does. `showBifrostDialog` is these two.
+
+```dart
+final deleted = await showBifrostDialogRoute<bool>(
+  context: context,
+  size: BifrostDialogSize.confirmation,
+  builder: (context) => const DeleteScopeDialog(),
+);
+
+// In DeleteScopeDialog's state:
+@override
+Widget build(BuildContext context) {
+  return BifrostDialogLayout(
+    title: 'Delete scope?',
+    size: BifrostDialogSize.confirmation,
+    content: TextField(onChanged: (v) => setState(() => typed = v)),
+    actions: [
+      TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+      FilledButton(
+        onPressed: typed == scopeName ? () => Navigator.pop(context, true) : null,
+        child: const Text('Delete'),
+      ),
+    ],
+  );
+}
+```
+
+`BifrostDialogLayout` takes a `windowClass:` too, for a test or a gallery that wants one form whatever the
+window.
+
+### BifrostToast
+
+A toast at the bottom, through the nearest `ScaffoldMessenger`. In compact windows it spans the window less
+`BifrostSpace.s16` (16 px) each side, above the bottom bar; from medium up it is at most
+`BifrostSizes.dialogMax` wide and centred, the same `BifrostSpace.s16` above the window's edge. Its corners are half the height of a one-line toast: one line is a
+pill, and a message that wraps is a rounded box whose text stays clear of the corners. A
+tone other than neutral adds its icon, drawn in the toast's text colour, because the tone colours do not have
+enough contrast on the inverse pill; the shape of the icon carries the tone.
+
+```dart
+BifrostToast.show(context, 'Saved', tone: BifrostTone.success);
+BifrostToast.show(context, 'Deleted', actionLabel: 'Undo', onAction: undo);
+```
+
+### BifrostStatusPill and BifrostTone
+
+A small pill with an icon and a label in the colour of its tone. `BifrostTone` is `neutral`, `success`,
+`warning`, `error` or `info`; each has a default icon, and `icon:` replaces it. A status is never colour alone.
+
+```dart
+const BifrostStatusPill(label: 'Active', tone: BifrostTone.success)
+```
+
+### BifrostThemeModeControl
+
+System, Light and Dark as a segmented control. The app keeps its own persistence: it passes the current
+`ThemeMode` and stores what `onChanged` reports. When the three labels do not fit (a narrow window with large
+text), it shows icons alone, keeping each label as tooltip and accessibility label. The selected mode's
+glyph is filled and the other two are outlined, in both layouts, so the choice does not rest on colour and
+stays visible while the selected segment has the focus (which drops its tint). Pass `systemLabel`,
+`lightLabel` and `darkLabel` to translate it. It reads its constraints with a `LayoutBuilder`, so do not put it
+under `IntrinsicWidth` or `IntrinsicHeight`.
+
+```dart
+BifrostThemeModeControl(value: mode, onChanged: (m) => setState(() => mode = m))
+```
+
+### Window class
+
+`context.bifrostWindowClass` returns a `BifrostWindowClass` (`compact`, `medium`, `expanded`, `wide`): the
+class of the nearest `BifrostWindowClassScope`, else the class of the window's width.
+`bifrostWindowClassFor(width)` gives the class of a width. `BifrostScaffold` places the scope; an app
+without it can place one itself:
+
+```dart
+BifrostWindowClassScope(
+  windowClass: width < 840 ? BifrostWindowClass.compact : BifrostWindowClass.expanded,
+  child: page,
+)
+```
+
+`BifrostWindowClassScope.maybeOf(context)` reads the scope alone, null when there is none. See
+[layout.md](layout.md).
+
+### Text styles
+
+The type scale has two styles the `TextTheme` has no slot for. `BifrostTextStyles.mono` is JetBrains Mono
+(code, identifiers, keys) and `BifrostTextStyles.bodyStrong` the body at its strong weight. Neither sets a
+colour, so they take the ambient one:
+
+```dart
+Text(apiKey, style: BifrostTextStyles.mono)
+```
+
+Every entry of the scale is also in `BifrostTypeScale` (size, line height, weight, tracking), for example
+`BifrostTypeScale.navLabel`, the style of navigation labels.
+
+## Static pages
+
+`package:bifrost_ui/static.dart` has the generated CSS as Dart strings, `bifrostCss` (both themes) and
+`bifrostAccentCss` (one per app, by name), for a page the app writes outside its Flutter view (a loading
+or error page, generated HTML) from the same tokens. It imports nothing from Flutter, so a script run with
+`dart run` can use it. See [adopting.md](adopting.md).
+
+## Testing
+
+`package:bifrost_ui/testing.dart` has `loadBifrostFonts()`, which loads Geist and JetBrains Mono into the test
+engine so that text renders as itself in widget tests and goldens. See [adopting.md](adopting.md).
+
+See also: [principles](principles.md), [tokens](tokens.md), [layout](layout.md).
