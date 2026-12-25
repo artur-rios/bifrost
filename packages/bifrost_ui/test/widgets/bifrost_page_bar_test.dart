@@ -250,6 +250,58 @@ void main() {
     });
   }
 
+  for (final (width, height) in <(double, double)>[(360, 760), (1440, 900)]) {
+    testWidgets(
+      'GivenANavigatorAsTheShellsBodyAt${width.round()}_WhenAScreenIsPushedInsideIt_ThenItsImpliedBackButtonAndBarAreWhereTheShellPutsThem',
+      (t) async {
+        _size(t, width, height);
+        // The shell's own bar on a pushed route: the reference.
+        await _pump(t, _shell(_bar, screenOwnsBar: false));
+        t
+            .state<NavigatorState>(find.byType(Navigator))
+            .push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    _shell(() => _bar(title: 'Detail'), screenOwnsBar: false),
+              ),
+            );
+        await t.pumpAndSettle();
+        final shell = _measure(t, title: 'Detail');
+
+        // The consumer's shape: the shell's body is a navigator, each screen
+        // a Scaffold of its own, the detail pushed inside it.
+        const inner = ValueKey('inner');
+        Widget screen(String title) => Builder(
+          builder: (context) => Scaffold(
+            appBar: bifrostPageBar(context, _bar(title: title)),
+            body: const SizedBox.expand(key: _contentKey),
+          ),
+        );
+        await t.pumpWidget(const SizedBox());
+        await _pump(
+          t,
+          BifrostScaffold(
+            destinations: _destinations,
+            selectedIndex: 0,
+            onDestinationSelected: (_) {},
+            body: Navigator(
+              key: inner,
+              onGenerateRoute: (_) =>
+                  MaterialPageRoute<void>(builder: (_) => screen('Title')),
+            ),
+          ),
+        );
+        t
+            .state<NavigatorState>(find.byKey(inner))
+            .push(MaterialPageRoute<void>(builder: (_) => screen('Detail')));
+        await t.pumpAndSettle();
+
+        expect(shell.leadingGlyph, isNotNull);
+        _expectSame(_measure(t, title: 'Detail'), shell);
+      },
+    );
+  }
+
   group('safe-area insets', () {
     const notch = FakeViewPadding(left: 44, top: 24, right: 44, bottom: 20);
 

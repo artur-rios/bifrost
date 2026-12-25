@@ -188,7 +188,9 @@ void main() {
   // page's goldens. From medium up the panel's rounded corners differ by a
   // shade on a few dozen pixels, their antialiased edge painted twice (the
   // panel's scaffold and the screen's), well within the tolerance. Updating
-  // goldens skips it, so that it never writes them.
+  // goldens skips it, so that it never writes them. The bar's position is
+  // guarded by bifrost_page_bar_test.dart; this comparison is a visual check
+  // within the gallery's tolerance.
   for (final mode in _modes) {
     for (final (width, height) in _sizes) {
       _golden('GivenTheShellPageOwningItsBar_WhenRendered'
@@ -197,6 +199,12 @@ void main() {
       ) async {
         if (autoUpdateGoldenFiles) return;
         _window(t, width, height);
+        int scaffoldsAroundTheBar() => find
+            .ancestor(of: find.byType(AppBar), matching: find.byType(Scaffold))
+            .evaluate()
+            .length;
+        await _pumpGallery(t, mode: mode, page: 'shell', width: width);
+        final shellOwned = scaffoldsAroundTheBar();
         await _pumpGallery(
           t,
           mode: mode,
@@ -206,7 +214,8 @@ void main() {
         );
         await _settle(t);
 
-        expect(find.byType(Scaffold), findsWidgets);
+        // The bar is the screen's: inside one more Scaffold than the shell's.
+        expect(scaffoldsAroundTheBar(), shellOwned + 1);
         await expectLater(
           find.byType(GalleryApp),
           matchesGoldenFile('goldens/shell_${mode.name}_$width.png'),
