@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - `BifrostLinkButton`, an inline action whose label starts at the leading edge of its own box, for a
@@ -77,5 +79,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The CI scripts `ci/tools.sh`, `ci/analyze-and-test.sh` and `ci/branch-policy.sh`.
 - The documentation: principles, tokens, components, layout, logos and the adoption guide.
 
-[Unreleased]: https://git.techcraftsmen.net/artur-rios/bifrost/compare/0.1.0...HEAD
+[Unreleased]: https://git.techcraftsmen.net/artur-rios/bifrost/compare/0.2.0...HEAD
+[0.2.0]: https://git.techcraftsmen.net/artur-rios/bifrost/compare/0.1.0...0.2.0
 [0.1.0]: https://git.techcraftsmen.net/artur-rios/bifrost/src/tag/0.1.0
