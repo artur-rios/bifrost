@@ -155,8 +155,15 @@ From medium up a `Text` title too wide for one line in the room the bar leaves i
 being cut: from the full display size to the medium one (expanded and wide windows), then to the standard
 bar's headline, the theme's `appBarTheme.titleTextStyle`; only a title too long even for the headline ends
 in an ellipsis. The toolbar keeps its height. A title that is another widget (or a `Text.rich` holding a
-`WidgetSpan`), and an `AppBar` with its own `titleTextStyle`, are drawn as given: fitting them is the app's
-part. See [layout](layout.md#how-each-part-adapts).
+`WidgetSpan`), a `Text` whose own style sets a font size or does not inherit, and an `AppBar` with its own
+`titleTextStyle` are drawn as given: fitting them is the app's part. See
+[layout](layout.md#how-each-part-adapts).
+
+To do this the shell draws, from the medium class up, a copy of the app's `AppBar`, with the same key and
+arguments and the title wrapped. A test that finds the bar by identity (`find.byWidget(bar)`) no longer
+matches it; one by type or key does. A `Text` title is remounted when the window crosses between the
+standard form (compact or short) and the display form, which a stateless `Text` does not show; any other
+title widget (a search field, say) is never wrapped, so never remounted.
 
 The scaffold resolves a window class (its `windowClass:` argument, else the width) and publishes it to
 everything under it through a `BifrostWindowClassScope`; see [Window class](#window-class).

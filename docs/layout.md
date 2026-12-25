@@ -61,9 +61,11 @@ Details that matter:
   `appBarTheme.titleTextStyle`, the headline, 21 on 28), each on one line. Only at the headline is a title
   that still does not fit cut with an ellipsis, as the standard bar's title is. The toolbar keeps its
   height and a smaller title is centred where the large one was; a title that fits draws as before. Only a
-  `Text` title steps (a `Text.rich` too, unless it holds a `WidgetSpan`); any other title widget, and an
-  `AppBar` with its own `titleTextStyle`, is drawn as given and is the app's to fit. The compact and short
-  forms keep the headline and are not stepped.
+  `Text` title steps (a `Text.rich` too, unless it holds a `WidgetSpan`); any other title widget, a `Text`
+  whose own style sets a font size or does not inherit, and an `AppBar` with its own `titleTextStyle` are
+  drawn as given and are the app's to fit. The title is measured as `Text` draws it, with the
+  accessibility text-spacing overrides (a web build's) and a `Text`'s own text scaler. The compact and
+  short forms keep the headline and are not stepped.
 - In a short window the display toolbar would leave the body too little room. When the visible height (the
   window's height less the keyboard's inset) is under `BifrostSizes.shortWindow` (480 px), as on a phone on
   its side or a tablet with the keyboard up, the shell keeps its ground, panels and rail but draws the app
