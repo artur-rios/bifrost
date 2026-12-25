@@ -59,7 +59,8 @@ All nine apps use the same neutrals, type scale, spacing steps, radii and motion
     chips draw a ring in the accent, `BifrostSizes.focusRing` (2 px) wide, `BifrostSizes.focusOffset`
     (2 px) outside their edge, so it sits on the page and never on the button's own fill. A segmented
     control draws the ring around the whole control, and its focused segment also takes the overlay below;
-    a focused selected segment shows the overlay without its tint, its label in the text colour.
+    a focused selected segment shows the overlay without its tint, its label in the text colour, and
+    keeps a non-colour mark of its choice: the check, or the filled glyph of `BifrostThemeModeControl`.
   - Text fields and selects draw their outline in the accent at `BifrostSizes.focusRing` (2 px), on the
     field's edge with no gap: Material's field decorator has no outer ring.
   - Checkboxes, radios, switches, list tiles, navigation bar and rail items, tabs, menu items and table

@@ -73,7 +73,8 @@ Things an adopter should know, because they differ from stock Material:
   - A segmented control: the same ring around the whole control (Material draws its segments as plain
     rectangles), and the focus overlay on the focused segment. A focused selected segment drops its accent
     tint and draws its label and check in the text colour, the gated pair on the overlay; the tint and
-    the accent come back when the focus leaves.
+    the accent come back when the focus leaves. While it has the focus the check (or, in
+    `BifrostThemeModeControl`, which shows no check, the filled glyph) still marks it as selected.
   - Text fields and selects: the outline turns accent and `BifrostSizes.focusRing` wide, on the field's
     edge.
   - Checkboxes, radios, switches, list tiles, table rows, navigation bar and rail items, tabs and menu
@@ -297,7 +298,9 @@ const BifrostStatusPill(label: 'Active', tone: BifrostTone.success)
 
 System, Light and Dark as a segmented control. The app keeps its own persistence: it passes the current
 `ThemeMode` and stores what `onChanged` reports. When the three labels do not fit (a narrow window with large
-text), it shows icons alone, keeping each label as tooltip and accessibility label. Pass `systemLabel`,
+text), it shows icons alone, keeping each label as tooltip and accessibility label. The selected mode's
+glyph is filled and the other two are outlined, in both layouts, so the choice does not rest on colour and
+stays visible while the selected segment has the focus (which drops its tint). Pass `systemLabel`,
 `lightLabel` and `darkLabel` to translate it. It reads its constraints with a `LayoutBuilder`, so do not put it
 under `IntrinsicWidth` or `IntrinsicHeight`.
 
