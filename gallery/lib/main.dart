@@ -35,6 +35,7 @@ class GalleryApp extends StatelessWidget {
     this.fieldFocus,
     this.oneDestination = false,
     this.pageOwnsBar = false,
+    this.footer = false,
   });
 
   final ThemeMode themeMode;
@@ -61,6 +62,10 @@ class GalleryApp extends StatelessWidget {
   /// the page's own scaffold. The pixels are the shell's own.
   final bool pageOwnsBar;
 
+  /// Shows the shell's footer: a bar under the page, as a music player keeps
+  /// its playback bar.
+  final bool footer;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -76,6 +81,7 @@ class GalleryApp extends StatelessWidget {
         fieldFocus: fieldFocus,
         oneDestination: oneDestination,
         pageOwnsBar: pageOwnsBar,
+        footer: footer,
       ),
     );
   }
@@ -89,6 +95,7 @@ class _Gallery extends StatefulWidget {
     required this.fieldFocus,
     required this.oneDestination,
     required this.pageOwnsBar,
+    required this.footer,
   });
 
   final int initial;
@@ -97,6 +104,7 @@ class _Gallery extends StatefulWidget {
   final FocusNode? fieldFocus;
   final bool oneDestination;
   final bool pageOwnsBar;
+  final bool footer;
 
   @override
   State<_Gallery> createState() => _GalleryState();
@@ -148,6 +156,7 @@ class _GalleryState extends State<_Gallery> {
           ],
         ),
       ),
+      footer: widget.footer ? const ShellFooter() : null,
       body: page == 'shell' && widget.pageOwnsBar
           ? Builder(
               builder: (context) => Scaffold(

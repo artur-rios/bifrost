@@ -1,0 +1,334 @@
+import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../support/pump.dart';
+
+const Key _bodyKey = ValueKey('body');
+const Key _footerKey = ValueKey('footer');
+
+/// A compact window and the two floating forms: the collapsed rail and the
+/// extended one.
+const List<double> _widths = <double>[360, 800, 1280];
+
+List<BifrostDestination> _destinations(int count) => <BifrostDestination>[
+  for (var i = 0; i < count; i++)
+    BifrostDestination(icon: Icons.circle_outlined, label: 'Place $i'),
+];
+
+void _window(
+  WidgetTester t,
+  double width, {
+  double height = 800,
+  FakeViewPadding padding = FakeViewPadding.zero,
+}) {
+  t.view.physicalSize = Size(width, height);
+  t.view.devicePixelRatio = 1;
+  t.view.padding = padding;
+  addTearDown(t.view.reset);
+}
+
+/// A footer as an app writes one: [height] high, its width the shell's.
+Widget _footer({double height = 72}) => SizedBox(
+  key: _footerKey,
+  height: height,
+  child: const Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Text('Now playing'),
+  ),
+);
+
+Future<void> _pump(
+  WidgetTester t, {
+  int destinations = 3,
+  Widget? footer,
+  BifrostWindowClass? windowClass,
+}) async {
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lightTheme(),
+      home: BifrostScaffold(
+        destinations: _destinations(destinations),
+        selectedIndex: 0,
+        onDestinationSelected: (_) {},
+        appBar: AppBar(title: const Text('Page')),
+        windowClass: windowClass,
+        footer: footer,
+        body: const SizedBox.expand(key: _bodyKey),
+      ),
+    ),
+  );
+  await t.pumpAndSettle();
+}
+
+/// The panel around [of]: the footer's, the rail's or the content's.
+Rect _panelOf(WidgetTester t, Finder of) =>
+    t.getRect(find.ancestor(of: of, matching: find.byType(BifrostPanel)).first);
+
+/// The body sits on the footer: in a compact window directly, from medium up
+/// with the gap between the content panel and the footer's.
+void _expectBodyOnFooter(WidgetTester t, double width) {
+  final body = t.getRect(find.byKey(_bodyKey));
+  final footer = t.getRect(find.byKey(_footerKey));
+  final reason = 'at $width';
+  if (width < BifrostBreakpoints.medium) {
+    expect(body.bottom, footer.top, reason: reason);
+  } else {
+    final content = _panelOf(t, find.byKey(_bodyKey));
+    final panel = _panelOf(t, find.byKey(_footerKey));
+    expect(body.bottom, content.bottom, reason: reason);
+    expect(panel.top - content.bottom, BifrostSizes.panelGap, reason: reason);
+  }
+}
+
+/// Counts the times its State is created.
+class _Counted extends StatefulWidget {
+  const _Counted({required this.created});
+
+  final List<int> created;
+
+  @override
+  State<_Counted> createState() => _CountedState();
+}
+
+class _CountedState extends State<_Counted> {
+  @override
+  void initState() {
+    super.initState();
+    widget.created.add(1);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const SizedBox(key: _footerKey, height: 72);
+}
+
+void main() {
+  testWidgets(
+    'GivenAFooter_WhenTheWindowIsCompact_ThenItSitsAboveTheNavigationBarAcrossTheWindow',
+    (t) async {
+      _window(t, 360);
+      await _pump(t, footer: _footer());
+
+      final footer = t.getRect(find.byKey(_footerKey));
+      final bar = t.getRect(find.byType(NavigationBar));
+      final body = t.getRect(find.byKey(_bodyKey));
+      expect(footer.left, 0);
+      expect(footer.right, 360);
+      expect(footer.height, 72);
+      expect(footer.bottom, bar.top);
+      expect(body.bottom, footer.top);
+    },
+  );
+
+  testWidgets(
+    'GivenAFooter_WhenTheWindowIsCompact_ThenItIsOnTheBarsSurfaceWithALineAboveItAndAboveTheBar',
+    (t) async {
+      _window(t, 360);
+      await _pump(t, footer: _footer());
+
+      final colors = BifrostColors.of(t.element(find.byKey(_footerKey)));
+      bool linedOnTop(Widget w) =>
+          w is DecoratedBox &&
+          w.position == DecorationPosition.foreground &&
+          (w.decoration as BoxDecoration).border ==
+              Border(top: BorderSide(color: colors.border));
+      final lines = find.byWidgetPredicate(linedOnTop);
+      expect(lines, findsNWidgets(2));
+      final footer = t.getRect(find.byKey(_footerKey));
+      final bar = t.getRect(find.byType(NavigationBar));
+      expect(
+        lines.evaluate().map((e) => t.getRect(find.byWidget(e.widget)).top),
+        unorderedEquals(<double>[footer.top, bar.top]),
+      );
+      final surface = t.widget<Material>(
+        find
+            .ancestor(
+              of: find.byKey(_footerKey),
+              matching: find.byType(Material),
+            )
+            .first,
+      );
+      expect(
+        surface.color,
+        NavigationBarTheme.of(t.element(find.byType(NavigationBar)))
+            .backgroundColor,
+      );
+    },
+  );
+
+  testWidgets(
+    'GivenAFooterAndABottomInset_WhenTheWindowIsCompact_ThenOnlyTheBarClearsIt',
+    (t) async {
+      _window(t, 360, padding: const FakeViewPadding(bottom: 24));
+      await _pump(t, footer: _footer());
+
+      final footer = t.getRect(find.byKey(_footerKey));
+      final bar = t.getRect(find.byType(NavigationBar));
+      expect(footer.height, 72);
+      expect(footer.bottom, bar.top);
+      expect(bar.bottom, 800);
+      expect(MediaQuery.paddingOf(t.element(find.byKey(_footerKey))).bottom, 0);
+    },
+  );
+
+  testWidgets(
+    'GivenAFooter_WhenTheWindowIsCompactWithOneDestination_ThenItSitsAtTheBottomClearOfTheSystemInset',
+    (t) async {
+      _window(t, 360, padding: const FakeViewPadding(bottom: 24));
+      await _pump(t, destinations: 1, footer: _footer());
+
+      final footer = t.getRect(find.byKey(_footerKey));
+      final body = t.getRect(find.byKey(_bodyKey));
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(footer.left, 0);
+      expect(footer.right, 360);
+      expect(footer.bottom, 800 - 24);
+      expect(body.bottom, footer.top);
+    },
+  );
+
+  for (final width in <double>[800, 1280]) {
+    testWidgets('GivenAFooter_WhenTheWindowIsMediumOrWider_ThenItIsAPanelUnderTheRailAndTheContent'
+        '_At${width.toInt()}', (t) async {
+      _window(t, width);
+      await _pump(t, footer: _footer());
+
+      final panel = _panelOf(t, find.byKey(_footerKey));
+      final rail = _panelOf(t, find.byType(NavigationRail));
+      final content = _panelOf(t, find.byKey(_bodyKey));
+      expect(find.byType(BifrostPanel), findsNWidgets(3));
+      expect(panel, isNot(content));
+      expect(t.getRect(find.byKey(_footerKey)), panel);
+      expect(panel.left, rail.left);
+      expect(panel.right, content.right);
+      expect(panel.top - rail.bottom, BifrostSizes.panelGap);
+      expect(panel.top - content.bottom, BifrostSizes.panelGap);
+      expect(panel.left, BifrostSizes.panelGap);
+      expect(width - panel.right, BifrostSizes.panelGap);
+      expect(800 - panel.bottom, BifrostSizes.panelGap);
+    });
+
+    testWidgets('GivenAFooterAndSystemInsets_WhenTheWindowIsMediumOrWider_ThenItsPanelClearsThemAsThePanelsDo'
+        '_At${width.toInt()}', (t) async {
+      _window(
+        t,
+        width,
+        padding: const FakeViewPadding(left: 10, right: 12, bottom: 30),
+      );
+      await _pump(t, footer: _footer());
+
+      final panel = _panelOf(t, find.byKey(_footerKey));
+      final rail = _panelOf(t, find.byType(NavigationRail));
+      final content = _panelOf(t, find.byKey(_bodyKey));
+      expect(panel.left, rail.left);
+      expect(panel.right, content.right);
+      expect(panel.left, 10 + BifrostSizes.panelGap);
+      expect(width - panel.right, 12 + BifrostSizes.panelGap);
+      expect(800 - panel.bottom, 30 + BifrostSizes.panelGap);
+      expect(panel.top - content.bottom, BifrostSizes.panelGap);
+    });
+  }
+
+  for (final width in _widths) {
+    testWidgets('GivenAFooter_WhenASnackBarIsShown_ThenItFloatsAboveTheFooter'
+        '_At${width.toInt()}', (t) async {
+      _window(t, width);
+      await _pump(t, footer: _footer());
+
+      ScaffoldMessenger.of(t.element(find.byKey(_bodyKey)))
+          .showSnackBar(const SnackBar(content: Text('Saved')));
+      await t.pumpAndSettle();
+
+      final snackBar = t.getRect(find.byType(SnackBar));
+      final footer = t.getRect(find.byKey(_footerKey));
+      expect(snackBar.bottom, lessThanOrEqualTo(footer.top));
+    });
+
+    testWidgets('GivenAFooterThatGrows_WhenItsHeightChanges_ThenTheBodyFollows'
+        '_At${width.toInt()}', (t) async {
+      _window(t, width);
+      await _pump(t, footer: _footer());
+      expect(t.getSize(find.byKey(_footerKey)).height, 72);
+      _expectBodyOnFooter(t, width);
+
+      await _pump(t, footer: _footer(height: 120));
+
+      expect(t.takeException(), isNull);
+      expect(t.getSize(find.byKey(_footerKey)).height, 120);
+      _expectBodyOnFooter(t, width);
+    });
+
+    testWidgets('GivenNoFooter_WhenTheShellIsBuilt_ThenItIsTheSameTreeAsBefore'
+        '_At${width.toInt()}', (t) async {
+      _window(t, width);
+      await _pump(t);
+
+      final outer = t.widget<Scaffold>(find.byType(Scaffold).first);
+      if (width < BifrostBreakpoints.medium) {
+        expect(find.byType(BifrostPanel), findsNothing);
+        expect(outer.bottomNavigationBar, isA<DecoratedBox>());
+        expect(
+          (outer.bottomNavigationBar! as DecoratedBox).child,
+          isA<NavigationBar>(),
+        );
+      } else {
+        expect(find.byType(BifrostPanel), findsNWidgets(2));
+        expect(outer.bottomNavigationBar, isNull);
+      }
+    });
+  }
+
+  testWidgets(
+    'GivenAFooter_WhenTheWindowCrossesTheCompactBoundary_ThenItsStateIsKept',
+    (t) async {
+      final created = <int>[];
+      _window(t, 1280);
+      await _pump(t, footer: _Counted(created: created));
+      final state = t.state(find.byType(_Counted));
+
+      for (final width in <double>[360, 1280]) {
+        _window(t, width);
+        await t.pumpAndSettle();
+
+        expect(t.takeException(), isNull);
+        expect(find.byKey(_footerKey), findsOneWidget);
+        expect(t.state(find.byType(_Counted)), same(state));
+      }
+      expect(created, hasLength(1));
+    },
+  );
+
+  testWidgets(
+    'GivenAFooter_WhenTheKeyboardOpensInACompactWindow_ThenTheBodyShrinksAndNothingOverflows',
+    (t) async {
+      _window(t, 360, height: 640);
+      await _pump(t, footer: _footer());
+      final before = t.getRect(find.byKey(_bodyKey));
+
+      t.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await t.pumpAndSettle();
+
+      expect(t.takeException(), isNull);
+      final body = t.getRect(find.byKey(_bodyKey));
+      expect(body.height, lessThan(before.height));
+      expect(body.bottom, lessThanOrEqualTo(640 - 300));
+    },
+  );
+
+  testWidgets(
+    'GivenAnExplicitWindowClass_WhenTheFooterReadsTheClass_ThenItIsTheShells',
+    (t) async {
+      _window(t, 1280);
+      await _pump(
+        t,
+        windowClass: BifrostWindowClass.medium,
+        footer: Builder(
+          builder: (context) => Text('${context.bifrostWindowClass}'),
+        ),
+      );
+
+      expect(find.text('${BifrostWindowClass.medium}'), findsOneWidget);
+    },
+  );
+}

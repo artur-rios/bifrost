@@ -74,3 +74,52 @@ class ShellPage extends StatelessWidget {
     );
   }
 }
+
+/// A bar the shell keeps under the page at every window size, as a music
+/// player keeps its playback bar: a title and three icon buttons. Its
+/// height is its own, and the shell's surface is behind it.
+class ShellFooter extends StatelessWidget {
+  const ShellFooter({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+
+    return Padding(
+      // The title starts at the page inset of the shell's window class.
+      padding: EdgeInsetsDirectional.only(
+        start: context.bifrostPageInset,
+        end: BifrostSpace.s8,
+        top: BifrostSpace.s8,
+        bottom: BifrostSpace.s8,
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: Text(
+              'Now playing',
+              style: text.titleMedium,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          IconButton(
+            onPressed: () {},
+            tooltip: 'Previous',
+            icon: const Icon(Icons.skip_previous),
+          ),
+          IconButton(
+            onPressed: () {},
+            tooltip: 'Play',
+            icon: const Icon(Icons.play_arrow),
+          ),
+          IconButton(
+            onPressed: () {},
+            tooltip: 'Next',
+            icon: const Icon(Icons.skip_next),
+          ),
+        ],
+      ),
+    );
+  }
+}

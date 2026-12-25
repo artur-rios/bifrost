@@ -77,9 +77,10 @@ class BifrostDestination {
 /// The [body] keeps its State when the window changes class (a phone turned
 /// to its side): the shell moves it, under a key of its own, from one layout
 /// to the other, so a field keeps its text and focus and a list its scroll
-/// position. The app bar and the floating action button are rebuilt in the
-/// other layout, so a stateful widget in them that must outlive the change
-/// needs the app's own [GlobalKey].
+/// position. The [footer] is moved the same way, under a key of its own. The
+/// app bar and the floating action button are rebuilt in the other layout,
+/// so a stateful widget in them that must outlive the change needs the app's
+/// own [GlobalKey].
 class BifrostScaffold extends StatefulWidget {
   const BifrostScaffold({
     super.key,
@@ -90,6 +91,7 @@ class BifrostScaffold extends StatefulWidget {
     this.appBar,
     this.brand,
     this.floatingActionButton,
+    this.footer,
     this.windowClass,
     this.moreLabel = 'More',
     this.moreIcon = Icons.more_horiz,
@@ -116,6 +118,23 @@ class BifrostScaffold extends StatefulWidget {
   final Widget? brand;
   final Widget? floatingActionButton;
 
+  /// A bar under the page at every window size (a playback bar, say), or
+  /// null for none.
+  ///
+  /// In a compact window it spans the window above the navigation bar, a
+  /// line of the border colour above it and another between it and the bar;
+  /// the bar keeps clear of the bottom of the window, and without a bar
+  /// (fewer than two destinations) the footer does. From medium up it is a
+  /// floating panel of its own under the rail and the content, as wide as
+  /// both, [BifrostSizes.panelGap] from them and from the window's edges.
+  ///
+  /// Its height is its own, and the body ends where it starts. It paints no
+  /// background: the shell's surface is behind it, the bar's in a compact
+  /// window and the panel's from medium up. Snack bars float above it. Its
+  /// State is kept when the window changes class, as the [body]'s is, and it
+  /// reads the shell's window class.
+  final Widget? footer;
+
   /// Null reads the class from the width.
   final BifrostWindowClass? windowClass;
   final String moreLabel;
@@ -125,11 +144,12 @@ class BifrostScaffold extends StatefulWidget {
   @override
   State<BifrostScaffold> createState() => _BifrostScaffoldState();
 
-  /// The shell around [page], the [body] under the State's key.
-  Widget _build(BuildContext context, Widget page) {
+  /// The shell around [page], the [body] under the State's key, and [bottom],
+  /// the [footer] under another.
+  Widget _build(BuildContext context, Widget page, Widget? bottom) {
     final windowClass = this.windowClass ?? context.bifrostWindowClass;
     final shell = Builder(
-      builder: (context) => _shell(context, windowClass, page),
+      builder: (context) => _shell(context, windowClass, page, bottom),
     );
 
     return BifrostWindowClassScope(
@@ -204,6 +224,7 @@ class BifrostScaffold extends StatefulWidget {
     BuildContext context,
     BifrostWindowClass windowClass,
     Widget page,
+    Widget? bottom,
   ) {
     // One destination is not navigation, and both Material controls assert on
     // fewer than two: the shell keeps its layout and leaves the rail or the
@@ -218,20 +239,57 @@ class BifrostScaffold extends StatefulWidget {
       );
     }
     if (windowClass != BifrostWindowClass.compact) {
-      return _floating(context, windowClass, page, rail: navigates);
+      return _floating(context, windowClass, page, bottom, rail: navigates);
     }
     if (!navigates) {
       return Scaffold(
         appBar: _shellAppBar(context),
+        // A Scaffold takes the bottom padding out of its body's when it has
+        // a bottom bar: the footer then keeps clear of the window's bottom.
         body: SafeArea(child: page),
         floatingActionButton: floatingActionButton,
+        bottomNavigationBar: bottom == null
+            ? null
+            : _compactFooter(context, bottom, aboveBar: false),
       );
     }
 
-    return _compact(context, page);
+    return _compact(context, page, bottom);
   }
 
-  Widget _compact(BuildContext context, Widget page) {
+  /// The footer of a compact window: on the bar's surface, under a line of
+  /// the border colour, clear of the sides of the window, and of its bottom
+  /// unless it is [aboveBar], a bar that clears the bottom under it.
+  Widget _compactFooter(
+    BuildContext context,
+    Widget bottom, {
+    required bool aboveBar,
+  }) {
+    final colors = BifrostColors.of(context);
+
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: colors.border)),
+      ),
+      // A Material, not a colour: the footer's ink is drawn on it.
+      child: Material(
+        color:
+            NavigationBarTheme.of(context).backgroundColor ?? colors.background,
+        // Read inside the Scaffold's slot, whose padding has no top.
+        child: Builder(
+          builder: (context) => MediaQuery.removePadding(
+            context: context,
+            // The bar under it clears the bottom of the window.
+            removeBottom: aboveBar,
+            child: SafeArea(top: false, child: bottom),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _compact(BuildContext context, Widget page, Widget? bottom) {
     final overflows = destinations.length > maxBarItems;
     final shown = overflows ? maxBarItems - 1 : destinations.length;
     final selected = selectedIndex;
@@ -243,53 +301,64 @@ class BifrostScaffold extends StatefulWidget {
     final noneShown = selected == null && !overflows;
     final border = BifrostColors.of(context).border;
 
+    // The line is painted over the bar's top row: behind it, the bar's own
+    // surface would hide it.
+    final bar = DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: border)),
+      ),
+      child: _unselectedBar(
+        context,
+        apply: noneShown,
+        child: NavigationBar(
+          selectedIndex: moreSelected ? shown : selected ?? 0,
+          indicatorColor: noneShown ? const Color(0x00000000) : null,
+          onDestinationSelected: (index) {
+            if (overflows && index == shown) {
+              _openMore(context, shown);
+            } else {
+              onDestinationSelected(index);
+            }
+          },
+          destinations: <Widget>[
+            for (final destination in destinations.take(shown))
+              NavigationDestination(
+                key: destination.key,
+                icon: Icon(destination.icon),
+                selectedIcon: Icon(
+                  noneShown
+                      ? destination.icon
+                      : destination.selectedIcon ?? destination.icon,
+                ),
+                label: destination.label,
+              ),
+            if (overflows)
+              NavigationDestination(
+                key: _moreKey,
+                icon: Icon(moreIcon),
+                label: moreLabel,
+              ),
+          ],
+        ),
+      ),
+    );
+
     return Scaffold(
       appBar: _shellAppBar(context),
       // The bar keeps clear of the bottom of the window; the body of the rest.
       body: SafeArea(bottom: false, child: page),
       floatingActionButton: floatingActionButton,
-      // The line is painted over the bar's top row: behind it, the bar's own
-      // surface would hide it.
-      bottomNavigationBar: DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          border: Border(top: BorderSide(color: border)),
-        ),
-        child: _unselectedBar(
-          context,
-          apply: noneShown,
-          child: NavigationBar(
-            selectedIndex: moreSelected ? shown : selected ?? 0,
-            indicatorColor: noneShown ? const Color(0x00000000) : null,
-            onDestinationSelected: (index) {
-              if (overflows && index == shown) {
-                _openMore(context, shown);
-              } else {
-                onDestinationSelected(index);
-              }
-            },
-            destinations: <Widget>[
-              for (final destination in destinations.take(shown))
-                NavigationDestination(
-                  key: destination.key,
-                  icon: Icon(destination.icon),
-                  selectedIcon: Icon(
-                    noneShown
-                        ? destination.icon
-                        : destination.selectedIcon ?? destination.icon,
-                  ),
-                  label: destination.label,
-                ),
-              if (overflows)
-                NavigationDestination(
-                  key: _moreKey,
-                  icon: Icon(moreIcon),
-                  label: moreLabel,
-                ),
-            ],
-          ),
-        ),
-      ),
+      bottomNavigationBar: bottom == null
+          ? bar
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _compactFooter(context, bottom, aboveBar: true),
+                bar,
+              ],
+            ),
     );
   }
 
@@ -356,7 +425,8 @@ class BifrostScaffold extends StatefulWidget {
   Widget _floating(
     BuildContext context,
     BifrostWindowClass windowClass,
-    Widget page, {
+    Widget page,
+    Widget? bottom, {
     required bool rail,
   }) {
     final colors = BifrostColors.of(context);
@@ -388,6 +458,23 @@ class BifrostScaffold extends StatefulWidget {
           ),
         ),
       ),
+      // The outer Scaffold shows the snack bars: they float above the
+      // footer. It takes the bottom padding out of the body's, so the body's
+      // gap is the one above the footer, which clears the window's bottom.
+      bottomNavigationBar: bottom == null
+          ? null
+          : SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  BifrostSizes.panelGap,
+                  0,
+                  BifrostSizes.panelGap,
+                  BifrostSizes.panelGap,
+                ),
+                child: BifrostPanel(child: bottom),
+              ),
+            ),
     );
   }
 
@@ -508,11 +595,17 @@ class _BifrostScaffoldState extends State<BifrostScaffold> {
   /// One per State: two shells are alive while a route comes in.
   final GlobalKey _bodyKey = GlobalKey(debugLabel: 'BifrostScaffold.body');
 
+  /// The footer's key, for the same reason.
+  final GlobalKey _footerKey = GlobalKey(debugLabel: 'BifrostScaffold.footer');
+
   @override
   Widget build(BuildContext context) {
+    final footer = widget.footer;
+
     return widget._build(
       context,
       KeyedSubtree(key: _bodyKey, child: widget.body),
+      footer == null ? null : KeyedSubtree(key: _footerKey, child: footer),
     );
   }
 }

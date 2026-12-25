@@ -82,6 +82,7 @@ Future<void> _pumpGallery(
   FocusNode? field,
   bool oneDestination = false,
   bool pageOwnsBar = false,
+  bool footer = false,
 }) async {
   await t.pumpWidget(
     GalleryApp(
@@ -93,6 +94,7 @@ Future<void> _pumpGallery(
       fieldFocus: field,
       oneDestination: oneDestination,
       pageOwnsBar: pageOwnsBar,
+      footer: footer,
     ),
   );
   await _decodeImages(t);
@@ -182,6 +184,30 @@ void main() {
         ),
       );
     });
+  }
+
+  // The shell with a footer: above the bar in a compact window, a panel
+  // under the rail and the content from medium up.
+  for (final mode in _modes) {
+    for (final (width, height) in _sizes) {
+      _golden('GivenAFooter_WhenRendered${_title(mode.name)}At${width}_'
+          'ThenItMatchesItsGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(
+          t,
+          mode: mode,
+          page: 'shell',
+          width: width,
+          footer: true,
+        );
+        await _settle(t);
+
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile('goldens/shell_footer_${mode.name}_$width.png'),
+        );
+      });
+    }
   }
 
   // A screen that builds its own Scaffold in the shell's body, its bar from
