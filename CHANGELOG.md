@@ -17,6 +17,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Turning a phone on its side, or any resize across 600 px, no longer resets the page inside
   `BifrostScaffold`: a text field keeps its text and focus and a list its scroll position. Apps no longer
   need their own `GlobalKey` on the body; one that has it keeps working.
+- Changing `BifrostPanel`'s `floating` no longer swaps the surface under what the panel holds: the child
+  stays where it is, rather than being moved to a new surface and kept only by a private key of Material's.
 
 ## [0.1.0] - 2026-12-25
 
