@@ -13,6 +13,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   keyline where a `TextButton`'s padding would put the label 22 px in: a `TextButton` with no horizontal
   padding, underlined on hover and press, with the theme's focus ring and a tap target of at least 48 by 48
   on touch. The gallery's Actions page shows it.
+- `bifrostPageBar(context, appBar)`, the shell's page bar for an app whose screens each build their own
+  `Scaffold(appBar: …)` inside `BifrostScaffold`'s `body`: the same lining up on the page inset, display title
+  and taller toolbar from medium up, and standard form in compact and short windows as the shell's own
+  `appBar:`, which goes through the same function. The gallery holds a Shell page that owns its bar to the
+  Shell page's goldens.
 - Moneta's rendered icon set, `logos/moneta/dist/`: the web favicons and icons, the in-app mark for
   Flutter (`flutter/mark.png` at 1x, 2x and 3x) and the contact sheet.
 

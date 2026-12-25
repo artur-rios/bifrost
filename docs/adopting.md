@@ -99,6 +99,11 @@ a negative offset or a padding of the app's own: the label moves, but its hit ar
 where they were. A dialog's actions and a toolbar keep `TextButton`; there its padding is part of the
 layout.
 
+An app whose screens each build their own `Scaffold(appBar: AppBar(…))` inside the shell's `body` keeps
+them, gives the shell no `appBar:`, and writes `appBar: bifrostPageBar(context, AppBar(…))` in each screen:
+the bar is then lined up and sized as the shell's own would be. See
+[components.md](components.md#when-a-screen-owns-its-bar).
+
 An app that keeps window-class boundaries of its own passes its class to `BifrostScaffold` as
 `windowClass:`; the scaffold publishes it in a `BifrostWindowClassScope`, so the header, the collections and
 the dialogs follow it. Text set in a monospace family becomes `BifrostTextStyles.mono`.

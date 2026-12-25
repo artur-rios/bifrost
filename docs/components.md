@@ -148,6 +148,26 @@ icon's glyph, starts at the inset and its last action's glyph ends at it; see
 The scaffold resolves a window class (its `windowClass:` argument, else the width) and publishes it to
 everything under it through a `BifrostWindowClassScope`; see [Window class](#window-class).
 
+#### When a screen owns its bar
+
+An app whose screens each build their own `Scaffold(appBar: …)`, placed as the shell's `body` (through a
+router, say), passes no `appBar:` to the shell and wraps each screen's bar in `bifrostPageBar`:
+
+```dart
+Scaffold(
+  appBar: bifrostPageBar(context, AppBar(title: const Text('Accounts'), actions: [...])),
+  body: const AccountList(),
+)
+```
+
+It is what the shell does to its own `appBar:`, the same function: the title, the leading glyph (an implied
+back button included) and the last action's glyph on the page inset; the display title and the taller
+toolbar from medium up; the standard form in a compact window and in a short one. Call it with a `context`
+under the shell: it reads the window class from the shell's `BifrostWindowClassScope`, and whether the window
+is short (the keyboard counted) from the shell too, since a `Scaffold` hides the keyboard from its body.
+Outside a shell it reads both from the window. An `AppBar` with its own `toolbarHeight`, spacing or `bottom:`
+keeps them, as in the shell. The screen's `Scaffold` takes the theme's background, the panel's own colour.
+
 ### BifrostPageHeader
 
 The title of a page, in the display style, with an optional subtitle and actions. From medium up the actions

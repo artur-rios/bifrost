@@ -117,10 +117,19 @@ class BifrostScaffold extends StatefulWidget {
   /// The shell around [page], the [body] under the State's key.
   Widget _build(BuildContext context, Widget page) {
     final windowClass = this.windowClass ?? context.bifrostWindowClass;
+    final shell = Builder(
+      builder: (context) => _shell(context, windowClass, page),
+    );
 
     return BifrostWindowClassScope(
       windowClass: windowClass,
-      child: Builder(builder: (context) => _shell(context, windowClass, page)),
+      // Read here, above the shell's scaffolds: a Scaffold takes the
+      // keyboard out of its body's view insets. Only this builder follows
+      // the keyboard; the shell is rebuilt when the reading changes.
+      child: Builder(
+        builder: (context) =>
+            _ShortWindowScope(short: _isShortWindow(context), child: shell),
+      ),
     );
   }
 
@@ -145,27 +154,23 @@ class BifrostScaffold extends StatefulWidget {
     }
     if (!navigates) {
       return Scaffold(
-        appBar: _shellAppBar(context, windowClass),
+        appBar: _shellAppBar(context),
         body: SafeArea(child: page),
         floatingActionButton: floatingActionButton,
       );
     }
 
-    return _compact(context, windowClass, page);
+    return _compact(context, page);
   }
 
-  Widget _compact(
-    BuildContext context,
-    BifrostWindowClass windowClass,
-    Widget page,
-  ) {
+  Widget _compact(BuildContext context, Widget page) {
     final overflows = destinations.length > maxBarItems;
     final shown = overflows ? maxBarItems - 1 : destinations.length;
     final hiddenSelected = overflows && selectedIndex >= shown;
     final border = BifrostColors.of(context).border;
 
     return Scaffold(
-      appBar: _shellAppBar(context, windowClass),
+      appBar: _shellAppBar(context),
       // The bar keeps clear of the bottom of the window; the body of the rest.
       body: SafeArea(bottom: false, child: page),
       floatingActionButton: floatingActionButton,
@@ -250,7 +255,7 @@ class BifrostScaffold extends StatefulWidget {
       child: BifrostPanel(
         child: Scaffold(
           backgroundColor: colors.background,
-          appBar: _shellAppBar(context, windowClass),
+          appBar: _shellAppBar(context),
           body: page,
           floatingActionButton: floatingActionButton,
         ),
@@ -379,61 +384,12 @@ class BifrostScaffold extends StatefulWidget {
     );
   }
 
-  /// The app's app bar as the shell draws it. Only an [AppBar] is restyled;
-  /// any other widget is left as it is.
-  ///
-  /// In every form its title, leading glyph and last action's glyph line up
-  /// with the page inset of [windowClass] (see [_ShellAppBar]).
-  ///
-  /// From medium up the title is a display size. The toolbar is 96 high at
-  /// the normal text size and grows as the title does: AppBar draws its title
-  /// at most at 1.34 times, so the toolbar is the title's line at that scale
-  /// plus the room around it that the 96 has at scale 1.
-  ///
-  /// A compact window keeps the standard form, the theme's toolbar height and
-  /// headline title. So does a short window (a phone on its side, a tablet
-  /// with the keyboard up), where the display form would leave the body a few
-  /// dozen pixels: one whose visible height, the window's less the keyboard,
-  /// is under [BifrostSizes.shortWindow].
-  PreferredSizeWidget? _shellAppBar(
-    BuildContext context,
-    BifrostWindowClass windowClass,
-  ) {
+  /// The app's app bar as the shell draws it: [bifrostPageBar] of an
+  /// [AppBar]; any other widget is left as it is.
+  PreferredSizeWidget? _shellAppBar(BuildContext context) {
     final appBar = this.appBar;
-    if (appBar is! AppBar) return appBar;
-    final inset = bifrostPageInset(windowClass);
-    final visibleHeight =
-        MediaQuery.sizeOf(context).height -
-        MediaQuery.viewInsetsOf(context).bottom;
-    if (windowClass == BifrostWindowClass.compact ||
-        visibleHeight < BifrostSizes.shortWindow) {
-      return _ShellAppBar(appBar: appBar, inset: inset);
-    }
 
-    final style = _titleStyle(context, windowClass);
-    final line = (style?.fontSize ?? 0) * (style?.height ?? 1);
-    final scaled = MediaQuery.textScalerOf(context)
-        .clamp(maxScaleFactor: _appBarTitleMaxScale)
-        .scale(line);
-    final toolbarHeight = max(
-      _displayToolbarHeight,
-      scaled + _displayToolbarHeight - line,
-    );
-
-    return _ShellAppBar(
-      appBar: appBar,
-      inset: inset,
-      titleStyle: style,
-      toolbarHeight: toolbarHeight,
-    );
-  }
-
-  TextStyle? _titleStyle(BuildContext context, BifrostWindowClass windowClass) {
-    final text = Theme.of(context).textTheme;
-
-    return windowClass == BifrostWindowClass.medium
-        ? text.displayMedium
-        : text.displayLarge;
+    return appBar is AppBar ? bifrostPageBar(context, appBar) : appBar;
   }
 }
 
@@ -450,6 +406,100 @@ class _BifrostScaffoldState extends State<BifrostScaffold> {
       KeyedSubtree(key: _bodyKey, child: widget.body),
     );
   }
+}
+
+/// The app bar of a page, as [BifrostScaffold] draws its own `appBar:`, for
+/// a screen that builds its own [Scaffold] inside the shell's `body`:
+///
+/// ```dart
+/// Scaffold(
+///   appBar: bifrostPageBar(context, AppBar(title: const Text('Accounts'))),
+///   body: const AccountList(),
+/// )
+/// ```
+///
+/// The shell calls it for its own `appBar:`, so the two draw the same bar.
+/// [context] reads the window class from the nearest
+/// [BifrostWindowClassScope] (the shell places one around its body), else
+/// from the width.
+///
+/// In every form the title, the leading glyph and the last action's glyph
+/// line up with the page inset of the window class (see
+/// [bifrostPageInset]).
+///
+/// From medium up the title is a display size. The toolbar is 96 high at
+/// the normal text size and grows as the title does: AppBar draws its title
+/// at most at 1.34 times, so the toolbar is the title's line at that scale
+/// plus the room around it that the 96 has at scale 1.
+///
+/// A compact window keeps the standard form, the theme's toolbar height and
+/// headline title. So does a short window (a phone on its side, a tablet
+/// with the keyboard up), where the display form would leave the body a few
+/// dozen pixels: one whose visible height, the window's less the keyboard,
+/// is under [BifrostSizes.shortWindow]. Below the shell that reading is the
+/// shell's: a [Scaffold] takes the keyboard out of its body's view insets.
+///
+/// An [AppBar] that sets its own `titleSpacing`, `leadingWidth`,
+/// `actionsPadding`, `toolbarHeight` or `titleTextStyle` keeps that value,
+/// and a `bottom` (a [TabBar]) is kept and lined up with the content.
+PreferredSizeWidget bifrostPageBar(BuildContext context, AppBar appBar) {
+  final windowClass = context.bifrostWindowClass;
+  final inset = bifrostPageInset(windowClass);
+  final short = _ShortWindowScope.maybeOf(context) ?? _isShortWindow(context);
+  if (windowClass == BifrostWindowClass.compact || short) {
+    return _ShellAppBar(appBar: appBar, inset: inset);
+  }
+
+  final style = _displayTitleStyle(context, windowClass);
+  final line = (style?.fontSize ?? 0) * (style?.height ?? 1);
+  final scaled = MediaQuery.textScalerOf(context)
+      .clamp(maxScaleFactor: _appBarTitleMaxScale)
+      .scale(line);
+  final toolbarHeight = max(
+    _displayToolbarHeight,
+    scaled + _displayToolbarHeight - line,
+  );
+
+  return _ShellAppBar(
+    appBar: appBar,
+    inset: inset,
+    titleStyle: style,
+    toolbarHeight: toolbarHeight,
+  );
+}
+
+/// Whether the window's visible height, less the keyboard, is under
+/// [BifrostSizes.shortWindow].
+bool _isShortWindow(BuildContext context) =>
+    MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom <
+    BifrostSizes.shortWindow;
+
+/// Publishes the shell's reading of a short window to its body, whose
+/// [Scaffold]s no longer see the keyboard in their view insets, so that
+/// [bifrostPageBar] called there takes the form the shell's own bar takes.
+class _ShortWindowScope extends InheritedWidget {
+  const _ShortWindowScope({required this.short, required super.child});
+
+  final bool short;
+
+  static bool? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ShortWindowScope>()?.short;
+
+  @override
+  bool updateShouldNotify(_ShortWindowScope oldWidget) =>
+      short != oldWidget.short;
+}
+
+TextStyle? _displayTitleStyle(
+  BuildContext context,
+  BifrostWindowClass windowClass,
+) {
+  final text = Theme.of(context).textTheme;
+
+  return windowClass == BifrostWindowClass.medium
+      ? text.displayMedium
+      : text.displayLarge;
 }
 
 /// Wraps an [AppBar] so that its toolbar row lines up with the page inset,

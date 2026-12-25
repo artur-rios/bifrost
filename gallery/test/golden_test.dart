@@ -80,6 +80,7 @@ Future<void> _pumpGallery(
   FocusNode? button,
   FocusNode? field,
   bool oneDestination = false,
+  bool pageOwnsBar = false,
 }) async {
   await t.pumpWidget(
     GalleryApp(
@@ -90,6 +91,7 @@ Future<void> _pumpGallery(
       buttonFocus: button,
       fieldFocus: field,
       oneDestination: oneDestination,
+      pageOwnsBar: pageOwnsBar,
     ),
   );
   await _decodeImages(t);
@@ -179,6 +181,38 @@ void main() {
         ),
       );
     });
+  }
+
+  // A screen that builds its own Scaffold in the shell's body, its bar from
+  // bifrostPageBar, draws the shell's own app bar: it is held to the Shell
+  // page's goldens. From medium up the panel's rounded corners differ by a
+  // shade on a few dozen pixels, their antialiased edge painted twice (the
+  // panel's scaffold and the screen's), well within the tolerance. Updating
+  // goldens skips it, so that it never writes them.
+  for (final mode in _modes) {
+    for (final (width, height) in _sizes) {
+      _golden('GivenTheShellPageOwningItsBar_WhenRendered'
+          '${_title(mode.name)}At${width}_ThenItMatchesTheShellPagesGolden', (
+        t,
+      ) async {
+        if (autoUpdateGoldenFiles) return;
+        _window(t, width, height);
+        await _pumpGallery(
+          t,
+          mode: mode,
+          page: 'shell',
+          width: width,
+          pageOwnsBar: true,
+        );
+        await _settle(t);
+
+        expect(find.byType(Scaffold), findsWidgets);
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile('goldens/shell_${mode.name}_$width.png'),
+        );
+      });
+    }
   }
 
   for (final mode in _modes) {
