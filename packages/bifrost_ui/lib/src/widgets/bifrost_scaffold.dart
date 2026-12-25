@@ -488,7 +488,7 @@ class _BifrostScaffoldState extends State<BifrostScaffold> {
 ///
 /// An [AppBar] that sets its own `titleSpacing`, `leadingWidth`,
 /// `actionsPadding`, `toolbarHeight` or `titleTextStyle` keeps that value,
-/// and a `bottom` (a [TabBar]) is kept and lined up with the content.
+/// and a `bottom` (a [TabBar]) is kept and moved in with the toolbar row.
 PreferredSizeWidget bifrostPageBar(BuildContext context, AppBar appBar) {
   final windowClass = context.bifrostWindowClass;
   final inset = bifrostPageInset(windowClass);

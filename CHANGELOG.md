@@ -18,8 +18,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - `bifrostPageBar(context, appBar)`, the shell's page bar for an app whose screens each build their own
   `Scaffold(appBar: …)` inside `BifrostScaffold`'s `body`: the same lining up on the page inset, display title
   and taller toolbar from medium up, and standard form in compact and short windows as the shell's own
-  `appBar:`, which goes through the same function. The gallery holds a Shell page that owns its bar to the
-  Shell page's goldens.
+  `appBar:`, which goes through the same function. The gallery draws its Shell page that way too, and that
+  drawing is checked against the Shell page's goldens.
 - Moneta's rendered icon set, `logos/moneta/dist/`: the web favicons and icons, the in-app mark for
   Flutter (`flutter/mark.png` at 1x, 2x and 3x) and the contact sheet.
 

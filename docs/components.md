@@ -163,10 +163,19 @@ Scaffold(
 It is what the shell does to its own `appBar:`, the same function: the title, the leading glyph (an implied
 back button included) and the last action's glyph on the page inset; the display title and the taller
 toolbar from medium up; the standard form in a compact window and in a short one. Call it with a `context`
-under the shell: it reads the window class from the shell's `BifrostWindowClassScope`, and whether the window
-is short (the keyboard counted) from the shell too, since a `Scaffold` hides the keyboard from its body.
-Outside a shell it reads both from the window. An `AppBar` with its own `toolbarHeight`, spacing or `bottom:`
-keeps them, as in the shell. The screen's `Scaffold` takes the theme's background, the panel's own colour.
+under the shell, the screen's `build` context: it reads the window class from the shell's
+`BifrostWindowClassScope`, and whether the window is short (the keyboard counted) from the shell too, since a
+`Scaffold` hides the keyboard from its body. Outside a shell it reads the width's class and the `MediaQuery`
+it is called under, where a `Scaffold` above it hides the keyboard. A route on the root navigator (a
+full-screen dialog, a go_router route whose `parentNavigatorKey` is the root's) is outside the shell and gets
+the width's class, not the shell's `windowClass:`; so does a `context` above the shell.
+
+An `AppBar` with its own `toolbarHeight`, spacing or `bottom:` keeps them, as in the shell. A `TabBar` in
+`bottom:` moves in with the toolbar row: its edges sit 12 px outside the page inset, where the leading
+button's box starts, not on it; fixed tabs share that width and a scrollable bar adds Material's own start
+padding, so no tab label lines up with the inset. Its `DefaultTabController` stays above the screen's
+`Scaffold`, around the bar and the `TabBarView`. The screen's `Scaffold` takes the theme's background, the
+panel's own colour.
 
 ### BifrostPageHeader
 

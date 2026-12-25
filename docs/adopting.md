@@ -1,7 +1,7 @@
 # Adopting Bifrost in an app
 
 This is the checklist for putting an app on Bifrost: a Flutter app, or a web app that uses the CSS. The
-pilot is Heimdall. The examples pin Bifrost 0.1.0, its first release, by the tag `0.1.0`.
+pilot is Heimdall. The examples pin Bifrost 0.2.0 by the tag `0.2.0`; 0.1.0 was its first release.
 
 ## The one rule
 
@@ -39,7 +39,7 @@ dependencies:
     git:
       url: https://github.com/artur-rios/bifrost.git
       path: packages/bifrost_ui
-      ref: 0.1.0
+      ref: 0.2.0
 ```
 
 The URL is Bifrost's public mirror on GitHub, not Forgejo: Forgejo refuses a fetch without a sign-in, and
@@ -100,8 +100,9 @@ where they were. A dialog's actions and a toolbar keep `TextButton`; there its p
 layout.
 
 An app whose screens each build their own `Scaffold(appBar: AppBar(…))` inside the shell's `body` keeps
-them, gives the shell no `appBar:`, and writes `appBar: bifrostPageBar(context, AppBar(…))` in each screen:
-the bar is then lined up and sized as the shell's own would be. See
+them, gives the shell no `appBar:`, and writes `appBar: bifrostPageBar(context, AppBar(…))` in each screen's
+`build`, with that `build`'s `context` (it is under the shell): the bar is then lined up and sized as the
+shell's own would be. Pad the screen's content by `context.bifrostPageInset`, as with the shell's own bar. See
 [components.md](components.md#when-a-screen-owns-its-bar).
 
 An app that keeps window-class boundaries of its own passes its class to `BifrostScaffold` as
@@ -113,6 +114,11 @@ From the medium window class up (600 px wide when the scaffold reads the width) 
 and the floating action button. `Scaffold.of` from the body reaches the inner one; a snack bar
 (`BifrostToast` included) shows in the outer one: at the bottom of the window, centred on the window rather
 than on the panel. Below the medium class there is one `Scaffold`.
+
+The shell sets the status bar's style (its icons dark on the light theme, light on the dark one) for what it
+draws under the status bar: the `ground` from the medium class up, and in a compact window the `background`
+when it has no `AppBar` of its own, whose bar sets it as Material's always did; an `AppBar` or the app's own
+`AnnotatedRegion` over the status bar still wins, and the navigation bar's style is left to the app.
 
 The body keeps its State when the window changes class, a phone turned on its side for one: a field keeps
 its text and focus, a list its scroll position. The app passes its page as it is, with no key of its own; a
@@ -195,7 +201,7 @@ dependency pinned to the same tag:
 ```json
 {
   "dependencies": {
-    "bifrost-tokens": "git+https://github.com/artur-rios/bifrost.git#0.1.0"
+    "bifrost-tokens": "git+https://github.com/artur-rios/bifrost.git#0.2.0"
   }
 }
 ```
