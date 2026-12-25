@@ -940,4 +940,147 @@ void main() {
       },
     );
   }
+
+  // Sliders: a Slider with no local SliderTheme of its own.
+  const accents = <BifrostAccent>[
+    BifrostAccents.heimdall,
+    BifrostAccents.moneta,
+    BifrostAccents.fortuna,
+    BifrostAccents.cerberus,
+    BifrostAccents.orpheus,
+    BifrostAccents.alexandria,
+    BifrostAccents.chimera,
+    BifrostAccents.maestro,
+    BifrostAccents.mosaic,
+  ];
+  final eitherTheme = <(String, ThemeData)>[
+    ('Light', _light()),
+    ('Dark', _dark()),
+  ];
+
+  test(
+    'GivenEitherTheme_WhenASliderIsDrawn_ThenItsFilledPartAndThumbAreTheAccent',
+    () {
+      for (final (name, theme) in eitherTheme) {
+        final slider = theme.sliderTheme;
+        expect(
+          slider.activeTrackColor,
+          theme.colorScheme.primary,
+          reason: name,
+        );
+        expect(slider.thumbColor, theme.colorScheme.primary, reason: name);
+      }
+    },
+  );
+
+  test('GivenEitherTheme_WhenASliderIsDrawn_ThenItIsMaterialsRoundThumbOnAThinTrackWithATooltipValue', () {
+    for (final (name, theme) in eitherTheme) {
+      final c = theme.extension<BifrostColors>()!;
+      final slider = theme.sliderTheme;
+      expect(slider.trackHeight, BifrostSizes.sliderTrack, reason: name);
+      // Material's own classic shapes, whatever Slider.year2023 defaults to.
+      expect(slider.trackShape, isA<RoundedRectSliderTrackShape>());
+      expect(slider.thumbShape, isA<RoundSliderThumbShape>());
+      expect(slider.overlayShape, isA<RoundSliderOverlayShape>());
+      expect(slider.tickMarkShape, isA<RoundSliderTickMarkShape>());
+      // The value shows as a tooltip does: text on the inverse surface.
+      expect(
+        slider.valueIndicatorShape,
+        isA<RectangularSliderValueIndicatorShape>(),
+      );
+      expect(slider.valueIndicatorColor, c.inverse, reason: name);
+      expect(
+        slider.valueIndicatorTextStyle,
+        theme.tooltipTheme.textStyle,
+        reason: name,
+      );
+    }
+  });
+
+  test('GivenEitherTheme_WhenASliderIsDrawn_ThenItsPartsAreToldFromTheSurfaceAtThreeToOne', () {
+    for (final accent in accents) {
+      for (final theme in [
+        BifrostTheme.light(accent: accent),
+        BifrostTheme.dark(accent: accent),
+      ]) {
+        final c = theme.extension<BifrostColors>()!;
+        final slider = theme.sliderTheme;
+        final light = theme.brightness == Brightness.light;
+        for (final (tone, surface) in [
+          ('background', c.background),
+          ('container', c.container),
+        ]) {
+          final reason = '${theme.brightness.name} $accent on $tone';
+          expect(
+            contrast(slider.activeTrackColor!, surface),
+            greaterThanOrEqualTo(3),
+            reason: reason,
+          );
+          expect(
+            contrast(slider.thumbColor!, surface),
+            greaterThanOrEqualTo(3),
+            reason: reason,
+          );
+          final inactive = contrast(slider.inactiveTrackColor!, surface);
+          if (light && surface == c.container) {
+            // The unfilled part is the field outline's tone, which is
+            // 2.90:1 on the light container. It need not be 3:1: the thumb
+            // and the filled part carry the value, and both pass there.
+            // A darker neutral (muted) would match the accent's lightness
+            // (1.01:1 against heimdall) and hide where the fill ends.
+            expect(inactive, closeTo(2.90, 0.005), reason: reason);
+          } else {
+            expect(inactive, greaterThanOrEqualTo(3), reason: reason);
+          }
+        }
+      }
+    }
+  });
+
+  test('GivenADisabledSlider_WhenItIsDrawn_ThenItIsQuieterButVisible', () {
+    for (final (name, theme) in eitherTheme) {
+      final c = theme.extension<BifrostColors>()!;
+      final slider = theme.sliderTheme;
+      expect(slider.disabledThumbColor, isNotNull, reason: name);
+      expect(slider.disabledThumbColor, isNot(slider.thumbColor));
+      expect(
+        slider.disabledActiveTrackColor,
+        isNot(slider.activeTrackColor),
+        reason: name,
+      );
+      expect(
+        slider.disabledInactiveTrackColor,
+        isNot(slider.inactiveTrackColor),
+        reason: name,
+      );
+      // The thumb stays opaque and 3:1 on the panel and the container.
+      expect(slider.disabledThumbColor!.a, 1, reason: name);
+      for (final surface in [c.background, c.container]) {
+        expect(
+          contrast(slider.disabledThumbColor!, surface),
+          greaterThanOrEqualTo(3),
+          reason: name,
+        );
+      }
+    }
+  });
+
+  for (final touch in [false, true]) {
+    testWidgets('GivenASlider_WhenItIsLaidOut_ThenItsTouchTargetIsAtLeast48High'
+        '${touch ? 'ForTouch' : 'ForMouse'}', (t) async {
+      final theme = _light(touch: touch);
+      await _pump(t, Slider(value: 0.5, onChanged: (_) {}), theme: theme);
+
+      // The overlay is the slider's target: its circle is minTarget wide.
+      final overlay = theme.sliderTheme.overlayShape!.getPreferredSize(
+        true,
+        false,
+      );
+      expect(overlay.height, greaterThanOrEqualTo(BifrostSizes.minTarget));
+      expect(
+        t.getSize(find.byType(Slider)).height,
+        greaterThanOrEqualTo(BifrostSizes.minTarget),
+      );
+    });
+  }
 }

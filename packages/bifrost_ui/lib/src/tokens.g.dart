@@ -251,6 +251,8 @@ abstract final class BifrostSizes {
   static const double pageInsetMedium = 24;
 
   static const double pageInsetExpanded = 40;
+
+  static const double sliderTrack = 4;
 }
 
 class BifrostTypeStyle {

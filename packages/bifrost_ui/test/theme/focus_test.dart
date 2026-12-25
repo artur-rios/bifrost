@@ -151,6 +151,31 @@ void main() {
         expect(_paintsFill(calls, _overlay(b)), isTrue);
       });
 
+      testWidgets(
+        'GivenASlider_WhenItIsFocusedByKeyboard_ThenTheFocusRingShows',
+        (t) async {
+          final overlay = _theme(b).sliderTheme.overlayColor;
+          final focused = WidgetStateProperty.resolveAs<Color?>(overlay, {
+            WidgetState.focused,
+          });
+          expect(focused, _overlay(b));
+          expect(
+            WidgetStateProperty.resolveAs<Color?>(overlay, <WidgetState>{}),
+            Colors.transparent,
+          );
+
+          await _pump(
+            t,
+            Slider(autofocus: true, value: 0.5, onChanged: (_) {}),
+            b,
+          );
+
+          // The overlay circle around the thumb, in the focus overlay.
+          final calls = _calls(t, t.renderObject(find.byType(Slider)));
+          expect(_paintsFill(calls, _overlay(b)), isTrue);
+        },
+      );
+
       testWidgets('GivenASwitch_WhenFocused_ThenItPaintsTheFocusOverlay', (
         t,
       ) async {

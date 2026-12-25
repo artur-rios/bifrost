@@ -22,6 +22,10 @@ class _InputsPageState extends State<InputsPage> {
   bool _off = false;
   String _radio = 'monthly';
   String? _plan = 'team';
+  double _resting = 0;
+  double _mid = 0.5;
+  double _full = 1;
+  double _stepped = 0.6;
 
   @override
   Widget build(BuildContext context) {
@@ -142,6 +146,41 @@ class _InputsPageState extends State<InputsPage> {
             ),
           ),
         ),
+        GallerySection(
+          title: 'Sliders',
+          child: _Fields(
+            children: <Widget>[
+              _Slider(
+                'Resting',
+                Slider(
+                  value: _resting,
+                  onChanged: (v) => setState(() => _resting = v),
+                ),
+              ),
+              _Slider(
+                'Halfway',
+                Slider(value: _mid, onChanged: (v) => setState(() => _mid = v)),
+              ),
+              _Slider(
+                'Full',
+                Slider(
+                  value: _full,
+                  onChanged: (v) => setState(() => _full = v),
+                ),
+              ),
+              const _Slider('Disabled', Slider(value: 0.4, onChanged: null)),
+              _Slider(
+                'In five steps',
+                Slider(
+                  value: _stepped,
+                  divisions: 5,
+                  label: '${(_stepped * 5).round()}',
+                  onChanged: (v) => setState(() => _stepped = v),
+                ),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -165,6 +204,22 @@ class _Fields extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// A slider under its label, as wide as the column.
+class _Slider extends StatelessWidget {
+  const _Slider(this.label, this.slider);
+
+  final String label;
+  final Widget slider;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[Text(label), slider],
     );
   }
 }

@@ -164,6 +164,27 @@ void main() {
     }
   }
 
+  // The sliders, at the end of the Inputs page: under the first screen,
+  // so the page is scrolled to them.
+  for (final mode in _modes) {
+    for (final (width, height) in _ends) {
+      _golden('GivenTheSliders_WhenRendered${_title(mode.name)}At${width}_'
+          'ThenTheyMatchTheirGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(t, mode: mode, page: 'inputs', width: width);
+
+        await t.ensureVisible(find.text('Sliders'));
+        await _settle(t);
+
+        expect(find.byType(Slider), findsNWidgets(5));
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile('goldens/sliders_${mode.name}_$width.png'),
+        );
+      });
+    }
+  }
+
   for (final mode in _modes) {
     _golden('GivenOneDestination_WhenRendered${_title(mode.name)}At1440_'
         'ThenItMatchesItsGolden', (t) async {

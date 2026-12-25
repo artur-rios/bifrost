@@ -13,8 +13,8 @@ const double _checkboxOutline = 2;
 /// three quarters of it.
 const double _floatingLabelSize = 16;
 
-/// Themes the text fields, the select, the search bar and the checkbox,
-/// radio and switch.
+/// Themes the text fields, the select, the search bar, the checkbox, radio
+/// and switch, and the slider.
 ThemeData applyInputs(
   ThemeData base,
   BifrostColors c, {
@@ -80,6 +80,16 @@ ThemeData applyInputs(
   final faint = c.text.withValues(alpha: disabledFillOpacity);
   // Material 3's toggles ignore ThemeData.focusColor: the overlay is theirs.
   final focus = focusedOverlay(c.focusOverlay);
+  // A slider's overlay is one colour per state: the focus overlay when it
+  // has keyboard focus, the accent at the tint opacity under a pointer.
+  final pointed = c.accent.withValues(alpha: bifrostTint);
+  final sliderOverlay = WidgetStateColor.resolveWith((s) {
+    if (s.contains(WidgetState.dragged)) return pointed;
+    if (s.contains(WidgetState.focused)) return c.focusOverlay;
+    if (s.contains(WidgetState.hovered)) return pointed;
+
+    return Colors.transparent;
+  });
 
   return base.copyWith(
     inputDecorationTheme: inputTheme,
@@ -145,6 +155,42 @@ ThemeData applyInputs(
 
         return s.contains(WidgetState.selected) ? c.accent : c.fieldBorder;
       }),
+    ),
+    // Material's classic slider, its shapes named so that it stays so
+    // whatever the deprecated Slider.year2023 comes to default to: a round
+    // thumb on a thin track with round ends.
+    sliderTheme: SliderThemeData(
+      trackHeight: BifrostSizes.sliderTrack,
+      trackShape: const RoundedRectSliderTrackShape(),
+      thumbShape: const RoundSliderThumbShape(),
+      // The overlay is the slider's target, minTarget across.
+      overlayShape: const RoundSliderOverlayShape(
+        overlayRadius: BifrostSizes.minTarget / 2,
+      ),
+      tickMarkShape: const RoundSliderTickMarkShape(),
+      activeTrackColor: c.accent,
+      thumbColor: c.accent,
+      // The field outline's tone: 3:1 on every panel tone, and apart from
+      // the accent, so the fill shows where it ends.
+      inactiveTrackColor: c.fieldBorder,
+      // The marks of divisions are cut out of the track.
+      activeTickMarkColor: c.onAccent,
+      inactiveTickMarkColor: c.background,
+      disabledActiveTickMarkColor: c.background,
+      disabledInactiveTickMarkColor: c.background,
+      // Disabled, the thumb is muted, still 3:1 where the slider sits; the
+      // track takes the dimmed toggles' opacities.
+      disabledThumbColor: c.muted,
+      disabledActiveTrackColor: dimmed,
+      disabledInactiveTrackColor: faint,
+      overlayColor: sliderOverlay,
+      // The value shows as a tooltip does.
+      valueIndicatorShape: const RectangularSliderValueIndicatorShape(),
+      valueIndicatorColor: c.inverse,
+      valueIndicatorTextStyle: bifrostTypeStyle(
+        BifrostTypeScale.small,
+        c.onInverse,
+      ),
     ),
     switchTheme: SwitchThemeData(
       overlayColor: focus,
