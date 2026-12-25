@@ -277,6 +277,36 @@ void main() {
       expect(snackBar.bottom, lessThanOrEqualTo(footer.top));
     });
 
+    testWidgets(
+      'GivenAFooter_WhenABifrostToastIsShown_ThenItFloatsAboveTheFooter'
+      '_At${width.toInt()}',
+      (t) async {
+        _window(t, width);
+        await _pump(t, footer: _footer());
+
+        // The body's context reads the shell's window class, as an app's does.
+        BifrostToast.show(t.element(find.byKey(_bodyKey)), 'Saved');
+        await t.pumpAndSettle();
+
+        // The toast's surface: the SnackBar spans the window around it.
+        final toast = t.getRect(
+          find
+              .descendant(
+                of: find.byType(SnackBar),
+                matching: find.byType(Material),
+              )
+              .first,
+        );
+        final footer = t.getRect(find.byKey(_footerKey));
+        expect(toast.bottom, lessThanOrEqualTo(footer.top));
+        if (width >= BifrostBreakpoints.medium) {
+          // Width-limited and centred over the window, it still clears the
+          // footer's panel.
+          expect(toast.width, BifrostSizes.dialogMax);
+        }
+      },
+    );
+
     testWidgets('GivenAFooterThatGrows_WhenItsHeightChanges_ThenTheBodyFollows'
         '_At${width.toInt()}', (t) async {
       _window(t, width);
@@ -337,6 +367,7 @@ void main() {
       _window(t, 360, height: 640);
       await _pump(t, footer: _footer());
       final before = t.getRect(find.byKey(_bodyKey));
+      final footerBefore = t.getRect(find.byKey(_footerKey));
 
       t.view.viewInsets = const FakeViewPadding(bottom: 300);
       await t.pumpAndSettle();
@@ -345,6 +376,54 @@ void main() {
       final body = t.getRect(find.byKey(_bodyKey));
       expect(body.height, lessThan(before.height));
       expect(body.bottom, lessThanOrEqualTo(640 - 300));
+      // The footer stays with the bar, under the keyboard.
+      expect(t.getRect(find.byKey(_footerKey)), footerBefore);
+    },
+  );
+
+  testWidgets(
+    'GivenTwoRoutesEachWithAShellAndAFooter_WhenOneIsPushedAndPoppedAcrossAResize_ThenNothingThrows',
+    (t) async {
+      _window(t, 360, height: 760);
+      final navigator = GlobalKey<NavigatorState>();
+      Widget shell(String title) => BifrostScaffold(
+        destinations: _destinations(3),
+        selectedIndex: 0,
+        onDestinationSelected: (_) {},
+        appBar: AppBar(title: Text(title)),
+        footer: Text('$title footer'),
+        body: const SizedBox.expand(),
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          theme: lightTheme(),
+          navigatorKey: navigator,
+          home: shell('First'),
+        ),
+      );
+
+      navigator.currentState!.push(
+        MaterialPageRoute<void>(builder: (_) => shell('Second')),
+      );
+      // Both shells and both footers are built while the route comes in.
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      _window(t, 1440, height: 900);
+      await t.pump(const Duration(milliseconds: 50));
+      expect(t.takeException(), isNull);
+      await t.pumpAndSettle();
+      expect(find.text('Second footer'), findsOneWidget);
+
+      navigator.currentState!.pop();
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 50));
+      _window(t, 360, height: 760);
+      await t.pump(const Duration(milliseconds: 50));
+      expect(t.takeException(), isNull);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      expect(find.text('First footer'), findsOneWidget);
+      expect(find.text('Second footer'), findsNothing);
     },
   );
 
