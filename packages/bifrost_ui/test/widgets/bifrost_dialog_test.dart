@@ -135,16 +135,35 @@ Future<void> _openActions(
   double textScale = 1,
   bool material = false,
   List<FocusNode>? focusNodes,
+}) => _openDialog(
+  t,
+  () => _actions(labels, focusNodes),
+  textScale: textScale,
+  material: material,
+);
+
+/// Opens, at [textScale] and in [textDirection], a centred confirmation
+/// with [actions] built afresh: Bifrost's when [material] is false, else a
+/// plain [AlertDialog] with the same title and content.
+Future<void> _openDialog(
+  WidgetTester t,
+  List<Widget> Function() actions, {
+  double textScale = 1,
+  bool material = false,
+  TextDirection textDirection = TextDirection.ltr,
 }) async {
   // A fresh app, without the dialog an earlier call left open.
   await t.pumpWidget(const SizedBox());
   await t.pumpWidget(
     MaterialApp(
       theme: lightTheme(),
-      builder: (context, app) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
-        child: app!,
+      builder: (context, app) => Directionality(
+        textDirection: textDirection,
+        child: MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: app!,
+        ),
       ),
       home: Scaffold(
         body: Builder(
@@ -156,7 +175,7 @@ Future<void> _openActions(
                       title: const Text('Sign out'),
                       scrollable: true,
                       content: const Text('Keep this device signed in?'),
-                      actions: _actions(labels),
+                      actions: actions(),
                     ),
                   )
                 : showBifrostDialog<void>(
@@ -164,7 +183,7 @@ Future<void> _openActions(
                     title: 'Sign out',
                     size: BifrostDialogSize.confirmation,
                     content: (_) => const Text('Keep this device signed in?'),
-                    actions: (_) => _actions(labels, focusNodes),
+                    actions: (_) => actions(),
                   ),
             child: const Text('open'),
           ),
@@ -678,6 +697,155 @@ void main() {
         await t.sendKeyEvent(LogicalKeyboardKey.tab);
         await t.pump();
         expect(node.hasPrimaryFocus, isTrue, reason: _signOut[i]);
+      }
+    });
+
+    testWidgets('GivenActionsThatFit_WhenComparedWithMaterialsDialog_'
+        'ThenTheirPlacesAreTheSame', (t) async {
+      sizeWindow(t, 1440, 900);
+      // Two actions, three short ones, and two of unequal heights: a text
+      // button beside a filled one in a taller box.
+      final cases = <(String, List<String>, List<Widget> Function())>[
+        ('two', _justFit, () => _actions(_justFit)),
+        (
+          'three short',
+          const ['Cancel', 'Save draft', 'Publish'],
+          () => _actions(const ['Cancel', 'Save draft', 'Publish']),
+        ),
+        (
+          'unequal heights',
+          const ['Cancel', 'Continue'],
+          () => [
+            TextButton(
+              key: const Key('Cancel'),
+              onPressed: () {},
+              child: const Text('Cancel'),
+            ),
+            Padding(
+              key: const Key('Continue'),
+              padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s12),
+              child: FilledButton(
+                onPressed: () {},
+                child: const Text('Continue'),
+              ),
+            ),
+          ],
+        ),
+      ];
+
+      for (final (name, keys, actions) in cases) {
+        // The largest text size, to 0.001, at which Material's own row still
+        // holds the actions.
+        var fits = 1.0;
+        var overflows = 4.0;
+        await _openDialog(t, actions, textScale: fits, material: true);
+        expect(_inARow(t, keys), isTrue, reason: '$name at $fits');
+        await _openDialog(t, actions, textScale: overflows, material: true);
+        expect(_inARow(t, keys), isFalse, reason: '$name at $overflows');
+        while (overflows - fits > 0.001) {
+          final middle = (fits + overflows) / 2;
+          await _openDialog(t, actions, textScale: middle, material: true);
+          if (_inARow(t, keys)) {
+            fits = middle;
+          } else {
+            overflows = middle;
+          }
+        }
+
+        for (final direction in TextDirection.values) {
+          for (final textScale in [1.0, 1.3, fits]) {
+            final reason = '$name, ${direction.name}, text $textScale';
+            await _openDialog(
+              t,
+              actions,
+              textScale: textScale,
+              textDirection: direction,
+              material: true,
+            );
+            expect(_inARow(t, keys), isTrue, reason: reason);
+            final materialDialog = t.getRect(find.byType(AlertDialog));
+            final materialRects = _actionRects(t, keys);
+
+            await _openDialog(
+              t,
+              actions,
+              textScale: textScale,
+              textDirection: direction,
+            );
+            expect(t.takeException(), isNull, reason: reason);
+            final dialog = t.getRect(find.byType(AlertDialog));
+            final rects = _actionRects(t, keys);
+            for (final edge in <double Function(Rect)>[
+              (r) => r.left,
+              (r) => r.top,
+              (r) => r.right,
+              (r) => r.bottom,
+            ]) {
+              expect(
+                edge(dialog),
+                closeTo(edge(materialDialog), 0.01),
+                reason: '$reason: the dialog',
+              );
+              for (final (i, rect) in rects.indexed) {
+                expect(
+                  edge(rect),
+                  closeTo(edge(materialRects[i]), 0.01),
+                  reason: '$reason: ${keys[i]}',
+                );
+              }
+            }
+          }
+        }
+      }
+    });
+
+    testWidgets('GivenActionsAtTheFitBoundary_WhenComparedWithMaterialsDialog_'
+        'ThenBothStackTogether', (t) async {
+      sizeWindow(t, 1440, 900);
+      const keys = ['first', 'second'];
+      const first = 200.0;
+      List<Widget> Function() boxes(double second) =>
+          () => [
+            const SizedBox(key: Key('first'), width: first, height: 40),
+            SizedBox(key: const Key('second'), width: second, height: 40),
+          ];
+
+      // The width of the actions' area once the dialog is as wide as it
+      // gets.
+      await _openDialog(t, boxes(1000), material: true);
+      final area = t
+          .getRect(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(OverflowBar),
+            ),
+          )
+          .width;
+
+      // The widest second action, to the logical pixel, that Material's own
+      // row still holds beside the first: where the two and the spacing
+      // fill the area exactly.
+      var fits = 0.0;
+      var overflows = area;
+      await _openDialog(t, boxes(fits), material: true);
+      expect(_inARow(t, keys), isTrue);
+      await _openDialog(t, boxes(overflows), material: true);
+      expect(_inARow(t, keys), isFalse);
+      while (overflows - fits > 1) {
+        final middle = ((fits + overflows) / 2).roundToDouble();
+        await _openDialog(t, boxes(middle), material: true);
+        if (_inARow(t, keys)) {
+          fits = middle;
+        } else {
+          overflows = middle;
+        }
+      }
+
+      for (final (second, inARow) in [(fits, true), (overflows, false)]) {
+        await _openDialog(t, boxes(second), material: true);
+        expect(_inARow(t, keys), inARow, reason: 'Material at $second');
+        await _openDialog(t, boxes(second));
+        expect(_inARow(t, keys), inARow, reason: 'Bifrost at $second');
       }
     });
   });
