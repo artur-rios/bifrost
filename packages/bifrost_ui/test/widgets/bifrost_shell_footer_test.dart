@@ -65,14 +65,36 @@ Future<void> _pump(
 Rect _panelOf(WidgetTester t, Finder of) =>
     t.getRect(find.ancestor(of: of, matching: find.byType(BifrostPanel)).first);
 
-/// The body sits on the footer: in a compact window directly, from medium up
-/// with the gap between the content panel and the footer's.
+/// The line of the border colour over [of], nearest first: the compact
+/// footer's above it, or the bar's.
+Finder _lineOver(WidgetTester t, Finder of) {
+  final colors = BifrostColors.of(t.element(of));
+  return find
+      .ancestor(
+        of: of,
+        matching: find.byWidgetPredicate(
+          (w) =>
+              w is DecoratedBox &&
+              (w.decoration as BoxDecoration?)?.border ==
+                  Border(top: BorderSide(color: colors.border)),
+        ),
+      )
+      .first;
+}
+
+/// The top of the compact footer's slot: its line's.
+double _compactFooterTop(WidgetTester t) =>
+    t.getRect(_lineOver(t, find.byKey(_footerKey))).top;
+
+/// The body sits on the footer: in a compact window on its line, from medium
+/// up with the gap between the content panel and the footer's.
 void _expectBodyOnFooter(WidgetTester t, double width) {
   final body = t.getRect(find.byKey(_bodyKey));
   final footer = t.getRect(find.byKey(_footerKey));
   final reason = 'at $width';
   if (width < BifrostBreakpoints.medium) {
-    expect(body.bottom, footer.top, reason: reason);
+    expect(body.bottom, _compactFooterTop(t), reason: reason);
+    expect(footer.top, greaterThan(body.bottom), reason: reason);
   } else {
     final content = _panelOf(t, find.byKey(_bodyKey));
     final panel = _panelOf(t, find.byKey(_footerKey));
@@ -117,7 +139,7 @@ void main() {
       expect(footer.right, 360);
       expect(footer.height, 72);
       expect(footer.bottom, bar.top);
-      expect(body.bottom, footer.top);
+      expect(body.bottom, _compactFooterTop(t));
     },
   );
 
@@ -127,20 +149,16 @@ void main() {
       _window(t, 360);
       await _pump(t, footer: _footer());
 
-      final colors = BifrostColors.of(t.element(find.byKey(_footerKey)));
-      bool linedOnTop(Widget w) =>
-          w is DecoratedBox &&
-          w.position == DecorationPosition.foreground &&
-          (w.decoration as BoxDecoration).border ==
-              Border(top: BorderSide(color: colors.border));
-      final lines = find.byWidgetPredicate(linedOnTop);
-      expect(lines, findsNWidgets(2));
       final footer = t.getRect(find.byKey(_footerKey));
       final bar = t.getRect(find.byType(NavigationBar));
-      expect(
-        lines.evaluate().map((e) => t.getRect(find.byWidget(e.widget)).top),
-        unorderedEquals(<double>[footer.top, bar.top]),
-      );
+      final footerLine = t.getRect(_lineOver(t, find.byKey(_footerKey)));
+      final barLine = t.getRect(_lineOver(t, find.byType(NavigationBar)));
+      expect(footerLine, isNot(barLine));
+      // The footer's line is laid out above it, the bar's painted over its
+      // top row as in a shell without a footer.
+      expect(footerLine.top + const BorderSide().width, footer.top);
+      expect(barLine.top, bar.top);
+      expect(footerLine.bottom, barLine.top);
       final surface = t.widget<Material>(
         find
             .ancestor(
@@ -156,6 +174,20 @@ void main() {
       );
     },
   );
+
+  for (final destinations in <int>[3, 1]) {
+    testWidgets('GivenAFooter_WhenTheWindowIsCompact_ThenItsFirstRowIsNotUnderTheShellsLine'
+        '_With${destinations}Destinations', (t) async {
+      _window(t, 360);
+      await _pump(t, destinations: destinations, footer: _footer());
+
+      final lineBottom = _compactFooterTop(t) + const BorderSide().width;
+      expect(
+        t.getRect(find.byKey(_footerKey)).top,
+        greaterThanOrEqualTo(lineBottom),
+      );
+    });
+  }
 
   testWidgets(
     'GivenAFooterAndABottomInset_WhenTheWindowIsCompact_ThenOnlyTheBarClearsIt',
@@ -184,7 +216,7 @@ void main() {
       expect(footer.left, 0);
       expect(footer.right, 360);
       expect(footer.bottom, 800 - 24);
-      expect(body.bottom, footer.top);
+      expect(body.bottom, _compactFooterTop(t));
     },
   );
 

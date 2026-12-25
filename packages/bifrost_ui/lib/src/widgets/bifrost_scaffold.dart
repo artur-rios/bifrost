@@ -266,23 +266,26 @@ class BifrostScaffold extends StatefulWidget {
     required bool aboveBar,
   }) {
     final colors = BifrostColors.of(context);
+    final line = Border(top: BorderSide(color: colors.border));
 
-    return DecoratedBox(
-      position: DecorationPosition.foreground,
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: colors.border)),
-      ),
-      // A Material, not a colour: the footer's ink is drawn on it.
-      child: Material(
-        color:
-            NavigationBarTheme.of(context).backgroundColor ?? colors.background,
-        // Read inside the Scaffold's slot, whose padding has no top.
-        child: Builder(
-          builder: (context) => MediaQuery.removePadding(
-            context: context,
-            // The bar under it clears the bottom of the window.
-            removeBottom: aboveBar,
-            child: SafeArea(top: false, child: bottom),
+    // A Material, not a colour: the footer's ink is drawn on it.
+    return Material(
+      color:
+          NavigationBarTheme.of(context).backgroundColor ?? colors.background,
+      // The footer starts under the line: painted over it, the line would
+      // hide the footer's first row (a progress line, say).
+      child: DecoratedBox(
+        decoration: BoxDecoration(border: line),
+        child: Padding(
+          padding: line.dimensions,
+          // Read inside the Scaffold's slot, whose padding has no top.
+          child: Builder(
+            builder: (context) => MediaQuery.removePadding(
+              context: context,
+              // The bar under it clears the bottom of the window.
+              removeBottom: aboveBar,
+              child: SafeArea(top: false, child: bottom),
+            ),
           ),
         ),
       ),
