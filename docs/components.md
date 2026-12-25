@@ -284,6 +284,10 @@ the action's own `BuildContext`, as the examples here do: a context kept from th
 the shell's page, not the dialog, and what is provided only below the shell is not there for the dialog's
 content. The bottom sheet keeps clear of the status bar: content taller than the window scrolls below it.
 
+A centred dialog's actions stand in one row at the end, as Material's `AlertDialog` puts them, when they fit
+one row; when they do not (three actions, long labels, a larger text size), they stack full width, one under
+another in their order, `BifrostSpace.s8` apart, the primary (the last) lowest, as on a phone's sheet.
+
 A full-screen form's title wraps onto a second line before it is cut, and ends in an ellipsis after the
 second. Two lines of the headline fill the standard 56 px bar, so the bar keeps its height and a one-line
 title draws as it always did; only a larger text size, which makes two lines taller than the bar, grows the

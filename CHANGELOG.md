@@ -47,6 +47,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   second; in 0.1.0 it was cut on one line ("New recurring commitment" at 360 px). The bar keeps its 56 px,
   which two lines fill at the normal text size, so a one-line title draws as before; at a larger text size a
   title on two lines grows the bar to hold them.
+- A centred dialog's actions that do not fit one row stack full width, one under another in their order,
+  `BifrostSpace.s8` apart, the primary (the last) lowest, as the compact sheet stacks them; in 0.1.0 Material
+  stacked them each at its own width against the end, a ragged column (Cerberus' three sign-out actions at
+  768 and 1440 px). They fit by Material's own measure, so actions that fit stay in their row exactly as
+  before. `AlertDialog.actions` now holds one widget that lays the app's actions out; a test that finds an
+  action by key, type or text still finds it.
 - A page bar's display title that does not fit on one line steps down instead of being cut: from the
   expanded class up from 52 px to 40, then, as in the medium class, to the standard bar's headline (21);
   only a title too long even for the headline ends in an ellipsis. In 0.1.0 it was cut at the display size
