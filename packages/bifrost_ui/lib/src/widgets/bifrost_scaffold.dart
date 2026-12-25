@@ -66,7 +66,19 @@ class BifrostDestination {
 
 /// The shell every app delegates its scaffold to: a bottom bar in compact
 /// windows, and from medium up a rail in a floating panel beside the content.
-class BifrostScaffold extends StatelessWidget {
+///
+/// From medium up there are two [Scaffold]s: the outer one holds the rail and
+/// the panel, the inner one, in the panel, the app bar, the [body] and the
+/// floating action button. `Scaffold.of` from the body reaches the inner one;
+/// a snack bar shows in the outer one, across the window.
+///
+/// The [body] keeps its State when the window changes class (a phone turned
+/// to its side): the shell moves it, under a key of its own, from one layout
+/// to the other, so a field keeps its text and focus and a list its scroll
+/// position. The app bar is rebuilt in the other layout: its own widgets
+/// ([AppBar.title], [AppBar.actions]) are the app's to key, with a
+/// [GlobalKey], where one holds state that must outlive the change.
+class BifrostScaffold extends StatefulWidget {
   const BifrostScaffold({
     super.key,
     required this.destinations,
@@ -99,16 +111,23 @@ class BifrostScaffold extends StatelessWidget {
   final int maxBarItems;
 
   @override
-  Widget build(BuildContext context) {
+  State<BifrostScaffold> createState() => _BifrostScaffoldState();
+
+  /// The shell around [page], the [body] under the State's key.
+  Widget _build(BuildContext context, Widget page) {
     final windowClass = this.windowClass ?? context.bifrostWindowClass;
 
     return BifrostWindowClassScope(
       windowClass: windowClass,
-      child: Builder(builder: (context) => _shell(context, windowClass)),
+      child: Builder(builder: (context) => _shell(context, windowClass, page)),
     );
   }
 
-  Widget _shell(BuildContext context, BifrostWindowClass windowClass) {
+  Widget _shell(
+    BuildContext context,
+    BifrostWindowClass windowClass,
+    Widget page,
+  ) {
     // One destination is not navigation, and both Material controls assert on
     // fewer than two: the shell keeps its layout and leaves the rail or the
     // bar out.
@@ -121,20 +140,24 @@ class BifrostScaffold extends StatelessWidget {
       );
     }
     if (windowClass != BifrostWindowClass.compact) {
-      return _floating(context, windowClass, rail: navigates);
+      return _floating(context, windowClass, page, rail: navigates);
     }
     if (!navigates) {
       return Scaffold(
         appBar: _shellAppBar(context, windowClass),
-        body: SafeArea(child: body),
+        body: SafeArea(child: page),
         floatingActionButton: floatingActionButton,
       );
     }
 
-    return _compact(context, windowClass);
+    return _compact(context, windowClass, page);
   }
 
-  Widget _compact(BuildContext context, BifrostWindowClass windowClass) {
+  Widget _compact(
+    BuildContext context,
+    BifrostWindowClass windowClass,
+    Widget page,
+  ) {
     final overflows = destinations.length > maxBarItems;
     final shown = overflows ? maxBarItems - 1 : destinations.length;
     final hiddenSelected = overflows && selectedIndex >= shown;
@@ -143,7 +166,7 @@ class BifrostScaffold extends StatelessWidget {
     return Scaffold(
       appBar: _shellAppBar(context, windowClass),
       // The bar keeps clear of the bottom of the window; the body of the rest.
-      body: SafeArea(bottom: false, child: body),
+      body: SafeArea(bottom: false, child: page),
       floatingActionButton: floatingActionButton,
       // The line is painted over the bar's top row: behind it, the bar's own
       // surface would hide it.
@@ -217,7 +240,8 @@ class BifrostScaffold extends StatelessWidget {
 
   Widget _floating(
     BuildContext context,
-    BifrostWindowClass windowClass, {
+    BifrostWindowClass windowClass,
+    Widget page, {
     required bool rail,
   }) {
     final colors = BifrostColors.of(context);
@@ -226,7 +250,7 @@ class BifrostScaffold extends StatelessWidget {
         child: Scaffold(
           backgroundColor: colors.background,
           appBar: _shellAppBar(context, windowClass),
-          body: body,
+          body: page,
           floatingActionButton: floatingActionButton,
         ),
       ),
@@ -409,6 +433,21 @@ class BifrostScaffold extends StatelessWidget {
     return windowClass == BifrostWindowClass.medium
         ? text.displayMedium
         : text.displayLarge;
+  }
+}
+
+class _BifrostScaffoldState extends State<BifrostScaffold> {
+  /// The body's key. The compact layout and the panel's put the body at
+  /// different depths; under this key it is moved between them, not rebuilt.
+  /// One per State: two shells are alive while a route comes in.
+  final GlobalKey _bodyKey = GlobalKey(debugLabel: 'BifrostScaffold.body');
+
+  @override
+  Widget build(BuildContext context) {
+    return widget._build(
+      context,
+      KeyedSubtree(key: _bodyKey, child: widget.body),
+    );
   }
 }
 

@@ -12,6 +12,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Moneta's rendered icon set, `logos/moneta/dist/`: the web favicons and icons, the in-app mark for
   Flutter (`flutter/mark.png` at 1x, 2x and 3x) and the contact sheet.
 
+### Fixed
+
+- Turning a phone on its side, or any resize across 600 px, no longer resets the page inside
+  `BifrostScaffold`: a text field keeps its text and focus and a list its scroll position. Apps no longer
+  need their own `GlobalKey` on the body; one that has it keeps working.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added
