@@ -1,8 +1,7 @@
 # Adopting Bifrost in an app
 
 This is the checklist for putting an app on Bifrost: a Flutter app, or a web app that uses the CSS. The
-pilot is Heimdall; Bifrost 0.1.0 is not tagged yet, so until it is, the tag below does not exist and an app
-cannot resolve it.
+pilot is Heimdall. The examples pin Bifrost 0.1.0, its first release, by the tag `0.1.0`.
 
 ## The one rule
 
@@ -176,6 +175,9 @@ dependency pinned to the same tag:
   }
 }
 ```
+
+The URL is the GitHub mirror, for the same reason as the Flutter dependency's: Forgejo refuses a fetch
+without a sign-in.
 
 ### 2. The stylesheets
 

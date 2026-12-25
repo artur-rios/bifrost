@@ -10,7 +10,7 @@ Named after the rainbow bridge that links the nine realms.
 
 ## Status
 
-Version 0.1.0, unreleased: the tag does not exist yet. It holds the whole foundation: the tokens and the
+Version 0.1.0, released on 2026-12-25 (tag `0.1.0`). It holds the whole foundation: the tokens and the
 generator, the contrast gate, the Flutter package, the CSS, the gallery with its goldens, the nine logo sources
 and Heimdall's rendered icon set. The pilot is Heimdall's UI. The design is in
 [docs/superpowers/specs/2026-12-24-bifrost-design.md](docs/superpowers/specs/2026-12-24-bifrost-design.md).
