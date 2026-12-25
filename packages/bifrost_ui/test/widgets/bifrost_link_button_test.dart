@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:bifrost_ui/src/theme/components/focus_ring_border.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
@@ -328,38 +329,167 @@ void main() {
     );
   });
 
+  group('semantics', () {
+    testWidgets(
+      'GivenAnEnabledLinkButton_WhenSemanticsAreRead_ThenItIsAnEnabledButtonWithItsLabel',
+      (t) async {
+        final handle = t.ensureSemantics();
+        await _pump(
+          t,
+          BifrostLinkButton(onPressed: () {}, label: const Text('Change')),
+        );
+
+        expect(
+          t.getSemantics(_button),
+          matchesSemantics(
+            label: 'Change',
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: true,
+            isFocusable: true,
+            hasTapAction: true,
+            hasFocusAction: true,
+          ),
+        );
+        handle.dispose();
+      },
+    );
+
+    testWidgets(
+      'GivenADisabledLinkButton_WhenSemanticsAreRead_ThenItIsAButtonThatIsNotEnabled',
+      (t) async {
+        final handle = t.ensureSemantics();
+        await _pump(
+          t,
+          const BifrostLinkButton(onPressed: null, label: Text('Change')),
+        );
+
+        expect(
+          t.getSemantics(_button),
+          matchesSemantics(
+            label: 'Change',
+            isButton: true,
+            hasEnabledState: true,
+            isEnabled: false,
+          ),
+        );
+        handle.dispose();
+      },
+    );
+  });
+
+  group('layout', () {
+    testWidgets(
+      'GivenALabelLongerThanItsParentAtTextScale2_WhenLaidOut_ThenItStaysInsideTheBoxWithoutAnException',
+      (t) async {
+        await pumpBody(
+          t,
+          Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 200,
+              child: BifrostLinkButton(
+                onPressed: () {},
+                label: const Text(
+                  'Change the details of every member of the team',
+                ),
+              ),
+            ),
+          ),
+          textScale: 2,
+        );
+        await t.pumpAndSettle();
+
+        expect(t.takeException(), isNull);
+        final box = t.getRect(find.byType(SizedBox).last);
+        final button = t.getRect(_button);
+        expect(button.width, lessThanOrEqualTo(box.width));
+        final text = t.getRect(find.byType(Text).last);
+        expect(text.left, greaterThanOrEqualTo(button.left));
+        expect(text.right, lessThanOrEqualTo(button.right));
+        expect(text.height, greaterThan(0));
+      },
+    );
+
+    final shortButton = BifrostLinkButton(
+      onPressed: () {},
+      label: const Text('Go'),
+    );
+    for (final (name, build) in <(String, Widget Function())>[
+      (
+        'ARowWithAFollowingText',
+        () => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[shortButton, const Text('after')],
+        ),
+      ),
+      (
+        'AWrap',
+        () => Wrap(children: <Widget>[shortButton, const Text('after')]),
+      ),
+      (
+        'AListTileTrailing',
+        () => ListTile(title: const Text('Row'), trailing: shortButton),
+      ),
+    ]) {
+      testWidgets(
+        'GivenALinkButtonIn${name}_WhenLaidOut_ThenThereIsNoExceptionAndTheBoxIsAtLeast48Wide',
+        (t) async {
+          await _pump(t, build());
+
+          expect(t.takeException(), isNull);
+          expect(t.getSize(_button).width, greaterThanOrEqualTo(48));
+        },
+      );
+    }
+  });
+
   group('contrast', () {
     for (final brightness in Brightness.values) {
-      testWidgets('GivenEveryAccentIn${brightness.name}_WhenALinkButtonIsDrawn_'
-          'ThenItsLabelIsAtLeast4.5To1AgainstBackgroundGroundAndContainer', (
-        t,
-      ) async {
-        for (final accent in _accents) {
-          final theme = brightness == Brightness.dark
-              ? BifrostTheme.dark(accent: accent, touchTargets: true)
-              : BifrostTheme.light(accent: accent, touchTargets: true);
-          await _pump(
-            t,
-            BifrostLinkButton(onPressed: () {}, label: const Text('Change')),
-            theme: theme,
-          );
-
-          final colors = theme.extension<BifrostColors>()!;
-          final label = _labelStyle(t, 'Change')!.color!;
-          expect(label, colors.accent);
-          for (final (name, tone) in <(String, Color)>[
-            ('background', colors.background),
-            ('ground', colors.ground),
-            ('container', colors.container),
-          ]) {
-            expect(
-              _ratio(label, tone),
-              greaterThanOrEqualTo(4.5),
-              reason: '$accent on $name',
+      testWidgets(
+        'GivenEveryAccentIn${brightness.name}_WhenALinkButtonIsDrawn_'
+        'ThenItsLabelIsAtLeast4.5To1AndItsFocusRingAtLeast3To1AgainstBackgroundGroundAndContainer',
+        (t) async {
+          for (final accent in _accents) {
+            final theme = brightness == Brightness.dark
+                ? BifrostTheme.dark(accent: accent, touchTargets: true)
+                : BifrostTheme.light(accent: accent, touchTargets: true);
+            await _pump(
+              t,
+              BifrostLinkButton(onPressed: () {}, label: const Text('Change')),
+              theme: theme,
             );
+
+            final colors = theme.extension<BifrostColors>()!;
+            final label = _labelStyle(t, 'Change')!.color!;
+            expect(label, colors.accent);
+            // The focus ring is the theme's, drawn in the accent: it must meet
+            // 3:1 (WCAG 1.4.11) against the same three surfaces.
+            final ring =
+                (theme.textButtonTheme.style!.shape!.resolve(
+                          const <WidgetState>{WidgetState.focused},
+                        )!
+                        as FocusRingBorder)
+                    .ring!;
+            for (final (name, tone) in <(String, Color)>[
+              ('background', colors.background),
+              ('ground', colors.ground),
+              ('container', colors.container),
+            ]) {
+              expect(
+                _ratio(label, tone),
+                greaterThanOrEqualTo(4.5),
+                reason: '$accent on $name',
+              );
+              expect(
+                _ratio(ring, tone),
+                greaterThanOrEqualTo(3),
+                reason: '$accent focus ring on $name',
+              );
+            }
           }
-        }
-      });
+        },
+      );
     }
   });
 }
