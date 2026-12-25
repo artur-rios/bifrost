@@ -1,5 +1,11 @@
 import 'dart:math';
 
+import 'package:flutter/rendering.dart'
+    show
+        BoxHitTestResult,
+        ContainerBoxParentData,
+        ContainerRenderObjectMixin,
+        RenderBoxContainerDefaultsMixin;
 import 'package:material_ui/material_ui.dart';
 
 import '../layout/window_class.dart';
@@ -121,9 +127,11 @@ Future<T?> showBifrostDialog<T>({
 }
 
 /// What a dialog shows, laid out for its window class. From medium up it is
-/// a centred [AlertDialog]. In a compact window a [BifrostDialogSize.form] is
-/// a full-screen [Dialog] with a close button and the title in its app bar
-/// and the [actions] at the bottom, full width, the last (the primary) lowest;
+/// a centred [AlertDialog], its [actions] in one row at the end when they fit
+/// and full width, one under another, the last lowest, when they do not. In
+/// a compact window a [BifrostDialogSize.form] is a full-screen [Dialog] with
+/// a close button and the title in its app bar and the [actions] at the
+/// bottom, full width, the last (the primary) lowest;
 /// a [BifrostDialogSize.confirmation] is the body of a bottom sheet with the
 /// title, the content and the actions stacked full width. The content scrolls
 /// when it is taller than the screen, and the compact layouts keep clear of
@@ -154,11 +162,16 @@ class BifrostDialogLayout extends StatelessWidget {
     final size = _DialogRouteScope.maybeOf(context) ?? this.size;
 
     if (windowClass != BifrostWindowClass.compact) {
+      final actions = this.actions;
       return AlertDialog(
         title: Text(title),
         scrollable: true,
         content: content,
-        actions: actions,
+        // AlertDialog's own bar holds the one widget, which takes its whole
+        // width: the padding around the actions stays the dialog's.
+        actions: actions == null || actions.isEmpty
+            ? actions
+            : <Widget>[_DialogActions(children: actions)],
       );
     }
     if (size == BifrostDialogSize.form) {
@@ -324,4 +337,217 @@ class _ConfirmationSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The space [AlertDialog] puts between its actions in a row: half the 16 of
+/// its default button padding, which a [BifrostDialogLayout] never sets.
+const double _alertDialogActionSpacing = 16 / 2;
+
+/// A centred dialog's actions. When they fit one row they stand in it at the
+/// end, as [AlertDialog]'s [OverflowBar] puts them; when they do not, they
+/// stack full width, one under another, in their order, the last (the
+/// primary) lowest, as the compact sheet stacks them.
+///
+/// They fit by [OverflowBar]'s own measure, so the row holds exactly where
+/// Material's held: each action at its own width, plus the spacing between
+/// them, against the width the dialog gives its actions. Each action is
+/// built once, in either arrangement.
+class _DialogActions extends MultiChildRenderObjectWidget {
+  const _DialogActions({required super.children});
+
+  @override
+  _RenderDialogActions createRenderObject(BuildContext context) =>
+      _RenderDialogActions(textDirection: Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderDialogActions renderObject,
+  ) {
+    renderObject.textDirection = Directionality.of(context);
+  }
+}
+
+class _DialogActionsParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderDialogActions extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _DialogActionsParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _DialogActionsParentData> {
+  _RenderDialogActions({required this._textDirection});
+
+  TextDirection get textDirection => _textDirection;
+  TextDirection _textDirection;
+  set textDirection(TextDirection value) {
+    if (_textDirection == value) return;
+    _textDirection = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _DialogActionsParentData) {
+      child.parentData = _DialogActionsParentData();
+    }
+  }
+
+  /// The row's width for actions [widths] wide, summed as [OverflowBar]
+  /// sums them.
+  double _rowWidth(Iterable<double> widths) =>
+      widths.fold(0.0, (sum, width) => sum + width) +
+      _alertDialogActionSpacing * (childCount - 1);
+
+  /// What a stacked action is given: the whole width.
+  BoxConstraints _stacked(BoxConstraints constraints) =>
+      constraints.loosen().tighten(width: constraints.maxWidth);
+
+  double _intrinsicHeight(
+    double width,
+    double Function(RenderBox child, double width) height,
+  ) {
+    final children = getChildrenAsList();
+    if (children.isEmpty) return 0;
+    final rowWidth = _rowWidth(
+      children.map((child) => child.getMinIntrinsicWidth(double.infinity)),
+    );
+    final heights = children.map((child) => height(child, width));
+    if (rowWidth > width) {
+      return heights.fold(0.0, (sum, h) => sum + h) +
+          BifrostSpace.s8 * (children.length - 1);
+    }
+    return heights.reduce(max);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => childCount == 0
+      ? 0
+      : _rowWidth(
+          getChildrenAsList().map(
+            (child) => child.getMinIntrinsicWidth(double.infinity),
+          ),
+        );
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => childCount == 0
+      ? 0
+      : _rowWidth(
+          getChildrenAsList().map(
+            (child) => child.getMaxIntrinsicWidth(double.infinity),
+          ),
+        );
+
+  @override
+  double computeMinIntrinsicHeight(double width) => _intrinsicHeight(
+    width,
+    (child, width) => child.getMinIntrinsicHeight(width),
+  );
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => _intrinsicHeight(
+    width,
+    (child, width) => child.getMaxIntrinsicHeight(width),
+  );
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) {
+    final children = getChildrenAsList();
+    if (children.isEmpty) return constraints.smallest;
+    final loose = constraints.loosen();
+    final sizes = [for (final child in children) child.getDryLayout(loose)];
+    if (_rowWidth(sizes.map((size) => size.width)) > constraints.maxWidth) {
+      final stacked = _stacked(constraints);
+      var height = -BifrostSpace.s8;
+      for (final child in children) {
+        height += child.getDryLayout(stacked).height + BifrostSpace.s8;
+      }
+      return constraints.constrain(Size(constraints.maxWidth, height));
+    }
+    return constraints.constrain(
+      Size(constraints.maxWidth, sizes.map((size) => size.height).reduce(max)),
+    );
+  }
+
+  @override
+  double? computeDryBaseline(
+    BoxConstraints constraints,
+    TextBaseline baseline,
+  ) {
+    final children = getChildrenAsList();
+    if (children.isEmpty) return null;
+    final loose = constraints.loosen();
+    final sizes = [for (final child in children) child.getDryLayout(loose)];
+    if (_rowWidth(sizes.map((size) => size.width)) > constraints.maxWidth) {
+      return children.first.getDryBaseline(_stacked(constraints), baseline);
+    }
+    final height = sizes.map((size) => size.height).reduce(max);
+    double? highest;
+    for (final (i, child) in children.indexed) {
+      final distance = child.getDryBaseline(loose, baseline);
+      if (distance == null) continue;
+      final shifted = distance + (height - sizes[i].height) / 2;
+      highest = highest == null ? shifted : min(highest, shifted);
+    }
+    return highest;
+  }
+
+  @override
+  void performLayout() {
+    final children = getChildrenAsList();
+    if (children.isEmpty) {
+      size = constraints.smallest;
+      return;
+    }
+
+    // Each action at its own width first, as OverflowBar measures them.
+    final loose = constraints.loosen();
+    for (final child in children) {
+      child.layout(loose, parentUsesSize: true);
+    }
+    final rowWidth = _rowWidth(children.map((child) => child.size.width));
+
+    if (rowWidth > constraints.maxWidth) {
+      final stacked = _stacked(constraints);
+      var y = 0.0;
+      for (final child in children) {
+        child.layout(stacked, parentUsesSize: true);
+        (child.parentData! as _DialogActionsParentData).offset = Offset(0, y);
+        y += child.size.height + BifrostSpace.s8;
+      }
+      size = constraints.constrain(
+        Size(constraints.maxWidth, y - BifrostSpace.s8),
+      );
+      return;
+    }
+
+    // At the end, centred on the row's height: OverflowBar's row with
+    // AlertDialog's end alignment, which is the left in a right-to-left
+    // dialog.
+    final height = children.map((child) => child.size.height).reduce(max);
+    size = constraints.constrain(Size(constraints.maxWidth, height));
+    final rtl = textDirection == TextDirection.rtl;
+    var x = rtl ? rowWidth - children.first.size.width : size.width - rowWidth;
+    for (final (i, child) in children.indexed) {
+      (child.parentData! as _DialogActionsParentData).offset = Offset(
+        x,
+        (height - child.size.height) / 2,
+      );
+      if (!rtl) {
+        x += child.size.width + _alertDialogActionSpacing;
+      } else if (i + 1 < children.length) {
+        x -= children[i + 1].size.width + _alertDialogActionSpacing;
+      }
+    }
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToHighestActualBaseline(baseline);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }

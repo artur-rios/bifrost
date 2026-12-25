@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:bifrost_ui/testing.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -95,6 +96,96 @@ RenderParagraph _titleParagraph(WidgetTester t, String title) =>
     t.renderObject<RenderParagraph>(
       find.descendant(of: find.byType(AppBar), matching: find.text(title)),
     );
+
+/// Cerberus' sign-out question: three actions too long for one row.
+const _signOut = ['Cancel', 'Remove from this device', 'Keep on this device'];
+
+/// Two actions that share a row at the normal text size, and only just: the
+/// row is as wide as the dialog allows at about twice the text size.
+const _justFit = ['Cancel', 'Remove from this device'];
+
+/// Dialog actions labelled [labels]: text buttons, the last (the primary) a
+/// filled button, each found by its label as a key and focused through
+/// [focusNodes] when given.
+List<Widget> _actions(List<String> labels, [List<FocusNode>? focusNodes]) => [
+  for (var i = 0; i < labels.length; i++)
+    if (i == labels.length - 1)
+      FilledButton(
+        key: Key(labels[i]),
+        focusNode: focusNodes?[i],
+        onPressed: () {},
+        child: Text(labels[i]),
+      )
+    else
+      TextButton(
+        key: Key(labels[i]),
+        focusNode: focusNodes?[i],
+        onPressed: () {},
+        child: Text(labels[i]),
+      ),
+];
+
+/// Opens, at [textScale], a centred confirmation with [labels] as its
+/// actions: Bifrost's when [material] is false, else Material's own
+/// [AlertDialog] as Bifrost drew it before its actions could stack full
+/// width.
+Future<void> _openActions(
+  WidgetTester t,
+  List<String> labels, {
+  double textScale = 1,
+  bool material = false,
+  List<FocusNode>? focusNodes,
+}) async {
+  // A fresh app, without the dialog an earlier call left open.
+  await t.pumpWidget(const SizedBox());
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lightTheme(),
+      builder: (context, app) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: app!,
+      ),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => material
+                ? showDialog<void>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('Sign out'),
+                      scrollable: true,
+                      content: const Text('Keep this device signed in?'),
+                      actions: _actions(labels),
+                    ),
+                  )
+                : showBifrostDialog<void>(
+                    context: context,
+                    title: 'Sign out',
+                    size: BifrostDialogSize.confirmation,
+                    content: (_) => const Text('Keep this device signed in?'),
+                    actions: (_) => _actions(labels, focusNodes),
+                  ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.tap(find.text('open'));
+  await t.pumpAndSettle();
+}
+
+/// The rects of the actions labelled [labels], in their order.
+List<Rect> _actionRects(WidgetTester t, List<String> labels) => [
+  for (final label in labels) t.getRect(find.byKey(Key(label))),
+];
+
+/// Whether the actions labelled [labels] stand in one row.
+bool _inARow(WidgetTester t, List<String> labels) {
+  final rects = _actionRects(t, labels);
+  return rects.every((rect) => rect.center.dy == rects.first.center.dy);
+}
 
 /// Pumps an app with a button that opens the dialog and stores its result.
 Future<void> _open(
@@ -491,6 +582,105 @@ void main() {
       );
     },
   );
+
+  // Measured in the bundled fonts, where a label is as wide as an app's: the
+  // test font's square glyphs are far wider.
+  group('the actions of a centred dialog', () {
+    setUpAll(loadBifrostFonts);
+
+    testWidgets('GivenThreeLongActions_WhenTheDialogIsCentred_'
+        'ThenTheyStackFullWidth', (t) async {
+      sizeWindow(t, 1440, 900);
+
+      await _openActions(t, _signOut);
+
+      expect(t.takeException(), isNull);
+      // The area AlertDialog gives its actions, inside its actions padding.
+      final area = t.getRect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(OverflowBar),
+        ),
+      );
+      final rects = _actionRects(t, _signOut);
+      for (final (i, rect) in rects.indexed) {
+        expect(rect.width, closeTo(area.width, 0.01), reason: _signOut[i]);
+        expect(rect.left, closeTo(area.left, 0.01), reason: _signOut[i]);
+        expect(rect.right, closeTo(area.right, 0.01), reason: _signOut[i]);
+      }
+      for (var i = 1; i < rects.length; i++) {
+        expect(rects[i].top, greaterThan(rects[i - 1].top));
+        expect(rects[i].top - rects[i - 1].bottom, closeTo(8, 0.01));
+      }
+    });
+
+    testWidgets('GivenActionsThatFit_WhenTheDialogIsCentred_'
+        'ThenTheyShareARowAtTheEnd', (t) async {
+      sizeWindow(t, 1440, 900);
+
+      await _openActions(t, _justFit);
+
+      final rects = _actionRects(t, _justFit);
+      expect(rects.first.center.dy, rects.last.center.dy);
+      // Where Material's own row put it before the actions could stack.
+      expect(rects.last.right, closeTo(884.23, 0.01));
+      expect(rects.first.right + 8, closeTo(rects.last.left, 0.01));
+    });
+
+    testWidgets('GivenActionsThatJustFit_WhenTheTextGrows_ThenTheyStack', (
+      t,
+    ) async {
+      sizeWindow(t, 1440, 900);
+
+      // The smallest text size, in steps of 0.05, at which Material's own
+      // row no longer holds the two actions.
+      var stacksAt = 1.0;
+      while (true) {
+        await _openActions(t, _justFit, textScale: stacksAt, material: true);
+        if (!_inARow(t, _justFit)) break;
+        stacksAt += 0.05;
+        expect(stacksAt, lessThan(3), reason: 'they never stacked');
+      }
+
+      // A step smaller they still fit, and share a row.
+      await _openActions(t, _justFit, textScale: stacksAt - 0.05);
+      expect(_inARow(t, _justFit), isTrue, reason: '${stacksAt - 0.05}');
+
+      await _openActions(t, _justFit, textScale: stacksAt);
+      expect(t.takeException(), isNull);
+      final area = t.getRect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(OverflowBar),
+        ),
+      );
+      final rects = _actionRects(t, _justFit);
+      for (final rect in rects) {
+        expect(rect.left, closeTo(area.left, 0.01), reason: '$stacksAt');
+        expect(rect.right, closeTo(area.right, 0.01), reason: '$stacksAt');
+      }
+      expect(rects.last.top - rects.first.bottom, closeTo(8, 0.01));
+    });
+
+    testWidgets('GivenStackedActions_WhenTabIsPressed_'
+        'ThenFocusFollowsTheirOrder', (t) async {
+      sizeWindow(t, 1440, 900);
+      final nodes = [
+        for (final label in _signOut) FocusNode(debugLabel: label),
+      ];
+      for (final node in nodes) {
+        addTearDown(node.dispose);
+      }
+
+      await _openActions(t, _signOut, focusNodes: nodes);
+
+      for (final (i, node) in nodes.indexed) {
+        await t.sendKeyEvent(LogicalKeyboardKey.tab);
+        await t.pump();
+        expect(node.hasPrimaryFocus, isTrue, reason: _signOut[i]);
+      }
+    });
+  });
 
   // Measured in the bundled fonts, where a title wraps where an app's does:
   // the test font's square glyphs are far wider.
