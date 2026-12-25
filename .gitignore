@@ -1,0 +1,7 @@
+node_modules/
+.dart_tool/
+build/
+coverage/
+**/failures/
+pubspec_overrides.yaml
+packages/bifrost_ui/pubspec.lock

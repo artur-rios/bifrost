@@ -55,7 +55,9 @@ These would make the work a failure even if it shipped:
   approves every merge; pull requests that touch `yggdrasil.yml` or a `Jenkinsfile` are merged by the owner.
 - Commits and pull requests follow each repository's CONTRIBUTING and the owner's rules (Conventional
   Commits, CHANGELOG entry under `[Unreleased]`, tests first, Given-When-Then names).
-- The Forgejo repositories are public, so a pub or npm git dependency needs no credential in CI.
+- A pub or npm git dependency must need no credential in CI. (Corrected during the pilot: Forgejo
+  refuses anonymous fetches, so the dependency names the public GitHub mirror, as fortuna-ui does for
+  fortuna-api. See Repository and tooling.)
 
 ## Approaches
 
@@ -112,6 +114,7 @@ Neutrals, the same in every app:
 | `surface` | `#ffffff` | `#1b1b1b` | Cards on a panel (light mode separates cards with `raised` or a border) |
 | `raised` | `#f0f0f0` | `#262626` | Selected nav item, search field, chips, cards in light |
 | `hover` | `#f6f6f6` | `#1c1c1c` | Row and item hover |
+| `container` (as built: added because a fill in `raised` vanished on a light card, which is `raised`) | `#e4e4e4` | `#262626` | Fills that sit on a card: the tonal button, the container roles, a neutral pill, the search field, a selected row |
 | `border` | `#e2e2e2` | `#2c2c2c` | Dividers, card borders |
 | `fieldBorder` | `#858585` | `#7c7c7c` | Input outlines (3:1 against the panel) |
 | `text` | `#0a0a0a` | `#ffffff` | Primary text |
@@ -168,12 +171,12 @@ colour as text and as fill, at 4.5:1; `fieldBorder` and focus rings at 3:1. The 
 | Style | Expanded | Compact | Weight | Tracking |
 |---|---|---|---|---|
 | Display (page title) | 52/52 | 34/36 | 800 | -0.04em |
-| Headline (dialog and section title) | 21/28 | 20/26 | 800 | -0.02em |
+| Headline (dialog and section title) | 21/28 | 21/28 (as built; a static text theme cannot vary by window class) | 800 | -0.02em |
 | Title (card title, list primary) | 15.5/22 | same | 700 | -0.01em |
 | Body | 15/22 | same | 400 | 0 |
 | Body strong (nav, buttons) | 15/22 | same | 600 to 700 | 0 |
 | Small (helper, captions, pager) | 13.5/20 | same | 400 | 0 |
-| Label (table headers, overlines) | 12/16, uppercase | same | 700 | 0.07em |
+| Label (table headers, overlines) | 12/16, uppercase (as built: not uppercased; a text style cannot change case, and the package does not rewrite an app's strings) | same | 700 | 0.07em |
 | Mono | 13/20 | same | 400 | 0 |
 
   Medium windows use a display size between the two (40/42). Maestro keeps a compact scale (see
@@ -195,6 +198,11 @@ colour as text and as fill, at 4.5:1; `fieldBorder` and focus rings at 3:1. The 
   Where Material only offers its focus overlay (list tiles, checkboxes, switches, navigation items,
   rows), the overlay is tuned to pass 3:1 instead. Widgets are not wrapped in every app to force a ring
   (Claude's call: it would work against approach A).
+  As built in 0.1.0: buttons and chips draw the offset ring; a field shows focus as the 2 px accent
+  outline on its own edge (its label sits on the outline, so there is no offset ring); a segmented
+  control draws the ring round the whole control and the overlay on the focused segment (Material
+  fixes the segments' shape); the overlay is the `focusOverlay` token, gated at 3:1 against
+  `background`, `surface` and `ground`. Muted text on a focused row is below 4.5:1 while it is focused.
 
 ### Density and targets
 
@@ -350,18 +358,18 @@ docs/              the system written down: principles, tokens, components, layo
   ```yaml
   bifrost_ui:
     git:
-      url: https://git.techcraftsmen.net/artur-rios/bifrost.git
+      url: https://github.com/artur-rios/bifrost.git
       ref: 0.1.0
       path: packages/bifrost_ui
   ```
 
 - Where the pinned tag is fetched: Jenkins checks, the apps' Docker builds (`flutter pub get
-  --enforce-lockfile`) and the GitHub-hosted Windows release builds (`release-windows.yml`). The
-  pubspec names the Forgejo URL. Today's only cross-repository fetch on GitHub's runners
-  (fortuna-ui's core) goes to the GitHub mirror, so whether those runners can reach Forgejo is an open
-  fact, so they are not asked to: every workflow on GitHub-hosted runners rewrites the URL to the
-  GitHub mirror with git's `url.<mirror>.insteadOf` before `pub get`. Bifrost is mirrored like the
-  other repositories; the pubspec does not change.
+  --enforce-lockfile`) and the GitHub-hosted Windows release builds (`release-windows.yml`). None of
+  them holds a Forgejo credential, and Forgejo refuses anonymous fetches (found during the pilot; the
+  first version of this design assumed otherwise and named the Forgejo URL with an `insteadOf` rewrite
+  on GitHub's runners). So the pubspec names the public GitHub mirror, the way fortuna-ui fetches
+  fortuna-api, and no workflow rewrites anything. Bifrost is mirrored like the other repositories; an
+  app can only be checked by CI once the mirror holds the commit or tag it pins.
 - Mosaic takes the CSS and fonts as an npm git dependency pinned to the same tag (a `package.json` at
   the repository root exposing `css/`).
 - Versions: semantic, plain tags like the .NET libraries (`0.1.0`). Before 1.0 a visual or token change
@@ -462,7 +470,8 @@ Small things outside "look only", put to the owner and answered:
 4. **Forgejo from GitHub's runners: unknown, so do not rely on it.** Bifrost is mirrored to GitHub like
    the other repositories (the owner's side: the yggdrasil catalog entry brings it). Workflows that run
    on GitHub-hosted runners always rewrite the Forgejo URL to the mirror (see Repository and tooling).
-   The first app release must wait until the mirror holds the pinned tag.
+   The first app release must wait until the mirror holds the pinned tag. (Corrected during the pilot:
+   the pubspec names the mirror itself, so there is no rewrite; see Repository and tooling.)
 5. **Tags: yes.** Claude cuts `0.x` tags of Bifrost as the work needs them, the way the .NET libraries
    are released (CHANGELOG pull request into `develop`, `release/x.y.z` pull request into `main`,
    annotated tag on the merge commit). 1.0.0 stays the owner's call.
