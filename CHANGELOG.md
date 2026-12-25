@@ -16,10 +16,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   default, draws the shell as before. The gallery captures its Shell page with one.
 - The theme covers sliders: Material's classic round thumb and the filled part in the accent on a 4 px track
   with round ends (`BifrostSizes.sliderTrack`, `--bf-size-slider-track`), the unfilled part in `fieldBorder`,
-  the focus overlay around a focused thumb, a 48 px target, a `muted` thumb when disabled and the value as a
-  tooltip. A `Slider` needs no `SliderTheme` of its own. The gallery's Inputs page ends with sliders, captured
-  in their own goldens. An app's existing `Slider`s take this look on upgrading; a local `SliderTheme` still
-  wins over it, so an app drops its own to take the shared look.
+  the focus overlay around a focused thumb, a 48 px target, a `muted` thumb when disabled, the value as a
+  tooltip, and a secondary value (a buffered range) in the tone halfway between the unfilled part and the
+  fill. A `Slider` needs no `SliderTheme` of its own. The gallery's Inputs page ends with sliders, captured in
+  their own goldens. An app's existing `Slider`s take this look on upgrading; a local `SliderTheme` still wins
+  over it, so an app drops its own to take the shared look.
 
 ## [0.2.0] - 2026-12-25
 

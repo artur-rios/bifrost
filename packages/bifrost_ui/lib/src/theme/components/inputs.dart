@@ -174,6 +174,10 @@ ThemeData applyInputs(
       // every unfilled control reads alike: 3:1 or more on the panel tones a
       // slider sits on, 2.90:1 on the light container as those outlines are.
       inactiveTrackColor: c.fieldBorder,
+      // A secondary value (a buffered range) is halfway between the unfilled
+      // part and the fill: told from both, as far as a tone between them
+      // can be. Disabled, it is halfway between the dimmed parts.
+      secondaryActiveTrackColor: Color.lerp(c.fieldBorder, c.accent, 0.5),
       // The marks of divisions are cut out of the track.
       activeTickMarkColor: c.onAccent,
       inactiveTickMarkColor: c.background,
@@ -184,6 +188,7 @@ ThemeData applyInputs(
       disabledThumbColor: c.muted,
       disabledActiveTrackColor: dimmed,
       disabledInactiveTrackColor: faint,
+      disabledSecondaryActiveTrackColor: Color.lerp(faint, dimmed, 0.5),
       overlayColor: sliderOverlay,
       // The value shows as a tooltip does.
       valueIndicatorShape: const RectangularSliderValueIndicatorShape(),

@@ -26,6 +26,7 @@ class _InputsPageState extends State<InputsPage> {
   double _mid = 0.5;
   double _full = 1;
   double _stepped = 0.6;
+  double _played = 0.3;
 
   @override
   Widget build(BuildContext context) {
@@ -176,6 +177,14 @@ class _InputsPageState extends State<InputsPage> {
                   divisions: 5,
                   label: '${(_stepped * 5).round()}',
                   onChanged: (v) => setState(() => _stepped = v),
+                ),
+              ),
+              _Slider(
+                'Played and buffered',
+                Slider(
+                  value: _played,
+                  secondaryTrackValue: 0.7,
+                  onChanged: (v) => setState(() => _played = v),
                 ),
               ),
             ],

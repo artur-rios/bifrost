@@ -1054,6 +1054,56 @@ void main() {
     }
   });
 
+  test('GivenASliderWithASecondaryValue_WhenItIsDrawn_ThenTheSecondaryPartIsToldFromTheFillAndTheTrack', () {
+    for (final accent in accents) {
+      for (final theme in [
+        BifrostTheme.light(accent: accent),
+        BifrostTheme.dark(accent: accent),
+      ]) {
+        final slider = theme.sliderTheme;
+        final reason = '${theme.brightness.name} $accent';
+        final secondary = slider.secondaryActiveTrackColor!;
+        final fill = slider.activeTrackColor!;
+        final track = slider.inactiveTrackColor!;
+        // Opaque, not Material's accent at an alpha over the track.
+        expect(secondary.a, 1, reason: reason);
+        // A tone between the two, in lightness too.
+        final l = secondary.computeLuminance();
+        final lo = min(fill.computeLuminance(), track.computeLuminance());
+        final hi = max(fill.computeLuminance(), track.computeLuminance());
+        expect(l, inExclusiveRange(lo, hi), reason: reason);
+        // Halfway, as far from both as a tone between them can be: the
+        // closest pair, the light fortuna fill, is 1.18:1.
+        expect(
+          contrast(secondary, fill),
+          greaterThanOrEqualTo(1.15),
+          reason: '$reason: from the fill',
+        );
+        expect(
+          contrast(secondary, track),
+          greaterThanOrEqualTo(1.15),
+          reason: '$reason: from the track',
+        );
+
+        // Disabled, it sits between the dimmed fill and the faint track.
+        final disabled = slider.disabledSecondaryActiveTrackColor!;
+        expect(
+          disabled.a,
+          inExclusiveRange(
+            slider.disabledInactiveTrackColor!.a,
+            slider.disabledActiveTrackColor!.a,
+          ),
+          reason: reason,
+        );
+        expect(
+          disabled.withValues(alpha: 1),
+          slider.disabledActiveTrackColor!.withValues(alpha: 1),
+          reason: reason,
+        );
+      }
+    }
+  });
+
   test('GivenADisabledSlider_WhenItIsDrawn_ThenItIsQuieterButVisible', () {
     for (final (name, theme) in eitherTheme) {
       final c = theme.extension<BifrostColors>()!;

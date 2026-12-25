@@ -68,9 +68,11 @@ Things an adopter should know, because they differ from stock Material:
   unchecked checkbox or radio, so every unfilled control reads alike: 3:1 or more on the panel tones a slider
   sits on, 2.90:1 on the light `container`, as those outlines are. Its hit area is its whole box,
   `BifrostSizes.minTarget` (48 px) high, the height of its overlay, the circle drawn around a hovered, dragged
-  or focused thumb. Disabled, the thumb is `muted` and the track dimmed. A slider with divisions shows its
-  value as it moves only when the app passes a `label`: the value indicator takes the tooltip's colours and
-  text style, in Material's own shape. A slider needs no `SliderTheme`: an app drops its own.
+  or focused thumb. A secondary value (`secondaryTrackValue`, a buffered range) is drawn in the tone halfway
+  between the unfilled part and the fill. Disabled, the thumb is `muted` and the track dimmed. A slider with
+  divisions shows its value as it moves only when the app passes a `label`: the value indicator takes the
+  tooltip's colours and text style, in Material's own shape. A slider needs no `SliderTheme`: an app drops
+  its own.
 - A data table's columns are `BifrostSpace.s24` apart, not Material's 56, so a four-column table fits a
   medium window.
 - The headline is one size, 21/28 (`BifrostTypeScale.headline`), in every window class. The display style has three sizes (compact,

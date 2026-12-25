@@ -176,7 +176,7 @@ void main() {
         await t.ensureVisible(find.text('Sliders'));
         await _settle(t);
 
-        expect(find.byType(Slider), findsNWidgets(5));
+        expect(find.byType(Slider), findsNWidgets(6));
         await expectLater(
           find.byType(GalleryApp),
           matchesGoldenFile('goldens/sliders_${mode.name}_$width.png'),
