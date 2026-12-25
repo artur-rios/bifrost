@@ -25,14 +25,16 @@ To see every component in both themes at three widths, look at the gallery's gol
 [a toast](../gallery/test/goldens/toast_light_1440.png), [a menu](../gallery/test/goldens/menu_light_1440.png)
 and [the focus strip](../gallery/test/goldens/focus_strip_light_1440.png) (a focused button, checkbox, list
 tile and selected segment), plus [a shell with one
-destination](../gallery/test/goldens/shell_one_destination_light_1440.png).
+destination](../gallery/test/goldens/shell_one_destination_light_1440.png) and
+[the sliders](../gallery/test/goldens/sliders_light_360.png), at the end of the inputs page.
 
 ## What the theme covers
 
 `BifrostTheme.light(accent: ...)` and `BifrostTheme.dark(accent: ...)` theme these, all in both themes:
 
 - Actions: filled, outlined and text buttons (pills), icon buttons, the floating action button.
-- Inputs: text fields and selects, checkbox, radio, switch, segmented buttons, chips, the search bar.
+- Inputs: text fields and selects, checkbox, radio, switch, segmented buttons, chips, the search bar,
+  sliders.
 - Surfaces: cards, dialogs, bottom sheets, menus, popup menus, tooltips, snack bars.
 - Navigation: app bar, navigation bar, navigation rail, drawer, tabs.
 - Data: list tiles, data tables, progress indicators, dividers, badges, scrollbars.
@@ -61,6 +63,12 @@ Things an adopter should know, because they differ from stock Material:
   in light. Keep pills and tonal buttons out of rows that can be selected, and leave `selected` unset on a
   `CheckboxListTile` or `RadioListTile`: its control already shows the choice.
 - A switch's thumb is `muted` when off, on the `container` track with a `fieldBorder` outline.
+- A slider is Material's classic one: a round thumb and the filled part in the accent on a thin track
+  (`BifrostSizes.sliderTrack`, 4 px) with round ends. The unfilled part is `fieldBorder`, 3:1 on every panel
+  tone; on the light `container` it is 2.9:1, and the thumb and the filled part carry the value there. Its
+  overlay, a circle `BifrostSizes.minTarget` across, is its target. Disabled, the thumb is `muted` and the
+  track dimmed. The value of a slider with divisions shows as a tooltip does, on the `inverse` surface. A
+  slider needs no `SliderTheme` of its own: an app drops the one it had.
 - A data table's columns are `BifrostSpace.s24` apart, not Material's 56, so a four-column table fits a
   medium window.
 - The headline is one size, 21/28 (`BifrostTypeScale.headline`), in every window class. The display style has three sizes (compact,
@@ -77,8 +85,8 @@ Things an adopter should know, because they differ from stock Material:
     `BifrostThemeModeControl`, which shows no check, the filled glyph) still marks it as selected.
   - Text fields and selects: the outline turns accent and `BifrostSizes.focusRing` wide, on the field's
     edge.
-  - Checkboxes, radios, switches, list tiles, table rows, navigation bar and rail items, tabs and menu
-    items: the focus overlay, the text colour at the `focusOverlay` opacity (`BifrostColors.focusOverlay`,
+  - Checkboxes, radios, switches, sliders (around the thumb), list tiles, table rows, navigation bar and
+    rail items, tabs and menu items: the focus overlay, the text colour at the `focusOverlay` opacity (`BifrostColors.focusOverlay`,
     also `ThemeData.focusColor`). Text on it is gated at 4.5:1; muted text on it is not, and is lower.
 - The selected segment of a segmented control is drawn in the accent on the accent tint, so its state is
   not carried by the tint alone.

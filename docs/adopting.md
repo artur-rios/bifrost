@@ -84,6 +84,9 @@ Use your own app's accent: `BifrostAccents.moneta`, `.fortuna`, `.cerberus`, `.o
 `.chimera`, `.maestro` or `.mosaic`. The default is to follow the system; offer System, Light and Dark with
 `BifrostThemeModeControl` and keep the choice in your own storage. See [components.md](components.md).
 
+The theme covers sliders: remove a `SliderTheme` an app wraps around its `Slider`s (its track height, thumb
+and overlay radii and colours), and the slider takes the shared look, with a target of 48 px.
+
 ### 3. The shell and the shared widgets
 
 Where the app has its own scaffold with navigation, move it onto `BifrostScaffold`, passing each existing key

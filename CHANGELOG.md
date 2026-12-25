@@ -14,6 +14,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   it too; from medium up a floating panel of its own under the rail and the content. Its State is kept when
   the window changes class, snack bars float above it, and it paints no background of its own. Null, the
   default, draws the shell as before. The gallery captures its Shell page with one.
+- The theme covers sliders: Material's classic round thumb and the filled part in the accent on a 4 px track
+  with round ends (`BifrostSizes.sliderTrack`, `--bf-size-slider-track`), the unfilled part in `fieldBorder`,
+  the focus overlay around a focused thumb, a 48 px target, a `muted` thumb when disabled and the value as a
+  tooltip. A `Slider` needs no `SliderTheme` of its own. The gallery's Inputs page ends with sliders, captured
+  in their own goldens.
 
 ## [0.2.0] - 2026-12-25
 
