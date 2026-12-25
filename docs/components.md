@@ -285,7 +285,7 @@ the shell's page, not the dialog, and what is provided only below the shell is n
 content. The bottom sheet keeps clear of the status bar: content taller than the window scrolls below it.
 
 A centred dialog's actions stand in one row at the end, as Material's `AlertDialog` puts them, when they fit
-one row; when they do not (three actions, long labels, a larger text size), they stack full width, one under
+one row; when they do not (long labels, several actions, a larger text size), they stack full width, one under
 another in their order, `BifrostSpace.s8` apart, the primary (the last) lowest, as on a phone's sheet.
 
 A full-screen form's title wraps onto a second line before it is cut, and ends in an ellipsis after the
