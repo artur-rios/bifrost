@@ -8,6 +8,80 @@ import '../support/pump.dart';
 
 const _long = 'A long title that has to wrap on a phone at double the size';
 
+/// Pumps an app whose home holds a nested [Navigator] above a bar the outer
+/// route draws, as a shell with its own navigator does, and returns a context
+/// inside the nested navigator.
+Future<BuildContext> _nested(WidgetTester t) async {
+  late BuildContext inner;
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lightTheme(),
+      home: Scaffold(
+        body: Column(
+          children: [
+            Expanded(
+              child: Navigator(
+                onGenerateRoute: (settings) => MaterialPageRoute<void>(
+                  settings: settings,
+                  builder: (context) {
+                    inner = context;
+                    return const SizedBox.expand();
+                  },
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 80,
+              child: TextButton(
+                key: const Key('bar'),
+                onPressed: () {},
+                child: const Text('bar'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return inner;
+}
+
+/// Opens a dialog of [size] from [context] that completes into [onResult].
+void _show(
+  BuildContext context, {
+  required BifrostDialogSize size,
+  bool? useRootNavigator,
+  ValueSetter<Object?>? onResult,
+}) {
+  Widget confirm(BuildContext context) => TextButton(
+    onPressed: () => Navigator.of(context).pop('confirmed'),
+    child: const Text('Confirm'),
+  );
+  final result = useRootNavigator == null
+      ? showBifrostDialog<String>(
+          context: context,
+          title: 'Delete user',
+          size: size,
+          content: (_) => const Text('This cannot be undone'),
+          actions: (context) => [confirm(context)],
+        )
+      : showBifrostDialog<String>(
+          context: context,
+          title: 'Delete user',
+          size: size,
+          useRootNavigator: useRootNavigator,
+          content: (_) => const Text('This cannot be undone'),
+          actions: (context) => [confirm(context)],
+        );
+  unawaited(result.then((value) => onResult?.call(value)));
+}
+
+/// [size]'s name as a word of a test's name.
+String _name(BifrostDialogSize size) => switch (size) {
+  BifrostDialogSize.confirmation => 'Confirmation',
+  BifrostDialogSize.form => 'Form',
+};
+
 /// Pumps an app with a button that opens the dialog and stores its result.
 Future<void> _open(
   WidgetTester t, {
@@ -317,4 +391,90 @@ void main() {
       await t.pumpAndSettle();
     }
   });
+
+  for (final (width, size) in [
+    (360.0, BifrostDialogSize.confirmation),
+    (360.0, BifrostDialogSize.form),
+    (1280.0, BifrostDialogSize.form),
+  ]) {
+    testWidgets(
+      'GivenANestedNavigatorAt${width.round()}_WhenA${_name(size)}Opens_'
+      'ThenItCoversTheOuterBar',
+      (t) async {
+        sizeWindow(t, width);
+        final context = await _nested(t);
+
+        _show(context, size: size);
+        await t.pumpAndSettle();
+
+        expect(find.byKey(const Key('bar')).hitTestable(), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'GivenANestedNavigatorAt${width.round()}_WhenA${_name(size)}OpensOff'
+      'TheRoot_ThenTheOuterBarStaysTappable',
+      (t) async {
+        sizeWindow(t, width);
+        final context = await _nested(t);
+
+        _show(context, size: size, useRootNavigator: false);
+        await t.pumpAndSettle();
+
+        expect(find.text('Confirm'), findsOneWidget);
+        expect(find.byKey(const Key('bar')).hitTestable(), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenANestedNavigator_WhenACompactConfirmationCloses_ThenItsResultIsKept',
+    (t) async {
+      sizeWindow(t, 360);
+      final context = await _nested(t);
+      Object? result = 'unset';
+
+      _show(
+        context,
+        size: BifrostDialogSize.confirmation,
+        onResult: (value) => result = value,
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Confirm'));
+      await t.pumpAndSettle();
+      expect(result, 'confirmed');
+
+      _show(
+        context,
+        size: BifrostDialogSize.confirmation,
+        onResult: (value) => result = value,
+      );
+      await t.pumpAndSettle();
+      await t.tapAt(const Offset(180, 20));
+      await t.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(result, isNull);
+    },
+  );
+
+  testWidgets(
+    'GivenTheStatusBar_WhenATallConfirmationIsShown_ThenItStartsBelowIt',
+    (t) async {
+      sizeWindow(t, 360, 800);
+      t.view.padding = const FakeViewPadding(top: 47);
+      addTearDown(t.view.resetPadding);
+
+      await _open(
+        t,
+        size: BifrostDialogSize.confirmation,
+        content: (_) => const SizedBox(height: 2000, child: Text('tall')),
+      );
+
+      expect(t.takeException(), isNull);
+      expect(
+        t.getTopLeft(find.byType(BottomSheet)).dy,
+        greaterThanOrEqualTo(47),
+      );
+    },
+  );
 }

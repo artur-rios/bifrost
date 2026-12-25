@@ -33,12 +33,19 @@ class _DialogRouteScope extends InheritedWidget {
 /// its content (a Save that waits for a valid form, a confirm that waits for
 /// a typed word).
 ///
+/// Every route opens on the root navigator, as [showDialog]'s do, so that
+/// it covers a shell with a navigator of its own, its bottom bar included.
+/// [useRootNavigator] is [showDialog]'s own parameter of that name: false
+/// opens the route on the navigator nearest [context]. The bottom sheet keeps
+/// clear of the status bar however tall its content.
+///
 /// Closing with the close button or by dismissing completes with null; an
 /// action completes with what it passes to `Navigator.pop`.
 Future<T?> showBifrostDialogRoute<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   BifrostDialogSize size = BifrostDialogSize.form,
+  bool useRootNavigator = true,
 }) {
   final windowClass = context.bifrostWindowClass;
   Widget scoped(BuildContext context) => BifrostWindowClassScope(
@@ -50,21 +57,36 @@ Future<T?> showBifrostDialogRoute<T>({
   );
 
   if (windowClass != BifrostWindowClass.compact) {
-    return showDialog<T>(context: context, builder: scoped);
+    return showDialog<T>(
+      context: context,
+      useRootNavigator: useRootNavigator,
+      builder: scoped,
+    );
   }
   if (size == BifrostDialogSize.form) {
-    return showDialog<T>(context: context, useSafeArea: false, builder: scoped);
+    return showDialog<T>(
+      context: context,
+      useSafeArea: false,
+      useRootNavigator: useRootNavigator,
+      builder: scoped,
+    );
   }
 
+  // A sheet taller than the window takes its whole height: without the safe
+  // area its handle and title would go under the status bar.
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
+    useSafeArea: true,
+    useRootNavigator: useRootNavigator,
     builder: scoped,
   );
 }
 
 /// Shows a dialog that adapts to the window: [showBifrostDialogRoute] with a
-/// [BifrostDialogLayout] of [title], [content] and [actions].
+/// [BifrostDialogLayout] of [title], [content] and [actions]. The route opens
+/// on the root navigator unless [useRootNavigator] is false, as
+/// [showDialog]'s does.
 ///
 /// Closing with the close button or by dismissing completes with null; an
 /// action completes with what it passes to `Navigator.pop`.
@@ -74,10 +96,12 @@ Future<T?> showBifrostDialog<T>({
   required WidgetBuilder content,
   List<Widget> Function(BuildContext)? actions,
   BifrostDialogSize size = BifrostDialogSize.form,
+  bool useRootNavigator = true,
 }) {
   return showBifrostDialogRoute<T>(
     context: context,
     size: size,
+    useRootNavigator: useRootNavigator,
     builder: (context) => BifrostDialogLayout(
       title: title,
       content: content(context),
