@@ -11,6 +11,10 @@ const double _segmentChrome = 72;
 /// persistence: it passes the current [value] and stores what [onChanged]
 /// reports.
 ///
+/// The selected segment draws its glyph filled and the others outlined, so the
+/// choice is not shown by colour alone: the cue stays while the selected
+/// segment has the focus, which drops its tint.
+///
 /// When the three labelled segments do not fit the width they are given (a
 /// narrow window with a large text scale), the control shows icons alone, each
 /// keeping its label as tooltip and semantics label. A labelled control that is
@@ -38,9 +42,9 @@ class BifrostThemeModeControl extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final entries = <(ThemeMode, IconData, String)>[
-      (ThemeMode.system, Icons.brightness_auto, systemLabel),
-      (ThemeMode.light, Icons.light_mode, lightLabel),
-      (ThemeMode.dark, Icons.dark_mode, darkLabel),
+      (ThemeMode.system, _glyph(ThemeMode.system), systemLabel),
+      (ThemeMode.light, _glyph(ThemeMode.light), lightLabel),
+      (ThemeMode.dark, _glyph(ThemeMode.dark), darkLabel),
     ];
 
     return LayoutBuilder(
@@ -82,6 +86,20 @@ class BifrostThemeModeControl extends StatelessWidget {
             : button;
       },
     );
+  }
+
+  /// Filled for the selected mode, outlined for the others. Each pair has the
+  /// same size, so the choice does not move the layout.
+  IconData _glyph(ThemeMode mode) {
+    final selected = mode == value;
+
+    return switch (mode) {
+      ThemeMode.system =>
+        selected ? Icons.brightness_auto : Icons.brightness_auto_outlined,
+      ThemeMode.light =>
+        selected ? Icons.light_mode : Icons.light_mode_outlined,
+      ThemeMode.dark => selected ? Icons.dark_mode : Icons.dark_mode_outlined,
+    };
   }
 
   bool _fits(

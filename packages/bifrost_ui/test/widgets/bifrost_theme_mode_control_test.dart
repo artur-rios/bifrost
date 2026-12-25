@@ -37,9 +37,10 @@ void main() {
       t.getTopLeft(find.text('Light')).dx,
       lessThan(t.getTopLeft(find.text('Dark')).dx),
     );
+    // System is selected: its glyph is filled, the others outlined.
     expect(find.byIcon(Icons.brightness_auto), findsOneWidget);
-    expect(find.byIcon(Icons.light_mode), findsOneWidget);
-    expect(find.byIcon(Icons.dark_mode), findsOneWidget);
+    expect(find.byIcon(Icons.light_mode_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
   });
 
   testWidgets('GivenAValue_WhenRendered_ThenThatSegmentIsSelected', (t) async {
@@ -142,8 +143,8 @@ void main() {
         .getSemanticsData();
     expect(data.label, 'Dark');
     expect(data.tooltip, isEmpty);
-    expect(find.byIcon(Icons.dark_mode), findsOneWidget);
-    await t.tap(find.byIcon(Icons.dark_mode));
+    expect(find.byIcon(Icons.dark_mode_outlined), findsOneWidget);
+    await t.tap(find.byIcon(Icons.dark_mode_outlined));
     expect(changed, ThemeMode.dark);
     handle.dispose();
   });
