@@ -151,6 +151,13 @@ The `AppBar` is kept and lined up with the page inset (`context.bifrostPageInset
 icon's glyph, starts at the inset and its last action's glyph ends at it; see
 [layout](layout.md#the-page-inset). Pad the page's own content by the same inset.
 
+From medium up a `Text` title too wide for one line in the room the bar leaves it steps down rather than
+being cut: from the full display size to the medium one (expanded and wide windows), then to the standard
+bar's headline, the theme's `appBarTheme.titleTextStyle`; only a title too long even for the headline ends
+in an ellipsis. The toolbar keeps its height. A title that is another widget (or a `Text.rich` holding a
+`WidgetSpan`), and an `AppBar` with its own `titleTextStyle`, are drawn as given: fitting them is the app's
+part. See [layout](layout.md#how-each-part-adapts).
+
 The scaffold resolves a window class (its `windowClass:` argument, else the width) and publishes it to
 everything under it through a `BifrostWindowClassScope`; see [Window class](#window-class).
 
@@ -167,14 +174,14 @@ Scaffold(
 ```
 
 It is what the shell does to its own `appBar:`, the same function: the title, the leading glyph (an implied
-back button included) and the last action's glyph on the page inset; the display title and the taller
-toolbar from medium up; the standard form in a compact window and in a short one. Call it with a `context`
-under the shell, the screen's `build` context: it reads the window class from the shell's
-`BifrostWindowClassScope`, and whether the window is short (the keyboard counted) from the shell too, since a
-`Scaffold` hides the keyboard from its body. Outside a shell it reads the width's class and the `MediaQuery`
-it is called under, where a `Scaffold` above it hides the keyboard. A route on the root navigator (a
-full-screen dialog, a go_router route whose `parentNavigatorKey` is the root's) is outside the shell and gets
-the width's class, not the shell's `windowClass:`; so does a `context` above the shell.
+back button included) and the last action's glyph on the page inset; the display title, stepped down when it
+does not fit, and the taller toolbar from medium up; the standard form in a compact window and in a short one.
+Call it with a `context` under the shell, the screen's `build` context: it reads the window class from the
+shell's `BifrostWindowClassScope`, and whether the window is short (the keyboard counted) from the shell too,
+since a `Scaffold` hides the keyboard from its body. Outside a shell it reads the width's class and the
+`MediaQuery` it is called under, where a `Scaffold` above it hides the keyboard. A route on the root navigator
+(a full-screen dialog, a go_router route whose `parentNavigatorKey` is the root's) is outside the shell and
+gets the width's class, not the shell's `windowClass:`; so does a `context` above the shell.
 
 An `AppBar` with its own `toolbarHeight`, spacing or `bottom:` keeps them, as in the shell. A `TabBar` in
 `bottom:` moves in with the toolbar row: its edges sit 12 px outside the page inset, where the leading
