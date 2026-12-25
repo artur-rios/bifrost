@@ -14,6 +14,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Fortuna's rendered icon set, `logos/fortuna/dist/`: the web favicons and icons, the Android adaptive
   icon, the Linux icons, the Windows `.ico`, the in-app mark for Flutter (`flutter/mark.png` at 1x, 2x
   and 3x) and the contact sheet.
+- Cerberus' rendered icon set, `logos/cerberus/dist/`: the web favicons and icons, the Android adaptive
+  icon, the Linux icons, the Windows `.ico`, the in-app mark for Flutter (`flutter/mark.png` at 1x, 2x
+  and 3x) and the contact sheet.
 
 ## [0.1.0] - 2026-12-25
 
