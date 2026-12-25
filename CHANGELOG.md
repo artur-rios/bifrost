@@ -36,9 +36,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The compact confirmation's bottom sheet opens on the root navigator, as the dialog and the full-screen
   form always did. In 0.1.0 it opened on the nearest navigator: inside a shell with a navigator of its own
   (go_router's `ShellRoute`) it sat in the shell's panel and the shell's bottom bar stayed tappable under
-  it. Pass `useRootNavigator: false` for the old placement.
+  it. An action that closes the sheet must pop with its own `BuildContext`, as the examples do: a context
+  kept from the screen under the shell (or go_router's `context.pop()` on it) now pops the shell's page, and
+  the sheet no longer sees what is provided only below the shell, as the dialog never did. Pass
+  `useRootNavigator: false` for the old placement.
 - The compact confirmation's bottom sheet keeps clear of the status bar: in 0.1.0 a sheet taller than the
-  window took its whole height and its handle and title went under the status bar.
+  window took its whole height and its handle and title went under the status bar. Beside a cutout at the
+  window's side the sheet itself is now inset, where its content alone was.
 - A full-screen form's title wraps onto a second line before it is cut, and ends in an ellipsis after the
   second; in 0.1.0 it was cut on one line ("New recurring commitment" at 360 px). The bar keeps its 56 px,
   which two lines fill at the normal text size, so a one-line title draws as before; at a larger text size a

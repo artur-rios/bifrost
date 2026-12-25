@@ -265,8 +265,10 @@ All three (the dialog, the full-screen dialog and the bottom sheet) open on the 
 from a screen in a shell with a navigator of its own (go_router's `ShellRoute`) covers the whole window, the
 shell's bottom bar included: nothing under it can be tapped while it is open. `useRootNavigator: false` opens
 it on the navigator nearest `context` instead, inside the shell's panel; it is `showDialog`'s own parameter of
-that name, and both `showBifrostDialog` and `showBifrostDialogRoute` take it. The bottom sheet keeps clear of
-the status bar: content taller than the window scrolls below it.
+that name, and both `showBifrostDialog` and `showBifrostDialogRoute` take it. Close it from an action with
+the action's own `BuildContext`, as the examples here do: a context kept from the screen under the shell pops
+the shell's page, not the dialog, and what is provided only below the shell is not there for the dialog's
+content. The bottom sheet keeps clear of the status bar: content taller than the window scrolls below it.
 
 A full-screen form's title wraps onto a second line before it is cut, and ends in an ellipsis after the
 second. Two lines of the headline fill the standard 56 px bar, so the bar keeps its height and a one-line
