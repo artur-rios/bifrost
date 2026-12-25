@@ -183,4 +183,130 @@ void main() {
       },
     );
   }
+
+  for (final size in <Size>[const Size(360, 760), const Size(1440, 900)]) {
+    testWidgets(
+      'GivenAShellAt${size.width.toInt()}ShowingASnackBar_WhenItsAppBarComesAndGoes_ThenItsScaffoldsAndTheSnackBarAreKept',
+      (t) async {
+        sizeWindow(t, size.width, size.height);
+        final appBar = ValueNotifier<PreferredSizeWidget?>(null);
+        addTearDown(appBar.dispose);
+        await t.pumpWidget(
+          MaterialApp(
+            theme: lightTheme(),
+            home: ValueListenableBuilder<PreferredSizeWidget?>(
+              valueListenable: appBar,
+              builder: (context, bar, _) => BifrostScaffold(
+                destinations: _destinations(3),
+                selectedIndex: 0,
+                onDestinationSelected: (_) {},
+                appBar: bar,
+                body: Builder(
+                  builder: (context) => TextButton(
+                    onPressed: () => ScaffoldMessenger.of(context)
+                        .showSnackBar(const SnackBar(content: Text('Saved'))),
+                    child: const Text('Save'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.tap(find.text('Save'));
+        await t.pumpAndSettle();
+        final scaffolds = t.stateList<ScaffoldState>(find.byType(Scaffold));
+        expect(find.text('Saved'), findsOneWidget);
+
+        for (final bar in <PreferredSizeWidget?>[
+          AppBar(title: const Text('Page')),
+          null,
+          AppBar(title: const Text('Page')),
+        ]) {
+          appBar.value = bar;
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 100));
+
+          final reason = 'with ${bar == null ? 'no' : 'an'} app bar';
+          expect(t.takeException(), isNull, reason: reason);
+          expect(
+            t.stateList<ScaffoldState>(find.byType(Scaffold)),
+            orderedEquals(scaffolds),
+            reason: reason,
+          );
+          expect(find.text('Saved'), findsOneWidget, reason: reason);
+        }
+      },
+    );
+  }
+
+  // What adopting.md and the scaffold's comment say: below the medium class
+  // one Scaffold, which both reach; from medium up Scaffold.of from the body
+  // reaches the panel's, and a snack bar shows in the outer one, centred on
+  // the window.
+  for (final size in <Size>[const Size(360, 760), const Size(1440, 900)]) {
+    testWidgets(
+      'GivenAShellAt${size.width.toInt()}_WhenTheBodyShowsASnackBar_ThenScaffoldOfAndTheSnackBarReachTheScaffoldsTheDocsName',
+      (t) async {
+        sizeWindow(t, size.width, size.height);
+        late ScaffoldState reached;
+        await t.pumpWidget(
+          MaterialApp(
+            theme: lightTheme(),
+            home: BifrostScaffold(
+              destinations: _destinations(3),
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+              body: Builder(
+                builder: (context) => TextButton(
+                  onPressed: () {
+                    reached = Scaffold.of(context);
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(const SnackBar(content: Text('Saved')));
+                  },
+                  child: const Text('Save'),
+                ),
+              ),
+            ),
+          ),
+        );
+        await t.tap(find.text('Save'));
+        await t.pumpAndSettle();
+
+        // Outermost first.
+        final scaffolds = t.stateList<ScaffoldState>(find.byType(Scaffold));
+        final aroundTheSnackBar = t.stateList<ScaffoldState>(
+          find.ancestor(
+            of: find.byType(SnackBar),
+            matching: find.byType(Scaffold),
+          ),
+        );
+        if (size.width < 600) {
+          expect(scaffolds, hasLength(1));
+          expect(reached, same(scaffolds.single));
+          expect(aroundTheSnackBar, <ScaffoldState>[scaffolds.single]);
+        } else {
+          expect(scaffolds, hasLength(2));
+          final (outer, inner) = (scaffolds.first, scaffolds.last);
+          expect(reached, same(inner));
+          expect(
+            find.descendant(
+              of: find.byType(BifrostPanel),
+              matching: find.byWidget(inner.widget),
+            ),
+            findsOneWidget,
+          );
+          expect(aroundTheSnackBar, <ScaffoldState>[outer]);
+          expect(
+            t.getCenter(find.byType(SnackBar)).dx,
+            moreOrLessEquals(size.width / 2, epsilon: 0.5),
+          );
+        }
+        // At the bottom of the window: below the middle of the body.
+        expect(
+          t.getCenter(find.byType(SnackBar)).dy,
+          greaterThan(size.height / 2),
+        );
+      },
+    );
+  }
 }

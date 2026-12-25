@@ -221,4 +221,68 @@ void main() {
       _expectStatusBarFor(_statusBarStyle(t), Brightness.light);
     },
   );
+
+  // With no status bar (a desktop window, a phone in full-screen mode) the
+  // shell's strip has no height: Flutter samples at the top edge and finds
+  // nothing of the shell's there.
+  for (final (width, appBar) in <(double, bool)>[(360, false), (1440, true)]) {
+    testWidgets(
+      'GivenA${width.round()}ShellWithNoTopPadding_WhenTheStatusBarIsSampled_ThenNothingOfTheShellsIsFound',
+      (t) async {
+        t.view.physicalSize = Size(width, 800);
+        t.view.devicePixelRatio = 1;
+        t.view.padding = FakeViewPadding.zero;
+        addTearDown(t.view.reset);
+        await _pump(
+          t,
+          Brightness.light,
+          _shell(appBar: appBar ? AppBar(title: const Text('Title')) : null),
+        );
+
+        final style = t.binding.renderViews.first.debugLayer!
+            .find<SystemUiOverlayStyle>(Offset(width / 2, 0));
+        expect(style, isNull);
+      },
+    );
+  }
+
+  // A route on the root navigator (a full-screen form, a detail page pushed
+  // over the shell) is above the shell: its AppBar sets the status bar.
+  for (final width in <double>[360, 1440]) {
+    testWidgets(
+      'GivenA${width.round()}Shell_WhenARouteWithAnAppBarIsPushedOverIt_ThenTheRoutesStyleWins',
+      (t) async {
+        _size(t, width, 800);
+        const own = SystemUiOverlayStyle(
+          statusBarColor: Color(0xFF123456),
+          statusBarIconBrightness: Brightness.light,
+          statusBarBrightness: Brightness.dark,
+        );
+        final navigator = GlobalKey<NavigatorState>();
+        await t.pumpWidget(
+          MaterialApp(
+            theme: _theme(Brightness.light),
+            navigatorKey: navigator,
+            home: _shell(appBar: AppBar(title: const Text('Shell'))),
+          ),
+        );
+        await t.pumpAndSettle();
+        _expectStatusBarFor(_statusBarStyle(t), Brightness.light);
+
+        navigator.currentState!.push(
+          MaterialPageRoute<void>(
+            builder: (_) => Scaffold(
+              appBar: AppBar(
+                title: const Text('Detail'),
+                systemOverlayStyle: own,
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+
+        expect(_statusBarStyle(t), own);
+      },
+    );
+  }
 }
