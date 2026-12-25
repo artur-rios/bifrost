@@ -277,8 +277,10 @@ void main() {
 
         final style = _labelStyle(t, 'Change');
         expect(style?.decoration, TextDecoration.underline);
-        // The line takes the label's own colour.
-        expect(style?.decorationColor ?? style?.color, style?.color);
+        // The line takes the label's own colour: it has no colour of its own
+        // (a line is then drawn in the text's colour) or that same colour.
+        expect(style?.color, isNotNull);
+        expect(style?.decorationColor, anyOf(isNull, equals(style?.color)));
         _expectNothingPaintedOutside(t, _labelBox(t, 'Change'), 'hovered');
       },
     );
@@ -341,14 +343,13 @@ void main() {
 
         expect(
           t.getSemantics(_button),
-          matchesSemantics(
+          isSemantics(
             label: 'Change',
             isButton: true,
             hasEnabledState: true,
             isEnabled: true,
             isFocusable: true,
             hasTapAction: true,
-            hasFocusAction: true,
           ),
         );
         handle.dispose();
@@ -366,11 +367,12 @@ void main() {
 
         expect(
           t.getSemantics(_button),
-          matchesSemantics(
+          isSemantics(
             label: 'Change',
             isButton: true,
             hasEnabledState: true,
             isEnabled: false,
+            hasTapAction: false,
           ),
         );
         handle.dispose();

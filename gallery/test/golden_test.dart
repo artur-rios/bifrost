@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:bifrost_gallery/main.dart';
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
     show RenderRepaintBoundary, debugDisableShadows;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
@@ -219,6 +220,11 @@ void main() {
         await expectLater(
           find.byType(GalleryApp),
           matchesGoldenFile('goldens/shell_${mode.name}_$width.png'),
+          reason:
+              'The reference is the Shell page as the shell draws its own '
+              'bar (shell_${mode.name}_$width.png). --update-goldens does not '
+              'rewrite it from this screen-owned drawing: this test is '
+              'skipped then. Fix the drawing, or update the Shell page.',
         );
       });
     }
@@ -240,15 +246,16 @@ void main() {
         final origin = t.getTopLeft(strip);
 
         // Only one control holds the focus at a time: focus each in turn,
-        // keep its cell, and put the four cells together.
+        // keep its cell, and put the cells together.
         final shots = <ui.Image>[];
         final cells = <Rect>[];
         for (var i = 0; i < _FocusStrip.cells; i++) {
           if (i < nodes.length) {
             nodes[i].requestFocus();
           } else {
-            // The segmented button takes no focus node: the selected (first)
-            // segment is next in the traversal after the list tile.
+            // The link button and the segmented button take no focus node:
+            // the link is next in the traversal after the list tile, and the
+            // selected (first) segment after the link.
             await t.sendKeyEvent(LogicalKeyboardKey.tab);
           }
           await _settle(t);
@@ -276,10 +283,91 @@ void main() {
       });
     }
   }
+
+  // The link button's other states: hovered with a mouse under the desktop
+  // theme, pressed with a finger under the touch one.
+  for (final mode in _modes) {
+    for (final state in <String>['hovered', 'pressed']) {
+      _golden('GivenALinkButton${_title(state)}_WhenRendered'
+          '${_title(mode.name)}_ThenItMatchesItsGolden', (t) async {
+        _window(t, 360, 760);
+        final touch = state == 'pressed';
+        await t.pumpWidget(_LinkCell(mode: mode, touch: touch));
+        final link = find.byType(BifrostLinkButton);
+
+        TestGesture? finger;
+        if (touch) {
+          finger = await t.startGesture(t.getCenter(link));
+        } else {
+          final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+          addTearDown(mouse.removePointer);
+          await mouse.addPointer(location: Offset.zero);
+          await mouse.moveTo(t.getCenter(link));
+        }
+        await _settle(t);
+
+        await expectLater(
+          find.byKey(_LinkCell.boundary),
+          matchesGoldenFile('goldens/link_button_${state}_${mode.name}.png'),
+        );
+        await finger?.up();
+        await _settle(t);
+      });
+    }
+  }
 }
 
-/// A focused filled button, checkbox, list tile and selected segment, one
-/// cell each, on the page background.
+/// A link button alone, in a cell of the focus strip's size, on the page
+/// background.
+class _LinkCell extends StatelessWidget {
+  const _LinkCell({required this.mode, required this.touch});
+
+  final ThemeMode mode;
+  final bool touch;
+
+  static const Key boundary = ValueKey('link');
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      themeMode: mode,
+      theme: BifrostTheme.light(
+        accent: BifrostAccents.heimdall,
+        touchTargets: touch,
+      ),
+      darkTheme: BifrostTheme.dark(
+        accent: BifrostAccents.heimdall,
+        touchTargets: touch,
+      ),
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: RepaintBoundary(
+            key: boundary,
+            child: Builder(
+              builder: (context) => Material(
+                color: BifrostColors.of(context).background,
+                child: Padding(
+                  padding: const EdgeInsets.all(
+                    BifrostSpace.s8 + _FocusStrip._cellPadding,
+                  ),
+                  child: BifrostLinkButton(
+                    onPressed: () {},
+                    label: const Text('Change details'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A focused filled button, checkbox, list tile, link button and selected
+/// segment, one cell each, on the page background.
 class _FocusStrip extends StatelessWidget {
   const _FocusStrip({
     required this.mode,
@@ -294,7 +382,7 @@ class _FocusStrip extends StatelessWidget {
   final List<FocusNode> nodes;
 
   static const Key boundary = ValueKey('strip');
-  static const int cells = 4;
+  static const int cells = 5;
 
   /// Room around a control for its ring, 2 px out and 2 px wide.
   static const double _cellPadding = BifrostSpace.s8;
@@ -364,6 +452,13 @@ class _FocusStrip extends StatelessWidget {
                         ),
                         cell(
                           3,
+                          BifrostLinkButton(
+                            onPressed: () {},
+                            label: const Text('Change details'),
+                          ),
+                        ),
+                        cell(
+                          4,
                           SegmentedButton<String>(
                             segments: const <ButtonSegment<String>>[
                               ButtonSegment<String>(
