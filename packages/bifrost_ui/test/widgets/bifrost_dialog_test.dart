@@ -1,12 +1,20 @@
 import 'dart:async';
 
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:bifrost_ui/testing.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/pump.dart';
 
 const _long = 'A long title that has to wrap on a phone at double the size';
+
+/// Fortuna's form title, which needs two lines at 360 px.
+const _twoLines = 'New recurring commitment';
+
+const _tooLong =
+    'A title far too long for a full-screen form to show on two lines';
 
 /// Pumps an app whose home holds a nested [Navigator] above a bar the outer
 /// route draws, as a shell with its own navigator does, and returns a context
@@ -81,6 +89,12 @@ String _name(BifrostDialogSize size) => switch (size) {
   BifrostDialogSize.confirmation => 'Confirmation',
   BifrostDialogSize.form => 'Form',
 };
+
+/// The title's paragraph in the full-screen form's app bar.
+RenderParagraph _titleParagraph(WidgetTester t, String title) =>
+    t.renderObject<RenderParagraph>(
+      find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+    );
 
 /// Pumps an app with a button that opens the dialog and stores its result.
 Future<void> _open(
@@ -477,4 +491,92 @@ void main() {
       );
     },
   );
+
+  // Measured in the bundled fonts, where a title wraps where an app's does:
+  // the test font's square glyphs are far wider.
+  group('the title of a full-screen form', () {
+    setUpAll(loadBifrostFonts);
+
+    testWidgets('GivenATitleTooWideForOneLine_WhenACompactFormIsShown_'
+        'ThenItTakesTwoLines', (t) async {
+      sizeWindow(t, 360);
+
+      await _open(t, size: BifrostDialogSize.form, title: _twoLines);
+
+      expect(t.takeException(), isNull);
+      final paragraph = _titleParagraph(t, _twoLines);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      // Two lines of the headline's 28 px.
+      expect(paragraph.size.height, closeTo(56, 0.01));
+      final bar = t.getRect(find.byType(AppBar));
+      final title = t.getRect(find.text(_twoLines));
+      expect(bar.height, 56);
+      expect(title.top, greaterThanOrEqualTo(bar.top - 0.01));
+      expect(title.bottom, lessThanOrEqualTo(bar.bottom + 0.01));
+      // The close button stays centred on the bar, as with one line.
+      expect(
+        t.getCenter(find.byTooltip('Close')).dy,
+        closeTo(bar.center.dy, 0.01),
+      );
+    });
+
+    testWidgets('GivenATitleTooLongForTwoLines_WhenACompactFormIsShown_'
+        'ThenItEndsInAnEllipsis', (t) async {
+      sizeWindow(t, 360);
+
+      await _open(t, size: BifrostDialogSize.form, title: _tooLong);
+
+      expect(t.takeException(), isNull);
+      final paragraph = _titleParagraph(t, _tooLong);
+      expect(paragraph.maxLines, 2);
+      expect(paragraph.overflow, TextOverflow.ellipsis);
+      expect(paragraph.didExceedMaxLines, isTrue);
+      expect(paragraph.size.height, closeTo(56, 0.01));
+      expect(t.getSize(find.byType(AppBar)).height, 56);
+    });
+
+    for (final textScale in [1.0, 2.0]) {
+      testWidgets('GivenAShortTitleAtText${textScale}x_WhenACompactFormIsShown_'
+          'ThenTheBarKeepsItsHeight', (t) async {
+        sizeWindow(t, 360);
+
+        await _open(t, size: BifrostDialogSize.form, textScale: textScale);
+
+        expect(t.getSize(find.byType(AppBar)).height, 56);
+        expect(
+          t.getCenter(find.byTooltip('Close')).dy,
+          t.getCenter(find.text('Delete user')).dy,
+        );
+      });
+    }
+
+    testWidgets(
+      'GivenATwoLineTitleAtLargeText_WhenACompactFormIsShown_ThenTheBarHoldsIt',
+      (t) async {
+        sizeWindow(t, 360);
+
+        await _open(
+          t,
+          size: BifrostDialogSize.form,
+          title: _twoLines,
+          textScale: 2,
+        );
+
+        expect(t.takeException(), isNull);
+        final paragraph = _titleParagraph(t, _twoLines);
+        expect(paragraph.didExceedMaxLines, isFalse);
+        final bar = t.getRect(find.byType(AppBar));
+        final title = t.getRect(find.text(_twoLines));
+        // AppBar draws its title at 1.34 times at most: two lines of 28 px.
+        expect(title.height, closeTo(2 * 28 * 1.34, 1));
+        expect(title.top, greaterThanOrEqualTo(bar.top - 0.01));
+        expect(title.bottom, lessThanOrEqualTo(bar.bottom + 0.01));
+        // The close button stays centred on the bar.
+        expect(
+          t.getCenter(find.byTooltip('Close')).dy,
+          closeTo(bar.center.dy, 0.01),
+        );
+      },
+    );
+  });
 }

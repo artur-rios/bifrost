@@ -1,7 +1,16 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../layout/window_class.dart';
 import '../tokens.g.dart';
+
+/// The largest text scale [AppBar] draws its title at.
+const double _appBarTitleMaxScale = 1.34;
+
+/// The most lines a full-screen form's title takes before it ends in an
+/// ellipsis.
+const int _formTitleMaxLines = 2;
 
 /// How much a dialog holds: a short [confirmation] or a [form].
 enum BifrostDialogSize { confirmation, form }
@@ -177,48 +186,90 @@ class _FullScreenForm extends StatelessWidget {
   final Widget content;
   final List<Widget>? actions;
 
+  /// The toolbar's height for a bar [width] wide: the theme's, which holds
+  /// two lines of the title at the normal text size, or the title's own
+  /// when a larger text size wraps it taller than that. A one-line title
+  /// never grows the bar.
+  double _toolbarHeight(BuildContext context, double width) {
+    final bar = AppBarTheme.of(context);
+    final height = bar.toolbarHeight ?? kToolbarHeight;
+    // The width AppBar gives its title: the bar less its side safe area,
+    // the close button's box and the spacing on both sides of the title.
+    final spacing = bar.titleSpacing ?? NavigationToolbar.kMiddleSpacing;
+    final titleWidth =
+        width -
+        MediaQuery.paddingOf(context).horizontal -
+        (bar.leadingWidth ?? kToolbarHeight) -
+        2 * spacing;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: title,
+        style: bar.titleTextStyle ?? Theme.of(context).textTheme.titleLarge,
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context)
+          .clamp(maxScaleFactor: _appBarTitleMaxScale),
+      maxLines: _formTitleMaxLines,
+      ellipsis: '\u2026',
+    )..layout(maxWidth: max(0, titleWidth));
+    final titleHeight = painter.height;
+    painter.dispose();
+
+    return max(height, titleHeight);
+  }
+
   @override
   Widget build(BuildContext context) {
     // The Scaffold shrinks its body above the keyboard, so the actions at the
     // bottom of it stay in view.
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.close),
-          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-          onPressed: () => Navigator.of(context).pop(),
+    return LayoutBuilder(
+      builder: (context, constraints) => Scaffold(
+        appBar: AppBar(
+          toolbarHeight: _toolbarHeight(context, constraints.maxWidth),
+          leading: IconButton(
+            icon: const Icon(Icons.close),
+            tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+            onPressed: () => Navigator.of(context).pop(),
+          ),
+          // A title too long for one line wraps onto a second before it is
+          // cut, as Fortuna's "New recurring commitment" does at 360 px.
+          title: Text(
+            title,
+            maxLines: _formTitleMaxLines,
+            softWrap: true,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-        title: Text(title),
-      ),
-      // The safe area wraps the whole column, so that the content stops above
-      // the gesture bar too when there are no actions.
-      body: SafeArea(
-        top: false,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(BifrostSpace.s16),
-                child: content,
-              ),
-            ),
-            // Full width, one under another, in their order: the primary
-            // action comes last, lowest, nearest the thumb.
-            if (actions != null && actions!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.all(BifrostSpace.s16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    for (var i = 0; i < actions!.length; i++) ...<Widget>[
-                      if (i > 0) const SizedBox(height: BifrostSpace.s8),
-                      actions![i],
-                    ],
-                  ],
+        // The safe area wraps the whole column, so that the content stops above
+        // the gesture bar too when there are no actions.
+        body: SafeArea(
+          top: false,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(BifrostSpace.s16),
+                  child: content,
                 ),
               ),
-          ],
+              // Full width, one under another, in their order: the primary
+              // action comes last, lowest, nearest the thumb.
+              if (actions != null && actions!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.all(BifrostSpace.s16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (var i = 0; i < actions!.length; i++) ...<Widget>[
+                        if (i > 0) const SizedBox(height: BifrostSpace.s8),
+                        actions![i],
+                      ],
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
