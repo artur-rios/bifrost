@@ -11,6 +11,7 @@ import 'components/motion.dart';
 import 'components/navigation.dart';
 import 'components/surfaces.dart';
 import 'text_theme.dart';
+import 'type_style.dart';
 
 /// Builds the [ThemeData] of an app from its [BifrostAccent].
 ///
@@ -85,6 +86,9 @@ abstract final class BifrostTheme {
       scaffoldBackgroundColor: colors.background,
       dividerColor: colors.border,
       fontFamily: BifrostFonts.sans,
+      // Material's own text themes (primaryTextTheme) fall back as the
+      // type scale's styles do.
+      fontFamilyFallback: bifrostFontFallback,
       package: BifrostFonts.package,
       textTheme: bifrostTextTheme(colors),
       extensions: [colors],

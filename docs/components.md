@@ -469,6 +469,10 @@ Text(apiKey, style: BifrostTextStyles.mono)
 Every entry of the scale is also in `BifrostTypeScale` (size, line height, weight, tracking), for example
 `BifrostTypeScale.navLabel`, the style of navigation labels.
 
+Every style of the theme names the bundled JetBrains Mono as its `fontFamilyFallback`, so a glyph Geist
+lacks (✓, ⋮, ✕; Geist has → and …) is drawn from the mono before the platform's fonts, and the web fetches no
+fallback font from a CDN for it.
+
 ## Static pages
 
 `package:bifrost_ui/static.dart` has the generated CSS as Dart strings, `bifrostCss` (both themes) and

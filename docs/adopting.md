@@ -185,6 +185,9 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 
 Goldens that pin colours or layout change with the redesign: update them, and name them in the pull request.
 
+A glyph Geist lacks is drawn from the bundled JetBrains Mono, the theme's fallback; a glyph neither bundled
+font has still falls back to the system's fonts on a device, and draws as a box in a widget test.
+
 ### 5. CI
 
 Nothing to configure: the pubspec names the public mirror, which Jenkins's checks, the Docker builds and

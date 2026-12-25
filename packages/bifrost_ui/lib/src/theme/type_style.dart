@@ -2,6 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../tokens.g.dart';
 
+/// The bundled family a glyph missing from a style's own is drawn from,
+/// named as a [TextStyle] of the package names it.
+const List<String> bifrostFontFallback = <String>[BifrostFonts.mono];
+
 /// The [TextStyle] of the type-scale entry [t] in the bundled [family]
 /// (Geist unless given), in [color]; without one it takes the ambient colour.
 ///
@@ -12,6 +16,10 @@ import '../tokens.g.dart';
 /// shell's app bar title does between the headline and the display sizes;
 /// `TextStyle.lerp` asserts on two styles with different `inherit` values.
 /// Without a colour the style inherits, to take the ambient one.
+///
+/// A glyph Geist lacks (✓, ⋮, ✕) is drawn from the bundled JetBrains Mono,
+/// its fallback, before the platform's fonts: on the web Flutter would
+/// otherwise fetch a fallback font from a CDN.
 ///
 /// A complete style also carries what the locale's geometry and Material's
 /// typography would give it, the alphabetic baseline and no decoration:
@@ -28,6 +36,8 @@ TextStyle bifrostTypeStyle(
     textBaseline: complete ? TextBaseline.alphabetic : null,
     decoration: complete ? TextDecoration.none : null,
     fontFamily: family,
+    // Prefixed with the package, as the family is.
+    fontFamilyFallback: bifrostFontFallback,
     package: BifrostFonts.package,
     fontSize: t.size,
     height: t.height / t.size,

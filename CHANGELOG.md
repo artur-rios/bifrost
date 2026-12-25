@@ -22,6 +22,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   their own goldens. An app's existing `Slider`s take this look on upgrading; a local `SliderTheme` still wins
   over it, so an app drops its own to take the shared look.
 
+### Fixed
+
+- A glyph Geist lacks (✓, ⋮, ✕) is drawn from the bundled JetBrains Mono: every style of the theme, the text
+  theme's, Material's own text themes and `BifrostTextStyles`, names it as its `fontFamilyFallback`. Before,
+  the platform's fonts drew it on a device, and on the web Flutter fetched a fallback font from a CDN.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added
