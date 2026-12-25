@@ -47,6 +47,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   second; in 0.1.0 it was cut on one line ("New recurring commitment" at 360 px). The bar keeps its 56 px,
   which two lines fill at the normal text size, so a one-line title draws as before; at a larger text size a
   title on two lines grows the bar to hold them.
+- A page bar's display title that does not fit on one line steps down instead of being cut: from the
+  expanded class up from 52 px to 40, then, as in the medium class, to the standard bar's headline (21);
+  only a title too long even for the headline ends in an ellipsis. In 0.1.0 it was cut at the display size
+  ("Two-factor authentication" with a back button in a 1024 px window), where an app's own standard bar
+  never cut it. It is measured in the room the bar really leaves it, its leading widget and actions taken
+  out, at the bar's clamped text scale. The toolbar keeps its height, a title that fits draws as before, and
+  a resize across a step keeps the bar's and the page's state. Only a `Text` title steps (a `Text.rich` too,
+  unless it holds a `WidgetSpan`); another title widget, or an `AppBar` with its own `titleTextStyle`, is
+  drawn as given. Applies to the shell's own `appBar:` and to `bifrostPageBar`.
 - Turning a phone on its side, or any resize between the compact layout and the one from the medium window
   class up (600 px wide when the scaffold reads the width), no longer resets the page inside
   `BifrostScaffold`: a text field keeps its text and focus and a list its scroll position. Apps no longer
