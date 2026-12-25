@@ -21,6 +21,16 @@ Future<void> _pump(WidgetTester t, Widget child, {ThemeData? theme}) {
   );
 }
 
+/// The light field outline tone (`fieldBorder`) against each tone a control
+/// sits on: 3:1 or more on the panel tones, 2.90:1 on the container.
+const Map<String, double> _lightOutlineRatios = <String, double>{
+  'background': 3.69,
+  'surface': 3.69,
+  'raised': 3.24,
+  'ground': 3.12,
+  'container': 2.90,
+};
+
 Material _materialOf(WidgetTester t, Finder of) {
   return t.widget<Material>(
     find.descendant(of: of, matching: find.byType(Material)).first,
@@ -1008,6 +1018,9 @@ void main() {
         final light = theme.brightness == Brightness.light;
         for (final (tone, surface) in [
           ('background', c.background),
+          ('surface', c.surface),
+          ('raised', c.raised),
+          ('ground', c.ground),
           ('container', c.container),
         ]) {
           final reason = '${theme.brightness.name} $accent on $tone';
@@ -1022,13 +1035,17 @@ void main() {
             reason: reason,
           );
           final inactive = contrast(slider.inactiveTrackColor!, surface);
-          if (light && surface == c.container) {
-            // The unfilled part is the field outline's tone, which is
-            // 2.90:1 on the light container. It need not be 3:1: the thumb
-            // and the filled part carry the value, and both pass there.
-            // A darker neutral (muted) would match the accent's lightness
-            // (1.01:1 against heimdall) and hide where the fill ends.
-            expect(inactive, closeTo(2.90, 0.005), reason: reason);
+          if (light) {
+            // The unfilled part is the field outline's tone, the neutral of
+            // an unchecked checkbox's and radio's outline, so that every
+            // unfilled control reads alike. A slider sits on a panel tone,
+            // where it is 3:1 or more; on the light container it is 2.90:1,
+            // as those outlines are.
+            expect(
+              inactive,
+              closeTo(_lightOutlineRatios[tone]!, 0.005),
+              reason: '$reason: the field outline tone, pinned',
+            );
           } else {
             expect(inactive, greaterThanOrEqualTo(3), reason: reason);
           }
@@ -1042,7 +1059,7 @@ void main() {
       final c = theme.extension<BifrostColors>()!;
       final slider = theme.sliderTheme;
       expect(slider.disabledThumbColor, isNotNull, reason: name);
-      expect(slider.disabledThumbColor, isNot(slider.thumbColor));
+      expect(slider.disabledThumbColor, isNot(slider.thumbColor), reason: name);
       expect(
         slider.disabledActiveTrackColor,
         isNot(slider.activeTrackColor),

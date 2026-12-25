@@ -64,11 +64,13 @@ Things an adopter should know, because they differ from stock Material:
   `CheckboxListTile` or `RadioListTile`: its control already shows the choice.
 - A switch's thumb is `muted` when off, on the `container` track with a `fieldBorder` outline.
 - A slider is Material's classic one: a round thumb and the filled part in the accent on a thin track
-  (`BifrostSizes.sliderTrack`, 4 px) with round ends. The unfilled part is `fieldBorder`, 3:1 on every panel
-  tone; on the light `container` it is 2.9:1, and the thumb and the filled part carry the value there. Its
-  overlay, a circle `BifrostSizes.minTarget` across, is its target. Disabled, the thumb is `muted` and the
-  track dimmed. The value of a slider with divisions shows as a tooltip does, on the `inverse` surface. A
-  slider needs no `SliderTheme` of its own: an app drops the one it had.
+  (`BifrostSizes.sliderTrack`, 4 px) with round ends. The unfilled part is `fieldBorder`, the outline of an
+  unchecked checkbox or radio, so every unfilled control reads alike: 3:1 or more on the panel tones a slider
+  sits on, 2.90:1 on the light `container`, as those outlines are. Its hit area is its whole box,
+  `BifrostSizes.minTarget` (48 px) high, the height of its overlay, the circle drawn around a hovered, dragged
+  or focused thumb. Disabled, the thumb is `muted` and the track dimmed. A slider with divisions shows its
+  value as it moves only when the app passes a `label`: the value indicator takes the tooltip's colours and
+  text style, in Material's own shape. A slider needs no `SliderTheme`: an app drops its own.
 - A data table's columns are `BifrostSpace.s24` apart, not Material's 56, so a four-column table fits a
   medium window.
 - The headline is one size, 21/28 (`BifrostTypeScale.headline`), in every window class. The display style has three sizes (compact,
@@ -85,9 +87,10 @@ Things an adopter should know, because they differ from stock Material:
     `BifrostThemeModeControl`, which shows no check, the filled glyph) still marks it as selected.
   - Text fields and selects: the outline turns accent and `BifrostSizes.focusRing` wide, on the field's
     edge.
-  - Checkboxes, radios, switches, sliders (around the thumb), list tiles, table rows, navigation bar and
-    rail items, tabs and menu items: the focus overlay, the text colour at the `focusOverlay` opacity (`BifrostColors.focusOverlay`,
-    also `ThemeData.focusColor`). Text on it is gated at 4.5:1; muted text on it is not, and is lower.
+  - Checkboxes, radios, switches, sliders (around the thumb), list tiles, table rows, navigation bar and rail
+    items, tabs and menu items: the focus overlay, the text colour at the `focusOverlay` opacity
+    (`BifrostColors.focusOverlay`, also `ThemeData.focusColor`). Text on it is gated at 4.5:1; muted text on
+    it is not, and is lower.
 - The selected segment of a segmented control is drawn in the accent on the accent tint, so its state is
   not carried by the tint alone.
 - A selected list tile reads in the text colour, title and subtitle alike, on the `container` tone. A list
@@ -192,9 +195,9 @@ BifrostScaffold(
 ```
 
 - In a compact window it spans the window above the bottom bar, with a line of the `border` colour above it
-  (the footer starts under it, so its first row is its own) and another between it and the bar, as the bar
-  has alone. The bar keeps clear of the system's bottom inset;
-  without a bar (a single destination) the footer does.
+  (the footer starts under it, so its first row is its own) and another between it and the bar, as the bar has
+  alone. The bar keeps clear of the system's bottom inset; without a bar (a single destination) the footer
+  does.
 - From medium up it is a floating panel of its own (a `BifrostPanel`) under the rail and the content panel:
   from the rail's left edge to the content's right edge, `BifrostSizes.panelGap` below them and from the
   window's edges, inside the same safe area.
@@ -203,8 +206,8 @@ BifrostScaffold(
 - It paints no background of its own: the shell's surface is behind it, the bar's in a compact window and the
   panel's from medium up. Its ink draws on that surface.
 - Snack bars (`BifrostToast` included) float above it.
-- A footer that comes and goes (null, then a widget) rebuilds the compact navigation bar, and keyboard focus on
-  one of its destinations is lost: an app keeps its footer in place and changes what is in it.
+- A footer that comes and goes (null, then a widget) rebuilds the compact navigation bar, and keyboard focus
+  on one of its destinations is lost: an app keeps its footer in place and changes what is in it.
 - Its State is kept when the window changes class, as the body's is: a playing animation or a slider being
   dragged is not reset. It reads the shell's window class (`context.bifrostWindowClass`,
   `context.bifrostPageInset`).

@@ -131,11 +131,10 @@ class BifrostScaffold extends StatefulWidget {
   ///
   /// Its height is its own: in a compact window the body ends on its line,
   /// and from medium up the content panel ends [BifrostSizes.panelGap] above
-  /// the footer's. It paints no
-  /// background: the shell's surface is behind it, the bar's in a compact
-  /// window and the panel's from medium up. Snack bars float above it. Its
-  /// State is kept when the window changes class, as the [body]'s is, and it
-  /// reads the shell's window class.
+  /// the footer's. It paints no background: the shell's surface is behind
+  /// it, the bar's in a compact window and the panel's from medium up. Snack
+  /// bars float above it. Its State is kept when the window changes class,
+  /// as the [body]'s is, and it reads the shell's window class.
   final Widget? footer;
 
   /// Null reads the class from the width.

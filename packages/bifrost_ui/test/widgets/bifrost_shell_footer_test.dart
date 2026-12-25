@@ -297,8 +297,12 @@ void main() {
               )
               .first,
         );
-        final footer = t.getRect(find.byKey(_footerKey));
-        expect(toast.bottom, lessThanOrEqualTo(footer.top));
+        // Clear of the footer's whole slot: its line in a compact window, its
+        // panel from medium up.
+        final footerTop = width < BifrostBreakpoints.medium
+            ? _compactFooterTop(t)
+            : _panelOf(t, find.byKey(_footerKey)).top;
+        expect(toast.bottom, lessThanOrEqualTo(footerTop));
         if (width >= BifrostBreakpoints.medium) {
           // Width-limited and centred over the window, it still clears the
           // footer's panel.

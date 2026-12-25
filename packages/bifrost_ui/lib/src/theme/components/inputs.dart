@@ -170,8 +170,9 @@ ThemeData applyInputs(
       tickMarkShape: const RoundSliderTickMarkShape(),
       activeTrackColor: c.accent,
       thumbColor: c.accent,
-      // The field outline's tone: 3:1 on every panel tone, and apart from
-      // the accent, so the fill shows where it ends.
+      // The field outline's tone, the unchecked checkbox's and radio's, so
+      // every unfilled control reads alike: 3:1 or more on the panel tones a
+      // slider sits on, 2.90:1 on the light container as those outlines are.
       inactiveTrackColor: c.fieldBorder,
       // The marks of divisions are cut out of the track.
       activeTickMarkColor: c.onAccent,
