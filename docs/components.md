@@ -110,7 +110,8 @@ BifrostTheme.light(accent: BifrostAccents.heimdall, touchTargets: true)
 
 Each wraps or composes the Material widget an app already uses: `BifrostScaffold` builds a `NavigationBar` or
 a `NavigationRail`, `BifrostAdaptiveCollection` builds a `DataTable` or `Card`s, `BifrostToast` shows a
-`SnackBar`, `showBifrostDialog` shows an `AlertDialog`, and the theme-mode control is a `SegmentedButton`.
+`SnackBar`, `showBifrostDialog` shows an `AlertDialog`, the link button is a `TextButton`, and the theme-mode
+control is a `SegmentedButton`.
 None replaces its Material widget with a look-alike.
 
 The examples below are fragments: `context` is the one of a widget under a `MaterialApp` that uses a Bifrost
@@ -293,6 +294,23 @@ A small pill with an icon and a label in the colour of its tone. `BifrostTone` i
 ```dart
 const BifrostStatusPill(label: 'Active', tone: BifrostTone.success)
 ```
+
+### BifrostLinkButton
+
+An inline action on a keyline: a "Change details" beside a heading, a row of actions under a card's text.
+It is a `TextButton` (`TextButton.icon` with an `icon:`) whose label, or icon, starts at the leading edge
+of its box, so it lines up with the text around it; a `TextButton` puts its label 22 px in. Hover and press
+underline the label and paint nothing outside it. Keyboard focus draws the ring the other buttons have,
+which, like theirs, extends up to 4 px past the box (2 px of gap, 2 px of ring): leave it the usual room, and do
+not clip it. The whole box taps, and nothing outside it: at least 48 by 48 under the touch theme, as high as
+a text button under the desktop one.
+
+```dart
+BifrostLinkButton(onPressed: edit, label: const Text('Change details'))
+BifrostLinkButton(onPressed: invite, icon: const Icon(Icons.add), label: const Text('Add a member'))
+```
+
+A dialog's actions and a toolbar keep `TextButton`, whose padding is part of their layout.
 
 ### BifrostThemeModeControl
 

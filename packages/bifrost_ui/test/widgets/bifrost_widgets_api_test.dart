@@ -303,6 +303,36 @@ void main() {
     });
   });
 
+  group('link button', () {
+    testWidgets(
+      'GivenTheLibrary_WhenALinkButtonIsBuiltWithALabelAndAnIcon_ThenItIsMaterialsTextButton',
+      (t) async {
+        var presses = 0;
+        await pumpBody(
+          t,
+          Center(
+            child: BifrostLinkButton(
+              key: const ValueKey('link'),
+              onPressed: () => presses++,
+              icon: const Icon(Icons.edit),
+              label: const Text('Change details'),
+            ),
+          ),
+        );
+
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('link')),
+            matching: find.byWidgetPredicate((w) => w is TextButton),
+          ),
+          findsOneWidget,
+        );
+        await t.tap(find.text('Change details'));
+        expect(presses, 1);
+      },
+    );
+  });
+
   test(
     'GivenTheStaticLibrary_WhenImported_ThenItCarriesTheCssAndEveryAccent',
     () {

@@ -65,6 +65,54 @@ class _ActionsPageState extends State<ActionsPage> {
             ],
           ),
         ),
+        GallerySection(
+          title: 'Link',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              // Links have no edge of their own: a wider gap than the other
+              // buttons' keeps two of them from reading as one phrase.
+              Wrap(
+                spacing: BifrostSpace.s24,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  BifrostLinkButton(
+                    onPressed: noop,
+                    label: const Text('Change details'),
+                  ),
+                  BifrostLinkButton(
+                    onPressed: noop,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add a member'),
+                  ),
+                  const BifrostLinkButton(
+                    onPressed: null,
+                    label: Text('Disabled'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: BifrostSpace.s16),
+              // On a keyline: the heading, the text and the actions start at
+              // the same edge.
+              Text('Billing', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: BifrostSpace.s4),
+              const Text('Paid monthly by card. The next invoice is on 1 May.'),
+              Wrap(
+                spacing: BifrostSpace.s24,
+                children: <Widget>[
+                  BifrostLinkButton(
+                    onPressed: noop,
+                    label: const Text('Change plan'),
+                  ),
+                  BifrostLinkButton(
+                    onPressed: noop,
+                    label: const Text('View invoices'),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
         const GallerySection(
           title: 'Disabled',
           child: GalleryWrap(

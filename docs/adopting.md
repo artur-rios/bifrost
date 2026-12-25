@@ -92,6 +92,13 @@ through `BifrostDestination.key`. Use `BifrostPageHeader`, the state views, `Bif
 follow its content), `BifrostToast` and `BifrostStatusPill` where the app has an equivalent. They are all in
 [components.md](components.md).
 
+An inline action on a keyline, a "Change details" beside a heading or a row of actions under a card's
+text, is a `BifrostLinkButton`: its label starts at the leading edge of its own box, so it lines up with the
+text above it, and the whole box taps (at least 48 by 48 on touch). Do not pull a `TextButton` into line with
+a negative offset or a padding of the app's own: the label moves, but its hit area and its highlight stay
+where they were. A dialog's actions and a toolbar keep `TextButton`; there its padding is part of the
+layout.
+
 An app that keeps window-class boundaries of its own passes its class to `BifrostScaffold` as
 `windowClass:`; the scaffold publishes it in a `BifrostWindowClassScope`, so the header, the collections and
 the dialogs follow it. Text set in a monospace family becomes `BifrostTextStyles.mono`.
