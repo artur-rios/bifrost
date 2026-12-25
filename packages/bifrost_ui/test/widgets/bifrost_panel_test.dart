@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../support/pump.dart';
 
 const double _panelSize = 200;
+const Color _overflowColor = Color(0xFF123456);
 
 Future<void> _pumpPanel(
   WidgetTester t, {
@@ -22,7 +23,7 @@ Future<void> _pumpPanel(
   );
 }
 
-/// The render objects from the field's up to the panel's, by type.
+/// The render objects from the field's up to the panel's own, by type.
 List<Type> _renderChain(WidgetTester t) {
   final panel = t.renderObject(find.byType(BifrostPanel));
   final chain = <Type>[];
@@ -32,6 +33,7 @@ List<Type> _renderChain(WidgetTester t) {
     node = node.parent;
   }
   expect(node, same(panel), reason: 'the field is not inside the panel');
+  chain.add(panel.runtimeType);
 
   return chain;
 }
@@ -86,14 +88,14 @@ void main() {
   testWidgets(
     'GivenANonFloatingPanel_WhenPainted_ThenItsCornersAreSquareAndItDoesNotClip',
     (t) async {
-      // A child that paints past the panel's edges.
+      // A child that paints past the panel's edges, centred on it.
       await _pumpPanel(
         t,
         floating: false,
         child: const OverflowBox(
           maxWidth: _panelSize * 2,
           maxHeight: _panelSize * 2,
-          child: SizedBox.expand(),
+          child: ColoredBox(color: _overflowColor, child: SizedBox.expand()),
         ),
       );
 
@@ -116,6 +118,19 @@ void main() {
             Offset(0.5, _panelSize - 0.5),
             Offset(_panelSize - 0.5, _panelSize - 0.5),
           ],
+        ),
+      );
+      // The child is drawn whole, past the panel's bounds on every side.
+      expect(
+        panel,
+        paints..rect(
+          rect: const Rect.fromLTWH(
+            -_panelSize / 2,
+            -_panelSize / 2,
+            _panelSize * 2,
+            _panelSize * 2,
+          ),
+          color: _overflowColor,
         ),
       );
       expect(panel, paintsExactlyCountTimes(#clipPath, 0));

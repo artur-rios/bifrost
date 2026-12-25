@@ -14,11 +14,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
-- Turning a phone on its side, or any resize across 600 px, no longer resets the page inside
+- Turning a phone on its side, or any resize between the compact layout and the one from the medium window
+  class up (600 px wide when the scaffold reads the width), no longer resets the page inside
   `BifrostScaffold`: a text field keeps its text and focus and a list its scroll position. Apps no longer
   need their own `GlobalKey` on the body; one that has it keeps working.
-- Changing `BifrostPanel`'s `floating` no longer swaps the surface under what the panel holds: the child
-  stays where it is, rather than being moved to a new surface and kept only by a private key of Material's.
+- Changing `BifrostPanel`'s `floating` keeps the same surface around what the panel holds: nothing under it
+  is moved or rebuilt. The corners now animate between rounded and square, over the 200 ms Material
+  animates a shape in; in 0.1.0 the switch was instant.
 
 ## [0.1.0] - 2026-12-25
 

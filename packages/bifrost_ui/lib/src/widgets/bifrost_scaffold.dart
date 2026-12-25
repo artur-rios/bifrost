@@ -70,14 +70,15 @@ class BifrostDestination {
 /// From medium up there are two [Scaffold]s: the outer one holds the rail and
 /// the panel, the inner one, in the panel, the app bar, the [body] and the
 /// floating action button. `Scaffold.of` from the body reaches the inner one;
-/// a snack bar shows in the outer one, across the window.
+/// a snack bar (`BifrostToast` included) shows in the outer one: at the
+/// bottom of the window, centred on the window rather than on the panel.
 ///
 /// The [body] keeps its State when the window changes class (a phone turned
 /// to its side): the shell moves it, under a key of its own, from one layout
 /// to the other, so a field keeps its text and focus and a list its scroll
-/// position. The app bar is rebuilt in the other layout: its own widgets
-/// ([AppBar.title], [AppBar.actions]) are the app's to key, with a
-/// [GlobalKey], where one holds state that must outlive the change.
+/// position. The app bar and the floating action button are rebuilt in the
+/// other layout, so a stateful widget in them that must outlive the change
+/// needs the app's own [GlobalKey].
 class BifrostScaffold extends StatefulWidget {
   const BifrostScaffold({
     super.key,

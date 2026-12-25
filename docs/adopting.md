@@ -96,16 +96,17 @@ An app that keeps window-class boundaries of its own passes its class to `Bifros
 `windowClass:`; the scaffold publishes it in a `BifrostWindowClassScope`, so the header, the collections and
 the dialogs follow it. Text set in a monospace family becomes `BifrostTextStyles.mono`.
 
-From 600 px up the shell nests two `Scaffold`s: the outer one holds the rail and the panel, the inner one,
-in the panel, the app bar, the body and the floating action button. `Scaffold.of` from the body reaches the
-inner one; a snack bar (`BifrostToast` included) shows in the outer one, across the window. Below 600 px
-there is one `Scaffold`.
+From the medium window class up (600 px wide when the scaffold reads the width) the shell nests two
+`Scaffold`s: the outer one holds the rail and the panel, the inner one, in the panel, the app bar, the body
+and the floating action button. `Scaffold.of` from the body reaches the inner one; a snack bar
+(`BifrostToast` included) shows in the outer one: at the bottom of the window, centred on the window rather
+than on the panel. Below the medium class there is one `Scaffold`.
 
 The body keeps its State when the window changes class, a phone turned on its side for one: a field keeps
 its text and focus, a list its scroll position. The app passes its page as it is, with no key of its own; a
-body the app already put under its own `GlobalKey` keeps working. The app bar is rebuilt in the other
-layout, so a stateful widget in its `title` or `actions` that must outlive the change needs the app's own
-`GlobalKey`.
+body the app already put under its own `GlobalKey` keeps working. The app bar and the floating action
+button are rebuilt in the other layout, so a stateful widget in them that must outlive the change needs the
+app's own `GlobalKey`.
 
 ### 3a. Static pages from Dart
 

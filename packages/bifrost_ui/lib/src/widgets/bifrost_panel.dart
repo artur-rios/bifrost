@@ -8,7 +8,8 @@ import '../tokens.g.dart';
 ///
 /// Flipping [floating] keeps what the panel holds: [Material] is given a
 /// shape in both forms, square and unclipped when not floating, so it builds
-/// the same interior around the child.
+/// the same interior around the child. The corners animate between rounded
+/// and square, as [Material] animates a change of shape.
 class BifrostPanel extends StatelessWidget {
   const BifrostPanel({super.key, required this.child, this.floating = true});
 
