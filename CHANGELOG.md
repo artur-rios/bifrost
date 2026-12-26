@@ -23,6 +23,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Android's notification icon in the renderer: an app marked `"notification": true` in
   `logos/logos.json` gets `android/res/drawable-<density>/ic_notification.png` at 24 to 96 px, the small
   symbol all white inside the 2 dp margin, shown on a light and a dark strip of its contact sheet.
+- The MSIX logo in the renderer: an app marked `"msix": true` in `logos/logos.json` gets
+  `windows/msix-logo.png`, the `.ico`'s rounded tile at 1240 px, the master the MSIX packager derives
+  every tile from.
 
 ## [0.1.0] - 2026-12-25
 

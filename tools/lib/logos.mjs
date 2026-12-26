@@ -17,6 +17,7 @@ function read(path) {
 
 // logos.json lists the apps; each app has symbol.svg and mono.svg, and optionally symbol-small.svg.
 // "notification": true asks for Android's notification icon, so the app must ship android.
+// "msix": true asks for the MSIX packager's master logo, so the app must ship windows.
 export function loadLogos(root = DEFAULT_ROOT) {
   const config = JSON.parse(read(join(root, 'logos.json')));
   const logos = {};
@@ -29,10 +30,15 @@ export function loadLogos(root = DEFAULT_ROOT) {
     if (notification && !platforms.includes('android')) {
       throw new Error(`logos.json: ${app} asks for a notification icon, which is Android's, but does not ship android`);
     }
+    const msix = entry.msix === true;
+    if (msix && !platforms.includes('windows')) {
+      throw new Error(`logos.json: ${app} asks for an MSIX logo, which is Windows', but does not ship windows`);
+    }
     const logo = {
       platforms,
       render: entry.render === true,
       notification,
+      msix,
       symbol: read(join(root, app, 'symbol.svg')).trim(),
       mono: read(join(root, app, 'mono.svg')).trim(),
     };

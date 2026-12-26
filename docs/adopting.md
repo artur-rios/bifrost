@@ -151,6 +151,7 @@ folder does not exist yet. Paths in a Flutter project:
 | `web/favicon.svg`, `web/favicon.png`, `web/favicon-16.png`, `web/favicon-48.png`, `web/apple-touch-icon.png` | `web/` (the first two replace the template's `favicon.png`; point `index.html` at the rest) |
 | `web/icons/*.png` | `web/icons/`, and match the names in `web/manifest.json` |
 | `windows/app_icon.ico` | `windows/runner/resources/app_icon.ico` |
+| `windows/msix-logo.png` | The file `msix_config: logo_path:` names in `pubspec.yaml` (only an app marked for an MSIX logo has it); the packager derives every tile from it |
 | `android/res/*` | `android/app/src/main/res/` (keeps `mipmap-*`, `mipmap-anydpi-v26/ic_launcher.xml` and `values/ic_launcher_background.xml`) |
 | `android/res/drawable-*/ic_notification.png` | `android/app/src/main/res/drawable-*/` (only an app marked for a notification icon has them); the app names `drawable/ic_notification` where it builds its notification, and keeps the resource from shrinking if it is only named in code |
 | `android/play-store-512.png` | The Play Console listing; it is not part of the build |

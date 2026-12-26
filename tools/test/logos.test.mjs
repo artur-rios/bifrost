@@ -28,6 +28,7 @@ test('given the logo config, when loaded, then the nine apps have a symbol and a
     assert.ok(logos[app].platforms.length > 0, app);
     assert.equal(logos[app].render, ['heimdall', 'moneta', 'fortuna', 'cerberus', 'orpheus'].includes(app), app);
     assert.equal(logos[app].notification, app === 'orpheus', app);
+    assert.equal(logos[app].msix, app === 'alexandria', app);
   }
   assert.deepEqual(logos.mosaic.platforms, ['web', 'android', 'linux', 'windows', 'tauri']);
   assert.deepEqual(logos.moneta.platforms, ['web']);
@@ -132,5 +133,16 @@ test('given a notification icon for an app without android, when loaded, then th
   );
   try {
     assert.throws(() => loadLogos(root), (e) => /orpheus/.test(e.message) && /android/.test(e.message));
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test('given an msix logo for an app without windows, when loaded, then the error names the app', () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"/>';
+  const root = tempRoot(
+    { alexandria: { platforms: ['linux'], render: false, msix: true } },
+    { 'alexandria/symbol.svg': svg, 'alexandria/mono.svg': svg },
+  );
+  try {
+    assert.throws(() => loadLogos(root), (e) => /alexandria/.test(e.message) && /windows/.test(e.message));
   } finally { rmSync(root, { recursive: true }); }
 });
