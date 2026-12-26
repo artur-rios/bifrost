@@ -3,7 +3,7 @@
   "moneta": { "platforms": ["web"], "render": true },
   "fortuna": { "platforms": ["web", "android", "linux", "windows"], "render": true },
   "cerberus": { "platforms": ["web", "android", "linux", "windows"], "render": true },
-  "orpheus": { "platforms": ["android", "linux", "windows"], "render": false, "notification": true },
+  "orpheus": { "platforms": ["android", "linux", "windows"], "render": true, "notification": true },
   "alexandria": { "platforms": ["linux", "windows"], "render": false },
   "chimera": { "platforms": ["web", "linux", "windows"], "render": false },
   "maestro": { "platforms": ["linux", "windows"], "render": false },
