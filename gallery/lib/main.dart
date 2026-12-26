@@ -34,6 +34,7 @@ class GalleryApp extends StatelessWidget {
     this.buttonFocus,
     this.fieldFocus,
     this.oneDestination = false,
+    this.pageOwnsBar = false,
   });
 
   final ThemeMode themeMode;
@@ -55,6 +56,11 @@ class GalleryApp extends StatelessWidget {
   /// destination alone, so no rail and no bar.
   final bool oneDestination;
 
+  /// Draws the Shell page's app bar the way an app whose screens build their
+  /// own [Scaffold] does: no `appBar:` on the shell, and [bifrostPageBar] in
+  /// the page's own scaffold. The pixels are the shell's own.
+  final bool pageOwnsBar;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -69,6 +75,7 @@ class GalleryApp extends StatelessWidget {
         buttonFocus: buttonFocus,
         fieldFocus: fieldFocus,
         oneDestination: oneDestination,
+        pageOwnsBar: pageOwnsBar,
       ),
     );
   }
@@ -81,6 +88,7 @@ class _Gallery extends StatefulWidget {
     required this.buttonFocus,
     required this.fieldFocus,
     required this.oneDestination,
+    required this.pageOwnsBar,
   });
 
   final int initial;
@@ -88,6 +96,7 @@ class _Gallery extends StatefulWidget {
   final FocusNode? buttonFocus;
   final FocusNode? fieldFocus;
   final bool oneDestination;
+  final bool pageOwnsBar;
 
   @override
   State<_Gallery> createState() => _GalleryState();
@@ -127,28 +136,7 @@ class _GalleryState extends State<_Gallery> {
       onDestinationSelected: (i) => setState(() => _index = i),
       // The Shell page shows the app bar an app keeps: restyled as the display
       // toolbar of the content panel from medium up.
-      appBar: page == 'shell'
-          ? AppBar(
-              leading: IconButton(
-                onPressed: () {},
-                tooltip: 'Back',
-                icon: const Icon(Icons.arrow_back),
-              ),
-              title: const Text('Shell'),
-              actions: <Widget>[
-                IconButton(
-                  onPressed: () {},
-                  tooltip: 'Search',
-                  icon: const Icon(Icons.search),
-                ),
-                IconButton(
-                  onPressed: () {},
-                  tooltip: 'More',
-                  icon: const Icon(Icons.more_vert),
-                ),
-              ],
-            )
-          : null,
+      appBar: page == 'shell' && !widget.pageOwnsBar ? _shellBar() : null,
       brand: Padding(
         padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s16),
         child: Row(
@@ -160,7 +148,35 @@ class _GalleryState extends State<_Gallery> {
           ],
         ),
       ),
-      body: body,
+      body: page == 'shell' && widget.pageOwnsBar
+          ? Builder(
+              builder: (context) => Scaffold(
+                appBar: bifrostPageBar(context, _shellBar()),
+                body: body,
+              ),
+            )
+          : body,
     );
   }
+
+  AppBar _shellBar() => AppBar(
+    leading: IconButton(
+      onPressed: () {},
+      tooltip: 'Back',
+      icon: const Icon(Icons.arrow_back),
+    ),
+    title: const Text('Shell'),
+    actions: <Widget>[
+      IconButton(
+        onPressed: () {},
+        tooltip: 'Search',
+        icon: const Icon(Icons.search),
+      ),
+      IconButton(
+        onPressed: () {},
+        tooltip: 'More',
+        icon: const Icon(Icons.more_vert),
+      ),
+    ],
+  );
 }

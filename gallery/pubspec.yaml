@@ -1,6 +1,6 @@
 name: bifrost_gallery
 description: Shows every component of the Bifrost design system; rendered by its golden tests.
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 
 environment:

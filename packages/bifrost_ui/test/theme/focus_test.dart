@@ -394,6 +394,59 @@ void main() {
         );
       }
 
+      // The link button takes no focus node: the tests focus the one above its
+      // label.
+      Finder linkSurface() => find
+          .descendant(
+            of: find.byType(BifrostLinkButton),
+            matching: find.byType(Material),
+          )
+          .first;
+
+      testWidgets('GivenALinkButton_WhenFocusedByKeyboard_ThenAnAccentRingIsPaintedOutsideIt'
+          'AndItsSizeIsUnchanged', (t) async {
+        await _pump(
+          t,
+          BifrostLinkButton(onPressed: () {}, label: const Text('Change')),
+          b,
+        );
+        final unfocused = t.getSize(linkSurface());
+        final idle = _calls(t, t.renderObject(linkSurface()));
+        expect(_strokes(idle, _accent(b), 2), isEmpty);
+
+        await _focus(t, find.text('Change'));
+        expect(t.getSize(linkSurface()), unfocused);
+        final calls = _calls(t, t.renderObject(linkSurface()));
+        final rings = _strokes(calls, _accent(b), 2);
+        expect(rings, isNotEmpty);
+        expect(
+          rings.any((r) => _ringsAround(r, Offset.zero & unfocused, 2, 2)),
+          isTrue,
+        );
+        // Focus fills nothing: the ring is the indicator.
+        final fills = calls.where(
+          (call) => call.$2.any(
+            (a) => a is Paint && a.style == PaintingStyle.fill && a.color.a > 0,
+          ),
+        );
+        expect(fills, isEmpty);
+      });
+
+      testWidgets(
+        'GivenADisabledLinkButton_WhenFocusIsRequested_ThenNoRingIsPainted',
+        (t) async {
+          await _pump(
+            t,
+            const BifrostLinkButton(onPressed: null, label: Text('Change')),
+            b,
+          );
+          await _focus(t, find.text('Change'));
+
+          final calls = _calls(t, t.renderObject(linkSurface()));
+          expect(_strokes(calls, _accent(b), 2), isEmpty);
+        },
+      );
+
       testWidgets(
         'GivenTheSelectedSegment_WhenFocused_ThenItsLabelAndIconAreTextOnTheOverlayWithoutTheTint',
         (t) async {

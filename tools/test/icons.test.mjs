@@ -98,7 +98,11 @@ function walk(dir, base = dir) {
 test('given the committed icon set, when compared with a fresh render, then the file list and the bytes are equal', () => {
   const root = fileURLToPath(new URL('../../logos', import.meta.url));
   const fresh = renderAll({ tokens, logos });
-  const committed = [...walk(join(root, 'heimdall', 'dist')).map((p) => `heimdall/dist/${p}`), 'family.png'].sort();
+  const rendered = Object.keys(logos).filter((app) => logos[app].render);
+  const committed = [
+    ...rendered.flatMap((app) => walk(join(root, app, 'dist')).map((p) => `${app}/dist/${p}`)),
+    'family.png',
+  ].sort();
   assert.deepEqual([...fresh.keys()].sort(), committed);
   for (const [path, bytes] of fresh) {
     assert.ok(Buffer.compare(Buffer.from(bytes), readFileSync(join(root, path))) === 0, `${path} is stale: run npm run icons`);
