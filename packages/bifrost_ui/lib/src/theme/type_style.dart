@@ -3,8 +3,21 @@ import 'package:material_ui/material_ui.dart';
 import '../tokens.g.dart';
 
 /// The bundled family a glyph missing from a style's own is drawn from,
-/// named as a [TextStyle] of the package names it.
-const List<String> bifrostFontFallback = <String>[BifrostFonts.mono];
+/// named in full, as a [TextStyle] with no `package` names a package's font.
+const List<String> bifrostFontFallback = <String>[
+  'packages/${BifrostFonts.package}/${BifrostFonts.mono}',
+];
+
+/// Bifrost's own fallback followed by an app's [families], exactly as given:
+/// the fallback of every style of a theme built with them.
+List<String> bifrostFontFallbackWith(List<String> families) {
+  return families.isEmpty
+      ? bifrostFontFallback
+      : List<String>.unmodifiable(<String>[
+          ...bifrostFontFallback,
+          ...families,
+        ]);
+}
 
 /// The [TextStyle] of the type-scale entry [t] in the bundled [family]
 /// (Geist unless given), in [color]; without one it takes the ambient colour.
@@ -19,7 +32,12 @@ const List<String> bifrostFontFallback = <String>[BifrostFonts.mono];
 ///
 /// A glyph Geist lacks (✓, ⋮, ✕) is drawn from the bundled JetBrains Mono,
 /// its fallback, before the platform's fonts: on the web Flutter would
-/// otherwise fetch a fallback font from a CDN.
+/// otherwise fetch a fallback font from a CDN. [fontFamilyFallback] is
+/// [bifrostFontFallback] unless a theme adds an app's families to it.
+///
+/// The style names the bundled families in full and carries no `package`:
+/// `TextStyle` would prefix every fallback with the package, an app's own
+/// families too.
 ///
 /// A complete style also carries what the locale's geometry and Material's
 /// typography would give it, the alphabetic baseline and no decoration:
@@ -28,6 +46,7 @@ TextStyle bifrostTypeStyle(
   BifrostTypeStyle t,
   Color? color, {
   String family = BifrostFonts.sans,
+  List<String> fontFamilyFallback = bifrostFontFallback,
 }) {
   final complete = color != null;
 
@@ -35,10 +54,8 @@ TextStyle bifrostTypeStyle(
     inherit: !complete,
     textBaseline: complete ? TextBaseline.alphabetic : null,
     decoration: complete ? TextDecoration.none : null,
-    fontFamily: family,
-    // Prefixed with the package, as the family is.
-    fontFamilyFallback: bifrostFontFallback,
-    package: BifrostFonts.package,
+    fontFamily: 'packages/${BifrostFonts.package}/$family',
+    fontFamilyFallback: fontFamilyFallback,
     fontSize: t.size,
     height: t.height / t.size,
     fontWeight: t.weight,

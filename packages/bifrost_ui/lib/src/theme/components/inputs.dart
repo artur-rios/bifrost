@@ -19,9 +19,18 @@ ThemeData applyInputs(
   ThemeData base,
   BifrostColors c, {
   required double control,
+  required List<String> fontFamilyFallback,
 }) {
-  final small = bifrostTypeStyle(BifrostTypeScale.small, c.text);
-  final body = bifrostTypeStyle(BifrostTypeScale.body, c.text);
+  final small = bifrostTypeStyle(
+    BifrostTypeScale.small,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final body = bifrostTypeStyle(
+    BifrostTypeScale.body,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
   // The label sits on the outline at three quarters of its size: 16 floats at
   // 12, the size of the label token (13.5 floated at 10, too small to read).
   final label = small.copyWith(
@@ -196,6 +205,7 @@ ThemeData applyInputs(
       valueIndicatorTextStyle: bifrostTypeStyle(
         BifrostTypeScale.small,
         c.onInverse,
+        fontFamilyFallback: fontFamilyFallback,
       ),
     ),
     switchTheme: SwitchThemeData(

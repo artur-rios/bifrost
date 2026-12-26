@@ -694,7 +694,15 @@ class BifrostScaffold extends StatefulWidget {
           width: _railLabelWidth,
           child: Text(
             destination.label,
-            style: bifrostTypeStyle(BifrostTypeScale.navLabel, null),
+            // With the theme's fallback, which names an app's own families
+            // when it gives some: this style's own would replace it.
+            style: bifrostTypeStyle(
+              BifrostTypeScale.navLabel,
+              null,
+              fontFamilyFallback:
+                  Theme.of(context).textTheme.bodyMedium?.fontFamilyFallback ??
+                  bifrostFontFallback,
+            ),
             maxLines: _railLabelLines,
             textAlign: TextAlign.center,
             overflow: TextOverflow.ellipsis,

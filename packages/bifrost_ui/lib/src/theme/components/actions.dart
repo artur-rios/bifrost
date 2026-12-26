@@ -15,9 +15,18 @@ ThemeData applyActions(
   ThemeData base,
   BifrostColors c, {
   required double control,
+  required List<String> fontFamilyFallback,
 }) {
-  final label = bifrostTypeStyle(BifrostTypeScale.button, c.text);
-  final small = bifrostTypeStyle(BifrostTypeScale.small, c.text);
+  final label = bifrostTypeStyle(
+    BifrostTypeScale.button,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final small = bifrostTypeStyle(
+    BifrostTypeScale.small,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
   const padding = EdgeInsets.symmetric(horizontal: _buttonPadding);
   final minimum = Size(0, control);
 

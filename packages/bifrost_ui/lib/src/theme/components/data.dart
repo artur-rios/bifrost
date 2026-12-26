@@ -13,11 +13,28 @@ ThemeData applyData(
   ThemeData base,
   BifrostColors c, {
   required double control,
+  required List<String> fontFamilyFallback,
 }) {
-  final title = bifrostTypeStyle(BifrostTypeScale.title, c.text);
-  final small = bifrostTypeStyle(BifrostTypeScale.small, c.muted);
-  final label = bifrostTypeStyle(BifrostTypeScale.label, c.muted);
-  final body = bifrostTypeStyle(BifrostTypeScale.body, c.text);
+  final title = bifrostTypeStyle(
+    BifrostTypeScale.title,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final small = bifrostTypeStyle(
+    BifrostTypeScale.small,
+    c.muted,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final label = bifrostTypeStyle(
+    BifrostTypeScale.label,
+    c.muted,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final body = bifrostTypeStyle(
+    BifrostTypeScale.body,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
 
   return base.copyWith(
     listTileTheme: ListTileThemeData(

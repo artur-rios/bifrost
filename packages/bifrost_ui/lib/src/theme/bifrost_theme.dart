@@ -20,34 +20,70 @@ import 'type_style.dart';
 /// so the theme does not animate and nothing that depends on it rebuilds.
 abstract final class BifrostTheme {
   static final Map<
-    (Brightness, BifrostAccent, double, TargetPlatform),
+    (Brightness, BifrostAccent, double, TargetPlatform, _Families),
     ThemeData
   >
-  _cache = <(Brightness, BifrostAccent, double, TargetPlatform), ThemeData>{};
+  _cache =
+      <
+        (Brightness, BifrostAccent, double, TargetPlatform, _Families),
+        ThemeData
+      >{};
 
-  static ThemeData light({required BifrostAccent accent, bool? touchTargets}) {
-    return _cached(Brightness.light, accent, _controlHeight(touchTargets));
+  /// The light theme of [accent].
+  ///
+  /// [fontFamilyFallback] names an app's own families, used exactly as given
+  /// (a family of its `pubspec.yaml`, or a platform's), for the glyphs
+  /// neither Bifrost font has:
+  /// every text style of the theme falls back to them after Bifrost's own
+  /// JetBrains Mono (an app's emoji font on the web, where a glyph found in
+  /// no font is fetched from a CDN).
+  static ThemeData light({
+    required BifrostAccent accent,
+    bool? touchTargets,
+    List<String> fontFamilyFallback = const <String>[],
+  }) {
+    return _cached(
+      Brightness.light,
+      accent,
+      _controlHeight(touchTargets),
+      fontFamilyFallback,
+    );
   }
 
-  static ThemeData dark({required BifrostAccent accent, bool? touchTargets}) {
-    return _cached(Brightness.dark, accent, _controlHeight(touchTargets));
+  /// The dark theme of [accent]; [fontFamilyFallback] as in [light].
+  static ThemeData dark({
+    required BifrostAccent accent,
+    bool? touchTargets,
+    List<String> fontFamilyFallback = const <String>[],
+  }) {
+    return _cached(
+      Brightness.dark,
+      accent,
+      _controlHeight(touchTargets),
+      fontFamilyFallback,
+    );
   }
 
   // Every argument of the factories is in the key: the brightness, the
-  // accent and the control height that touchTargets resolves to. So is the
-  // platform, which ThemeData freezes when it is built (it changes only when
-  // a test overrides it).
+  // accent, the control height that touchTargets resolves to and the app's
+  // fallback families, compared by value. So is the platform, which
+  // ThemeData freezes when it is built (it changes only when a test
+  // overrides it).
   static ThemeData _cached(
     Brightness brightness,
     BifrostAccent accent,
     double controlHeight,
+    List<String> families,
   ) {
+    final fallback = _Families(families);
+
     return _cache.putIfAbsent((
       brightness,
       accent,
       controlHeight,
       defaultTargetPlatform,
-    ), () => _build(brightness, accent, controlHeight));
+      fallback,
+    ), () => _build(brightness, accent, controlHeight, fallback.families));
   }
 
   /// Touch targets are the default on the web and on phones.
@@ -68,7 +104,9 @@ abstract final class BifrostTheme {
     Brightness brightness,
     BifrostAccent accent,
     double controlHeight,
+    List<String> families,
   ) {
+    final fallback = bifrostFontFallbackWith(families);
     final colors = BifrostColors.resolve(
       brightness: brightness,
       accent: accent,
@@ -85,12 +123,12 @@ abstract final class BifrostTheme {
       ),
       scaffoldBackgroundColor: colors.background,
       dividerColor: colors.border,
-      fontFamily: BifrostFonts.sans,
+      // Named in full, with no package, as the type scale's styles name it.
+      fontFamily: 'packages/${BifrostFonts.package}/${BifrostFonts.sans}',
       // Material's own text themes (primaryTextTheme) fall back as the
       // type scale's styles do.
-      fontFamilyFallback: bifrostFontFallback,
-      package: BifrostFonts.package,
-      textTheme: bifrostTextTheme(colors),
+      fontFamilyFallback: fallback,
+      textTheme: bifrostTextTheme(colors).apply(fontFamilyFallback: fallback),
       extensions: [colors],
       materialTapTargetSize: MaterialTapTargetSize.padded,
       visualDensity: VisualDensity.standard,
@@ -106,8 +144,29 @@ abstract final class BifrostTheme {
       applyNavigation,
       applyData,
     ]) {
-      themed = apply(themed, colors, control: controlHeight);
+      themed = apply(
+        themed,
+        colors,
+        control: controlHeight,
+        fontFamilyFallback: fallback,
+      );
     }
     return themed;
   }
+}
+
+/// An app's fallback families as a key of the cache: equal lists are one key.
+/// It keeps a copy, so a list the app changes later changes neither.
+final class _Families {
+  _Families(List<String> families)
+    : families = List<String>.unmodifiable(families);
+
+  final List<String> families;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _Families && listEquals(other.families, families);
+
+  @override
+  int get hashCode => Object.hashAll(families);
 }
