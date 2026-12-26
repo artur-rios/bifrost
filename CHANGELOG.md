@@ -96,6 +96,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   leaves a gap under it: from medium up the gap under the footer's panel is the footer's own height up to
   `BifrostSizes.panelGap`, so the panels end one gap from the window's bottom instead of two. A footer of 8 px
   or more is drawn as before; Orpheus' footer, whose playback bar is always 72 px, does not move.
+- A button whose label wraps (a long label in a narrow column, or a large text size) and a segmented button
+  with `direction: Axis.vertical` keep the corners of a one-line control, half its height (24 px with touch
+  targets, 22 px without), instead of turning into an oval with the dividers cut across its curved ends. The
+  focus ring follows the corners 2 px out, and the selected first or last segment's tint is clipped to them. A
+  control one line high is drawn exactly as before: the 0.2.0 goldens are unchanged. Chips, the floating
+  action button and the status pill, whose labels never wrap, stay stadiums. The gallery's Actions page ends
+  with such controls, captured in their own goldens (`tall_controls`).
 
 ## [0.2.0] - 2026-12-25
 

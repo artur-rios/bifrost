@@ -26,14 +26,19 @@ To see every component in both themes at three widths, look at the gallery's gol
 and [the focus strip](../gallery/test/goldens/focus_strip_light_1440.png) (a focused button, checkbox, list
 tile and selected segment), plus [a shell with one
 destination](../gallery/test/goldens/shell_one_destination_light_1440.png) and
-[the sliders](../gallery/test/goldens/sliders_light_360.png), at the end of the inputs page, and
+[the sliders](../gallery/test/goldens/sliders_light_360.png), at the end of the inputs page,
+[controls taller than one line](../gallery/test/goldens/tall_controls_light_360.png), at the end of the
+actions page, and
 [a form with a notice](../gallery/test/goldens/dialog_notice_light_360.png) at 360, 768 and 1440.
 
 ## What the theme covers
 
 `BifrostTheme.light(accent: ...)` and `BifrostTheme.dark(accent: ...)` theme these, all in both themes:
 
-- Actions: filled, outlined and text buttons (pills), icon buttons, the floating action button.
+- Actions: filled, outlined and text buttons (pills), icon buttons, the floating action button. A button or
+  a segmented button that grows taller than one line (a label that wraps, segments stacked with
+  `direction: Axis.vertical`) keeps the corners of a one-line control, half the control's height, rather
+  than turning into an oval; chips and the floating action button, whose labels do not wrap, stay pills.
 - Inputs: text fields and selects, checkbox, radio, switch, segmented buttons, chips, the search bar,
   sliders.
 - Surfaces: cards, dialogs, bottom sheets, menus, popup menus, tooltips, snack bars.
