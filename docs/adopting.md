@@ -102,7 +102,7 @@ the navigation:
   window size and never folds it into a bottom bar, so it is for an app whose window is never compact (a
   desktop app with a minimum size). See [components.md](components.md#an-apps-own-navigation).
 
- Use `BifrostPageHeader`, the state views, `BifrostAdaptiveCollection`,
+Use `BifrostPageHeader`, the state views, `BifrostAdaptiveCollection`,
 `showBifrostDialog` (or `showBifrostDialogRoute` with `BifrostDialogLayout` for a dialog whose actions
 follow its content), `BifrostToast` and `BifrostStatusPill` where the app has an equivalent. They are all in
 [components.md](components.md).

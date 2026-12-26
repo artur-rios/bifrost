@@ -99,7 +99,9 @@ Things an adopter should know, because they differ from stock Material:
 - A selected list tile reads in the text colour, title and subtitle alike, on the `container` tone. A list
   tile's leading and trailing text is the small style in `muted`.
 - Dividers and `ThemeData.dividerColor` are the `border` colour.
-- A dialog is at least 280 px wide (Material's own minimum), however short its content.
+- A dialog is at least 280 px wide (Material's own minimum), however short its content, and at most
+  `BifrostSizes.dialogMax` (560 px): the theme's `DialogThemeData.constraints` caps every `Dialog`. An app
+  with a wider dialog of its own (a library manager's table) passes `Dialog(constraints: …)`, which wins.
 - A text field with a prefix or suffix icon is as high as one without.
 - `bodyLarge`, the text style inside a text field, has a 24 px line (the body token says 22) so that a text
   field and Material's dropdown draw the same 44 or 48 px outline. `bodyMedium` is the body token.
@@ -230,8 +232,8 @@ BifrostScaffold(
 `BifrostScaffold.withNavigation` is the shell for an app whose navigation is a widget of its own rather than
 a list of destinations: a list that grows (one entry per library, per mailbox), entries in groups with a
 divider between them, entries with a badge or a menu of their own, a tree of folders. A `BifrostDestination`
-carries an icon, a label and a key, and Material's rail can neither draw a divider between two destinations
-nor give one a context menu. The app keeps its widget and gets everything else the shell gives.
+carries an icon, a selected icon, a label and a key, and Material's rail can neither draw a divider between two
+destinations nor give one a context menu. The app keeps its widget and gets everything else the shell gives.
 
 ```dart
 BifrostScaffold.withNavigation(
@@ -247,6 +249,9 @@ BifrostScaffold.withNavigation(
 - `navigation` (required) is the app's widget, and `navigationWidth` (required, finite and above zero) the
   width of its panel: the app's own number, as its artwork is. The shell does not measure the widget, which
   a navigation built on a `LayoutBuilder` could not answer.
+- The shell neither clamps the panel nor asserts on the window, which it cannot know when it is built: the
+  app's minimum window must be wider than `navigationWidth` plus the three gaps around the panels
+  (`3 × BifrostSizes.panelGap`, 24 px), by as much as it wants for its page.
 - What it draws, at every window class, the compact one included, is the floating layout: the `ground`; a
   `BifrostPanel` `navigationWidth` wide holding the `brand` (when given) and under it the navigation, which
   takes the rest of the panel's height; `BifrostSizes.panelGap`; the page's panel with the `appBar` (drawn as
@@ -270,10 +275,13 @@ BifrostScaffold.withNavigation(
 - `destinations` is empty, `selectedIndex` null and `onDestinationSelected` does nothing; `moreLabel`,
   `moreIcon` and `maxBarItems`, which only fold destinations, are not taken.
 
-The entries are the app's to draw, from the theme and the tokens: a row of `BifrostSizes.navItem` (46 px)
-with its label beside the icon inside a 48 px target, the rail's icon and label styles
-(`NavigationRailTheme`), the selected entry on `BifrostColors.container`, a `Divider` between groups and a
-`Badge` for a count. The gallery's Shell page has one (`shell_own_navigation` goldens).
+The entries are the app's to draw, from the theme and the tokens: each one `InkWell` 48 px high
+(`BifrostSizes.minTarget`: the tap target, the click cursor, the focus and its highlight) with the label beside
+the icon, the selected entry's `BifrostColors.container` fill `BifrostSizes.navItem` (46 px) high inside it as
+an `Ink`, the rail's icon and label styles (`NavigationRailTheme`), and one `Semantics(container: true,
+button: true, selected: …)` around it; a `Divider` between groups (in a `ListView.separated`, so a screen
+reader counts the places, not the divider) and a `Badge` for a count. The gallery's Shell page has one,
+`ShellNavigationEntry` in `gallery/lib/pages/shell.dart` (`shell_own_navigation` goldens).
 
 #### When a screen owns its bar
 

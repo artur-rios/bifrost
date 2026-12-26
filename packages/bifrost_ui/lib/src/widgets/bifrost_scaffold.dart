@@ -77,9 +77,11 @@ class BifrostDestination {
 /// An app whose navigation is a widget of its own, not a list of
 /// destinations, takes [BifrostScaffold.withNavigation].
 ///
-/// From medium up there are two [Scaffold]s: the outer one holds the rail and
-/// the panel, the inner one, in the panel, the app bar, the [body] and the
-/// floating action button. `Scaffold.of` from the body reaches the inner one;
+/// In the floating layout (from medium up, and at every class in
+/// [BifrostScaffold.withNavigation]) there are two [Scaffold]s: the outer
+/// one holds the rail's or the navigation's panel and the page's panel, the
+/// inner one, in the page's panel, the app bar, the [body] and the floating
+/// action button. `Scaffold.of` from the body reaches the inner one;
 /// a snack bar (`BifrostToast` included) shows in the outer one: at the
 /// bottom of the window, above the [footer] when there is one, centred on
 /// the window rather than on the panel.
@@ -234,9 +236,10 @@ class BifrostScaffold extends StatefulWidget {
   }
 
   /// Sets the status bar's style for the surface the shell draws under it:
-  /// from medium up the ground, in a compact window the background when no
-  /// [AppBar] of the shell's sets it (a screen's own bar starts below the
-  /// status bar). The style is built as Material's [AppBar] builds its
+  /// the ground in the floating layout (from medium up, and at every class
+  /// with the app's own [navigation]), in the default shell's compact window
+  /// the background when no [AppBar] of the shell's sets it (a screen's own
+  /// bar starts below the status bar). The style is built as Material's [AppBar] builds its
   /// default for its background, but `AppBarTheme.systemOverlayStyle` is not
   /// read.
   ///
@@ -246,11 +249,12 @@ class BifrostScaffold extends StatefulWidget {
   /// `SystemChrome`, which then supply only the navigation bar's fields. A
   /// screen in the body cannot change it: the shell's [SafeArea] keeps the
   /// screen's bar and sized regions below the strip. Only an unsized region
-  /// reaches it, and only in a compact window with no nested [Navigator] in
-  /// between: the panel's clip from medium up, and a nested navigator's
-  /// overlay, cut it off. What still sets its own: the shell's compact
-  /// [appBar], which covers the strip, and a route above the shell, on the
-  /// root navigator. Nothing is set for the navigation bar.
+  /// reaches it, and only in the default shell's compact window with no
+  /// nested [Navigator] in between: the page panel's clip in the floating
+  /// layout, and a nested navigator's overlay, cut it off. What still sets
+  /// its own: the default shell's compact [appBar], which covers the strip,
+  /// and a route above the shell, on the root navigator. Nothing is set for
+  /// the navigation bar.
   Widget _statusBar(
     BuildContext context,
     BifrostWindowClass windowClass,
