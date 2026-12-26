@@ -1280,6 +1280,41 @@ void main() {
       });
     }
 
+    testWidgets('GivenANotice_WhenTheDialogIsCentred_'
+        'ThenItIsAsWideAsWithout', (t) async {
+      sizeWindow(t, 1440, 900);
+      Future<double> width({required bool withNotice}) async {
+        await _openRoute(
+          t,
+          size: BifrostDialogSize.form,
+          builder: (context) => BifrostDialogLayout(
+            title: 'Edit tags',
+            content: const Text('Fields'),
+            notice: withNotice ? Text(_longNotice) : null,
+            actions: [TextButton(onPressed: () {}, child: const Text('Save'))],
+          ),
+        );
+        // The dialog's surface, inside the window AlertDialog fills.
+        return t
+            .getSize(
+              find
+                  .descendant(
+                    of: find.byType(AlertDialog),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .width;
+      }
+
+      final without = await width(withNotice: false);
+      final with_ = await width(withNotice: true);
+
+      expect(with_, without, reason: "$without");
+      expect(without, lessThan(BifrostSizes.dialogMax));
+      expect(t.takeException(), isNull);
+    });
+
     testWidgets('GivenAShortNoticeAtDoubleText_WhenADialogIsShown_'
         'ThenItTakesOnlyItsOwnHeight', (t) async {
       sizeWindow(t, 360, 640);

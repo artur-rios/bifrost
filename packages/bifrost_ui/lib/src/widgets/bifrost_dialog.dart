@@ -5,7 +5,8 @@ import 'package:flutter/rendering.dart'
         BoxHitTestResult,
         ContainerBoxParentData,
         ContainerRenderObjectMixin,
-        RenderBoxContainerDefaultsMixin;
+        RenderBoxContainerDefaultsMixin,
+        RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 
 import '../layout/window_class.dart';
@@ -244,13 +245,19 @@ class BifrostDialogLayout extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    DefaultTextStyle.merge(
-                      style: DialogTheme.of(context).contentTextStyle,
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: _centredNoticeMaxHeight(context),
+                    // AlertDialog takes its width from what its parts need on
+                    // one line: the notice wraps within the width the title,
+                    // the content and the actions set, so that a refusal
+                    // shown after Save does not widen the dialog.
+                    _NoIntrinsicWidth(
+                      child: DefaultTextStyle.merge(
+                        style: DialogTheme.of(context).contentTextStyle,
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxHeight: _centredNoticeMaxHeight(context),
+                          ),
+                          child: _Notice(child: notice),
                         ),
-                        child: _Notice(child: notice),
                       ),
                     ),
                     if (row != null) ...<Widget>[
@@ -301,6 +308,24 @@ class BifrostDialogLayout extends StatelessWidget {
 double _centredNoticeMaxHeight(BuildContext context) {
   final media = MediaQuery.of(context);
   return max(0, media.size.height - media.viewInsets.bottom) * _noticeMaxShare;
+}
+
+/// Reports no intrinsic width, so that an [IntrinsicWidth] above takes its
+/// width from the other parts and [child] wraps within it.
+class _NoIntrinsicWidth extends SingleChildRenderObjectWidget {
+  const _NoIntrinsicWidth({required super.child});
+
+  @override
+  _RenderNoIntrinsicWidth createRenderObject(BuildContext context) =>
+      _RenderNoIntrinsicWidth();
+}
+
+class _RenderNoIntrinsicWidth extends RenderProxyBox {
+  @override
+  double computeMinIntrinsicWidth(double height) => 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => 0;
 }
 
 /// A dialog's notice: as tall as it is, up to the height its parent allows,
