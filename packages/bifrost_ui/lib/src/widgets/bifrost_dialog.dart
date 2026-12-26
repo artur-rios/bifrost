@@ -18,9 +18,13 @@ const double _appBarTitleMaxScale = 1.34;
 /// ellipsis.
 const int _formTitleMaxLines = 2;
 
-/// The largest share of the window's height a dialog's notice takes; a
-/// taller notice scrolls within it.
+/// The largest share of the room a dialog's body has that its notice takes;
+/// a taller notice scrolls within it.
 const double _noticeMaxShare = 1 / 3;
+
+/// The height a dialog's content keeps beside a notice when the body has it:
+/// two touch targets, a field and a line of it.
+const double _contentMinHeight = 2 * BifrostSizes.minTarget;
 
 /// How much a dialog holds: a short [confirmation] or a [form].
 enum BifrostDialogSize { confirmation, form }
@@ -242,7 +246,12 @@ class BifrostDialogLayout extends StatelessWidget {
                   children: <Widget>[
                     DefaultTextStyle.merge(
                       style: DialogTheme.of(context).contentTextStyle,
-                      child: _Notice(child: notice),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: _centredNoticeMaxHeight(context),
+                        ),
+                        child: _Notice(child: notice),
+                      ),
                     ),
                     if (row != null) ...<Widget>[
                       const SizedBox(height: BifrostSpace.s16),
@@ -287,9 +296,15 @@ class BifrostDialogLayout extends StatelessWidget {
   }
 }
 
-/// A dialog's notice: as tall as it is, up to a share of the window's height
-/// past which it scrolls by itself, so that the content and the actions keep
-/// the rest.
+/// The tallest a centred dialog's notice is: a share of the window above
+/// the keyboard, which the dialog keeps clear of.
+double _centredNoticeMaxHeight(BuildContext context) {
+  final media = MediaQuery.of(context);
+  return max(0, media.size.height - media.viewInsets.bottom) * _noticeMaxShare;
+}
+
+/// A dialog's notice: as tall as it is, up to the height its parent allows,
+/// past which it scrolls by itself.
 class _Notice extends StatelessWidget {
   const _Notice({required this.child});
 
@@ -297,14 +312,209 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * _noticeMaxShare,
+    // Not the route's primary scroll view: the content's is.
+    return SingleChildScrollView(primary: false, child: child);
+  }
+}
+
+/// The body of a compact dialog with a notice: its [content] (a scroll view),
+/// the [notice] pinned under it within [noticePadding], and its [actions]
+/// at the bottom.
+///
+/// The actions take their own height first. The notice takes at most a share
+/// of the room the body has (the window less the bar, the keyboard and the
+/// safe area: the height it is given), and less when the content would keep
+/// under [_contentMinHeight]; a taller notice scrolls within that. The content
+/// takes the rest, all of it when [expand] (a full-screen form) and what it
+/// needs otherwise (a sheet).
+class _NoticeLayout extends MultiChildRenderObjectWidget {
+  _NoticeLayout({
+    required Widget content,
+    required Widget notice,
+    required Widget actions,
+    required this.noticePadding,
+    required this.expand,
+  }) : super(children: <Widget>[content, notice, actions]);
+
+  final EdgeInsets noticePadding;
+  final bool expand;
+
+  @override
+  _RenderNoticeLayout createRenderObject(BuildContext context) =>
+      _RenderNoticeLayout(noticePadding: noticePadding, expand: expand);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderNoticeLayout renderObject,
+  ) {
+    renderObject
+      ..noticePadding = noticePadding
+      ..expand = expand;
+  }
+}
+
+class _NoticeLayoutParentData extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderNoticeLayout extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _NoticeLayoutParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _NoticeLayoutParentData> {
+  _RenderNoticeLayout({required this._noticePadding, required this._expand});
+
+  EdgeInsets get noticePadding => _noticePadding;
+  EdgeInsets _noticePadding;
+  set noticePadding(EdgeInsets value) {
+    if (_noticePadding == value) return;
+    _noticePadding = value;
+    markNeedsLayout();
+  }
+
+  bool get expand => _expand;
+  bool _expand;
+  set expand(bool value) {
+    if (_expand == value) return;
+    _expand = value;
+    markNeedsLayout();
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _NoticeLayoutParentData) {
+      child.parentData = _NoticeLayoutParentData();
+    }
+  }
+
+  RenderBox get _content => firstChild!;
+  RenderBox get _notice => childAfter(_content)!;
+  RenderBox get _actions => lastChild!;
+
+  /// The sizes of the content, the notice (without its padding) and the
+  /// actions for [constraints], each child sized by [layout].
+  (Size, Size, Size) _sizes(
+    BoxConstraints constraints,
+    Size Function(RenderBox child, BoxConstraints constraints) layout,
+  ) {
+    final width = constraints.maxWidth;
+    final room = constraints.maxHeight;
+    // As tall as they are, as a column gives a child that does not flex.
+    final actions = layout(_actions, BoxConstraints.tightFor(width: width));
+    final noticeWidth = max(0.0, width - noticePadding.horizontal);
+    final noticeRoom = room.isFinite
+        ? max(
+            0.0,
+            min(
+              room * _noticeMaxShare,
+              room -
+                  actions.height -
+                  _contentMinHeight -
+                  noticePadding.vertical,
+            ),
+          )
+        : double.infinity;
+    final notice = layout(
+      _notice,
+      BoxConstraints(
+        minWidth: noticeWidth,
+        maxWidth: noticeWidth,
+        maxHeight: noticeRoom,
       ),
-      // Not the route's primary scroll view: the content's is.
-      child: SingleChildScrollView(primary: false, child: child),
+    );
+    final contentRoom = room.isFinite
+        ? max(
+            0.0,
+            room - actions.height - notice.height - noticePadding.vertical,
+          )
+        : double.infinity;
+    final content = layout(
+      _content,
+      expand && contentRoom.isFinite
+          ? BoxConstraints.tightFor(width: width, height: contentRoom)
+          : BoxConstraints(
+              minWidth: width,
+              maxWidth: width,
+              maxHeight: contentRoom,
+            ),
+    );
+    return (content, notice, actions);
+  }
+
+  Size _size(BoxConstraints constraints, (Size, Size, Size) sizes) {
+    final (content, notice, actions) = sizes;
+    return constraints.constrain(
+      Size(
+        constraints.maxWidth,
+        content.height +
+            notice.height +
+            noticePadding.vertical +
+            actions.height,
+      ),
     );
   }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => _size(
+    constraints,
+    _sizes(
+      constraints,
+      (child, constraints) => child.getDryLayout(constraints),
+    ),
+  );
+
+  @override
+  void performLayout() {
+    final sizes = _sizes(constraints, (child, constraints) {
+      child.layout(constraints, parentUsesSize: true);
+      return child.size;
+    });
+    size = _size(constraints, sizes);
+    final (content, notice, _) = sizes;
+    (_content.parentData! as _NoticeLayoutParentData).offset = Offset.zero;
+    (_notice.parentData! as _NoticeLayoutParentData).offset = Offset(
+      noticePadding.left,
+      content.height + noticePadding.top,
+    );
+    (_actions.parentData! as _NoticeLayoutParentData).offset = Offset(
+      0,
+      content.height + notice.height + noticePadding.vertical,
+    );
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) => [
+    _content.getMinIntrinsicWidth(double.infinity),
+    _notice.getMinIntrinsicWidth(double.infinity) + noticePadding.horizontal,
+    _actions.getMinIntrinsicWidth(double.infinity),
+  ].reduce(max);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => [
+    _content.getMaxIntrinsicWidth(double.infinity),
+    _notice.getMaxIntrinsicWidth(double.infinity) + noticePadding.horizontal,
+    _actions.getMaxIntrinsicWidth(double.infinity),
+  ].reduce(max);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _content.getMinIntrinsicHeight(width) +
+      _notice.getMinIntrinsicHeight(width - noticePadding.horizontal) +
+      noticePadding.vertical +
+      _actions.getMinIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _content.getMaxIntrinsicHeight(width) +
+      _notice.getMaxIntrinsicHeight(width - noticePadding.horizontal) +
+      noticePadding.vertical +
+      _actions.getMaxIntrinsicHeight(width);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
 }
 
 class _FullScreenForm extends StatelessWidget {
@@ -354,6 +564,57 @@ class _FullScreenForm extends StatelessWidget {
     return max(height, titleHeight);
   }
 
+  /// The content, the notice and the actions, above the keyboard and the
+  /// safe area.
+  Widget _body() {
+    final hasActions = actions != null && actions!.isNotEmpty;
+    final content = SingleChildScrollView(
+      padding: const EdgeInsets.all(BifrostSpace.s16),
+      child: this.content,
+    );
+    // Full width, one under another, in their order: the primary action
+    // comes last, lowest, nearest the thumb.
+    final actionColumn = hasActions
+        ? Padding(
+            padding: const EdgeInsets.all(BifrostSpace.s16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (var i = 0; i < actions!.length; i++) ...<Widget>[
+                  if (i > 0) const SizedBox(height: BifrostSpace.s8),
+                  actions![i],
+                ],
+              ],
+            ),
+          )
+        : null;
+    final notice = this.notice;
+
+    if (notice == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Expanded(child: content),
+          ?actionColumn,
+        ],
+      );
+    }
+    // Pinned under the content: the content's padding above it, the
+    // actions' below.
+    return _NoticeLayout(
+      expand: true,
+      content: content,
+      notice: _Notice(child: notice),
+      noticePadding: EdgeInsets.fromLTRB(
+        BifrostSpace.s16,
+        0,
+        BifrostSpace.s16,
+        hasActions ? 0 : BifrostSpace.s16,
+      ),
+      actions: actionColumn ?? const SizedBox.shrink(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // The Scaffold shrinks its body above the keyboard, so the actions at the
@@ -379,47 +640,7 @@ class _FullScreenForm extends StatelessWidget {
         ),
         // The safe area wraps the whole column, so that the content stops above
         // the gesture bar too when there are no actions.
-        body: SafeArea(
-          top: false,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(BifrostSpace.s16),
-                  child: content,
-                ),
-              ),
-              // Pinned under the content: the content's padding above it,
-              // the actions' below.
-              if (notice != null)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    BifrostSpace.s16,
-                    0,
-                    BifrostSpace.s16,
-                    actions == null || actions!.isEmpty ? BifrostSpace.s16 : 0,
-                  ),
-                  child: _Notice(child: notice!),
-                ),
-              // Full width, one under another, in their order: the primary
-              // action comes last, lowest, nearest the thumb.
-              if (actions != null && actions!.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(BifrostSpace.s16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      for (var i = 0; i < actions!.length; i++) ...<Widget>[
-                        if (i > 0) const SizedBox(height: BifrostSpace.s8),
-                        actions![i],
-                      ],
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
+        body: SafeArea(top: false, child: _body()),
       ),
     );
   }
@@ -515,46 +736,47 @@ class _ConfirmationSheetWithNotice extends StatelessWidget {
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
         top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: BifrostSpace.s24,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    title,
-                    const SizedBox(height: BifrostSpace.s12),
-                    content,
-                  ],
-                ),
-              ),
+        child: _NoticeLayout(
+          expand: false,
+          content: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: BifrostSpace.s24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                title,
+                const SizedBox(height: BifrostSpace.s12),
+                content,
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                BifrostSpace.s24,
-                BifrostSpace.s16,
-                BifrostSpace.s24,
-                BifrostSpace.s24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  _Notice(child: notice),
-                  for (final action in actions) ...<Widget>[
-                    const SizedBox(height: BifrostSpace.s8),
-                    action,
-                  ],
-                ],
-              ),
-            ),
-          ],
+          ),
+          notice: _Notice(child: notice),
+          noticePadding: EdgeInsets.fromLTRB(
+            BifrostSpace.s24,
+            BifrostSpace.s16,
+            BifrostSpace.s24,
+            actions.isEmpty ? BifrostSpace.s24 : 0,
+          ),
+          actions: actions.isEmpty
+              ? const SizedBox.shrink()
+              : Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    BifrostSpace.s24,
+                    0,
+                    BifrostSpace.s24,
+                    BifrostSpace.s24,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (final action in actions) ...<Widget>[
+                        const SizedBox(height: BifrostSpace.s8),
+                        action,
+                      ],
+                    ],
+                  ),
+                ),
         ),
       ),
     );

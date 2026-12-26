@@ -1212,15 +1212,24 @@ void main() {
 
     for (final (width, height, size) in _noticeWindows) {
       testWidgets('GivenALongNoticeAtDoubleText_WhenADialogIsShown_'
-          'ThenItTakesAThirdOfTheWindowAndScrollsByItself'
+          'ThenItTakesAThirdOfTheRoomAndScrollsByItself'
           '_At${width.round()}x${height.round()}${_name(size)}', (t) async {
         sizeWindow(t, width, height);
 
         await _openNotice(t, size: size, textScale: 2, notice: _longNotice);
 
         expect(t.takeException(), isNull);
+        // The room the dialog's body has: under the full-screen form's bar,
+        // under the sheet's drag handle (its 48 px band), the whole window
+        // for the centred dialog.
+        final bar = find.byType(AppBar);
+        final room = switch (size) {
+          _ when width > 600 => height,
+          BifrostDialogSize.form => height - t.getSize(bar).height,
+          BifrostDialogSize.confirmation => height - 48,
+        };
         final scrollable = _noticeScrollable();
-        expect(t.getRect(scrollable).height, closeTo(height / 3, 0.01));
+        expect(t.getRect(scrollable).height, closeTo(room / 3, 0.01));
         expect(
           t.getRect(find.text('Confirm')).bottom,
           lessThanOrEqualTo(height),
@@ -1232,11 +1241,56 @@ void main() {
       });
     }
 
+    for (final size in BifrostDialogSize.values) {
+      testWidgets('GivenTheKeyboardUpWithLargeText_WhenAFormShowsANotice_'
+          'ThenNothingOverflowsAndTheContentKeepsRoom_${_name(size)}', (
+        t,
+      ) async {
+        sizeWindow(t, 360, 640);
+        t.view.viewInsets = const FakeViewPadding(bottom: 270);
+        addTearDown(t.view.resetViewInsets);
+
+        await _openNotice(
+          t,
+          size: size,
+          textScale: 2,
+          notice: _longNotice,
+          actions: const ['Cancel', 'Save'],
+        );
+
+        expect(t.takeException(), isNull);
+        final content = find
+            .ancestor(
+              of: find.byKey(const Key('content')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        expect(
+          t.getSize(content).height,
+          greaterThanOrEqualTo(2 * BifrostSizes.minTarget - 0.01),
+        );
+        // Everything stays above the keyboard.
+        expect(t.getRect(find.text('Save')).bottom, lessThanOrEqualTo(370));
+        final notice = t.getRect(_noticeScrollable());
+        expect(notice.top, greaterThanOrEqualTo(t.getRect(content).bottom));
+        expect(
+          notice.bottom,
+          lessThanOrEqualTo(t.getRect(find.text('Cancel')).top),
+        );
+      });
+    }
+
     testWidgets('GivenAShortNoticeAtDoubleText_WhenADialogIsShown_'
         'ThenItTakesOnlyItsOwnHeight', (t) async {
       sizeWindow(t, 360, 640);
 
-      await _openNotice(t, size: BifrostDialogSize.form, textScale: 2);
+      // One line in the test font and in the bundled ones alike.
+      await _openNotice(
+        t,
+        size: BifrostDialogSize.form,
+        textScale: 2,
+        notice: 'Read only',
+      );
 
       final box = t.getRect(_noticeScrollable());
       expect(
@@ -1289,6 +1343,7 @@ Future<void> _openNotice(
   double textScale = 1,
   String notice = _notice,
   bool short = false,
+  List<String> actions = const ['Confirm'],
 }) => _openRoute(
   t,
   size: size,
@@ -1306,10 +1361,8 @@ Future<void> _openNotice(
     ),
     notice: Text(notice, key: const Key('notice')),
     actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Confirm'),
-      ),
+      for (final label in actions)
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(label)),
     ],
   ),
 );
