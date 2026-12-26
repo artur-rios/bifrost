@@ -110,7 +110,8 @@ BifrostTheme.light(accent: BifrostAccents.heimdall, touchTargets: true)
 
 Each wraps or composes the Material widget an app already uses: `BifrostScaffold` builds a `NavigationBar` or
 a `NavigationRail`, `BifrostAdaptiveCollection` builds a `DataTable` or `Card`s, `BifrostToast` shows a
-`SnackBar`, `showBifrostDialog` shows an `AlertDialog`, and the theme-mode control is a `SegmentedButton`.
+`SnackBar`, `showBifrostDialog` shows an `AlertDialog`, the link button is a `TextButton`, and the theme-mode
+control is a `SegmentedButton`.
 None replaces its Material widget with a look-alike.
 
 The examples below are fragments: `context` is the one of a widget under a `MaterialApp` that uses a Bifrost
@@ -138,14 +139,63 @@ BifrostScaffold(
 With more than `maxBarItems` (5) destinations, the compact bar shows the first four and a More item that opens
 a sheet with the rest (`moreLabel` and `moreIcon` change it). With a single destination there is no bar and
 no rail, since one destination is not navigation; from medium up the ground, the content panel and the
-toolbar stay. `selectedIndex` must be inside the list. The body sits in a `SafeArea`.
+toolbar stay. The body sits in a `SafeArea`.
+
+`selectedIndex` is inside the list, or null when the screen is under no destination (a form opened from one,
+say). With null the rail and the sidebar highlight nothing, and the compact bar with a More item shows More
+selected, its sheet marking no tile. The compact bar without a More item draws every destination unselected,
+but Material's `NavigationBar` cannot select none: it is given the first, which a screen reader still
+announces as selected.
 
 The `AppBar` is kept and lined up with the page inset (`context.bifrostPageInset`): its title, or its leading
 icon's glyph, starts at the inset and its last action's glyph ends at it; see
 [layout](layout.md#the-page-inset). Pad the page's own content by the same inset.
 
+From medium up a `Text` title too wide for one line in the room the bar leaves it steps down rather than
+being cut: from the full display size to the medium one (expanded and wide windows), then to the standard
+bar's headline, the theme's `appBarTheme.titleTextStyle`; only a title too long even for the headline ends
+in an ellipsis. The toolbar keeps its height. A title that is another widget (or a `Text.rich` holding a
+`WidgetSpan`), a `Text` whose own style sets a font size or does not inherit, and an `AppBar` with its own
+`titleTextStyle` are drawn as given: fitting them is the app's part. See
+[layout](layout.md#how-each-part-adapts).
+
+To do this the shell draws, from the medium class up, a copy of the app's `AppBar`, with the same key and
+arguments and the title wrapped. A test that finds the bar by identity (`find.byWidget(bar)`) no longer
+matches it; one by type or key does. A `Text` title is remounted when the window crosses between the
+standard form (compact or short) and the display form, which a stateless `Text` does not show; any other
+title widget (a search field, say) is never wrapped, so never remounted.
+
 The scaffold resolves a window class (its `windowClass:` argument, else the width) and publishes it to
 everything under it through a `BifrostWindowClassScope`; see [Window class](#window-class).
+
+#### When a screen owns its bar
+
+An app whose screens each build their own `Scaffold(appBar: …)`, placed as the shell's `body` (through a
+router, say), passes no `appBar:` to the shell and wraps each screen's bar in `bifrostPageBar`:
+
+```dart
+Scaffold(
+  appBar: bifrostPageBar(context, AppBar(title: const Text('Accounts'), actions: [...])),
+  body: const AccountList(),
+)
+```
+
+It is what the shell does to its own `appBar:`, the same function: the title, the leading glyph (an implied
+back button included) and the last action's glyph on the page inset; the display title, stepped down when it
+does not fit, and the taller toolbar from medium up; the standard form in a compact window and in a short one.
+Call it with a `context` under the shell, the screen's `build` context: it reads the window class from the
+shell's `BifrostWindowClassScope`, and whether the window is short (the keyboard counted) from the shell too,
+since a `Scaffold` hides the keyboard from its body. Outside a shell it reads the width's class and the
+`MediaQuery` it is called under, where a `Scaffold` above it hides the keyboard. A route on the root navigator
+(a full-screen dialog, a go_router route whose `parentNavigatorKey` is the root's) is outside the shell and
+gets the width's class, not the shell's `windowClass:`; so does a `context` above the shell.
+
+An `AppBar` with its own `toolbarHeight`, spacing or `bottom:` keeps them, as in the shell. A `TabBar` in
+`bottom:` moves in with the toolbar row: its edges sit 12 px outside the page inset, where the leading
+button's box starts, not on it; fixed tabs share that width and a scrollable bar adds Material's own start
+padding, so no tab label lines up with the inset. Its `DefaultTabController` stays above the screen's
+`Scaffold`, around the bar and the `TabBarView`. The screen's `Scaffold` takes the theme's background, the
+panel's own colour.
 
 ### BifrostPageHeader
 
@@ -225,6 +275,24 @@ dialog with a close button and its actions full width at the bottom, one under a
 It completes with what an action passes to `Navigator.pop`, or with null when dismissed. The window class
 is read where the dialog is opened (see [Window class](#window-class)).
 
+All three (the dialog, the full-screen dialog and the bottom sheet) open on the root navigator, so one opened
+from a screen in a shell with a navigator of its own (go_router's `ShellRoute`) covers the whole window, the
+shell's bottom bar included: nothing under it can be tapped while it is open. `useRootNavigator: false` opens
+it on the navigator nearest `context` instead, inside the shell's panel; it is `showDialog`'s own parameter of
+that name, and both `showBifrostDialog` and `showBifrostDialogRoute` take it. Close it from an action with
+the action's own `BuildContext`, as the examples here do: a context kept from the screen under the shell pops
+the shell's page, not the dialog, and what is provided only below the shell is not there for the dialog's
+content. The bottom sheet keeps clear of the status bar: content taller than the window scrolls below it.
+
+A centred dialog's actions stand in one row at the end, as Material's `AlertDialog` puts them, when they fit
+one row; when they do not (long labels, several actions, a larger text size), they stack full width, one under
+another in their order, `BifrostSpace.s8` apart, the primary (the last) lowest, as on a phone's sheet.
+
+A full-screen form's title wraps onto a second line before it is cut, and ends in an ellipsis after the
+second. Two lines of the headline fill the standard 56 px bar, so the bar keeps its height and a one-line
+title draws as it always did; only a larger text size, which makes two lines taller than the bar, grows the
+bar to hold them. The close button stays centred on the bar.
+
 ```dart
 final confirmed = await showBifrostDialog<bool>(
   context: context,
@@ -293,6 +361,23 @@ A small pill with an icon and a label in the colour of its tone. `BifrostTone` i
 ```dart
 const BifrostStatusPill(label: 'Active', tone: BifrostTone.success)
 ```
+
+### BifrostLinkButton
+
+An inline action on a keyline: a "Change details" beside a heading, a row of actions under a card's text.
+It is a `TextButton` (`TextButton.icon` with an `icon:`) whose label, or icon, starts at the leading edge
+of its box, so it lines up with the text around it; a `TextButton` puts its label 22 px in. Hover and press
+underline the label and paint nothing outside it. Keyboard focus draws the ring the other buttons have,
+which, like theirs, extends up to 4 px past the box (2 px of gap, 2 px of ring): leave it the usual room, and do
+not clip it. The whole box taps, and nothing outside it: at least 48 by 48 under the touch theme, as high as
+a text button under the desktop one.
+
+```dart
+BifrostLinkButton(onPressed: edit, label: const Text('Change details'))
+BifrostLinkButton(onPressed: invite, icon: const Icon(Icons.add), label: const Text('Add a member'))
+```
+
+A dialog's actions and a toolbar keep `TextButton`, whose padding is part of their layout.
 
 ### BifrostThemeModeControl
 
