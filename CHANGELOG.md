@@ -7,10 +7,84 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
+- `BifrostLinkButton`, an inline action whose label starts at the leading edge of its own box, for a
+  keyline where a `TextButton`'s padding would put the label 22 px in: a `TextButton` with no horizontal
+  padding, underlined on hover and press, with the theme's focus ring and a tap target of at least 48 by 48
+  on touch. The gallery's Actions page shows it.
+- `bifrostPageBar(context, appBar)`, the shell's page bar for an app whose screens each build their own
+  `Scaffold(appBar: …)` inside `BifrostScaffold`'s `body`: the same lining up on the page inset, display title
+  and taller toolbar from medium up, and standard form in compact and short windows as the shell's own
+  `appBar:`, which goes through the same function. The gallery draws its Shell page that way too, and that
+  drawing is checked against the Shell page's goldens.
 - Moneta's rendered icon set, `logos/moneta/dist/`: the web favicons and icons, the in-app mark for
   Flutter (`flutter/mark.png` at 1x, 2x and 3x) and the contact sheet.
+- `BifrostScaffold`'s `selectedIndex` may be null, for a screen under no destination (a form opened from
+  one): the rail and the sidebar highlight nothing, and the compact bar with a More item shows More selected,
+  its sheet marking no tile. The compact bar without a More item draws every destination unselected, but
+  Material's `NavigationBar` must select one: it is given the first, which a screen reader still announces
+  as selected. A call with an `int` compiles and draws as before.
+- `useRootNavigator` on `showBifrostDialog` and `showBifrostDialogRoute`, `showDialog`'s own parameter of
+  that name: true by default, false to open the dialog, the full-screen form or the bottom sheet on the
+  navigator nearest `context`.
+
+### Fixed
+
+- The compact confirmation's bottom sheet opens on the root navigator, as the dialog and the full-screen
+  form always did. In 0.1.0 it opened on the nearest navigator: inside a shell with a navigator of its own
+  (go_router's `ShellRoute`) it sat in the shell's panel and the shell's bottom bar stayed tappable under
+  it. An action that closes the sheet must pop with its own `BuildContext`, as the examples do: a context
+  kept from the screen under the shell (or go_router's `context.pop()` on it) now pops the shell's page, and
+  the sheet no longer sees what is provided only below the shell, as the dialog never did. Pass
+  `useRootNavigator: false` for the old placement.
+- The compact confirmation's bottom sheet keeps clear of the status bar: in 0.1.0 a sheet taller than the
+  window took its whole height and its handle and title went under the status bar. Beside a cutout at the
+  window's side the sheet itself is now inset, where its content alone was.
+- A full-screen form's title wraps onto a second line before it is cut, and ends in an ellipsis after the
+  second; in 0.1.0 it was cut on one line ("New recurring commitment" at 360 px). The bar keeps its 56 px,
+  which two lines fill at the normal text size, so a one-line title draws as before; at a larger text size a
+  title on two lines grows the bar to hold them.
+- A centred dialog's actions that do not fit one row stack full width, one under another in their order,
+  `BifrostSpace.s8` apart, the primary (the last) lowest, as the compact sheet stacks them; in 0.1.0 Material
+  stacked them each at its own width against the end, a ragged column (Cerberus' sign-out actions, whose
+  labels are long, at 768 and 1440 px). They fit by Material's own measure, their widths and not their
+  count, so actions that fit stay in their row exactly as before. `AlertDialog.actions` now holds one widget
+  that lays the app's actions out; a test that finds an action by key, type or text still finds it.
+- A page bar's display title that does not fit on one line steps down instead of being cut: from the
+  expanded class up from 52 px to 40, then, as in the medium class, to the standard bar's headline (21);
+  only a title too long even for the headline ends in an ellipsis. In 0.1.0 it was cut at the display size
+  ("Two-factor authentication" with a back button in a 1024 px window), where an app's own standard bar
+  never cut it. It is measured in the room the bar really leaves it, its leading widget and actions taken
+  out, at the bar's clamped text scale. The toolbar keeps its height, a title that fits draws as before, and
+  a resize across a step keeps the bar's and the page's state. The measure is the one `Text` draws with,
+  the accessibility text-spacing overrides of a web build included. Only a `Text` title steps (a
+  `Text.rich` too, unless it holds a `WidgetSpan`); another title widget, a `Text` whose own style sets a
+  font size or does not inherit, and an `AppBar` with its own `titleTextStyle` are drawn as given. Applies
+  to the shell's own `appBar:` and to `bifrostPageBar`. From the medium class up the `AppBar` in the tree
+  is therefore a copy of the app's, with the same key and arguments: a test that finds the bar by identity
+  (`find.byWidget(bar)`) no longer matches it, one by type or key does. A `Text` title is remounted when the
+  window crosses between the standard form (compact or short) and the display form, which a stateless
+  `Text` does not show; any other title widget (a search field) is never wrapped, so never remounted.
+- Turning a phone on its side, or any resize between the compact layout and the one from the medium window
+  class up (600 px wide when the scaffold reads the width), no longer resets the page inside
+  `BifrostScaffold`: a text field keeps its text and focus and a list its scroll position. Apps no longer
+  need their own `GlobalKey` on the body; one that has it keeps working.
+- Changing `BifrostPanel`'s `floating` keeps the same surface around what the panel holds: nothing under it
+  is moved or rebuilt. The corners now animate between rounded and square, over the 200 ms Material
+  animates a shape in; in 0.1.0 the switch was instant.
+- `BifrostScaffold` sets the status bar's style for the surface it draws under the status bar: from the
+  medium class up the `ground` (in 0.1.0 nothing set it there, the app bar being inside the panel), and in a
+  compact window the `background` when the shell has no `AppBar` of its own, so a screen whose bar is its own
+  gets dark icons on the light theme and light icons on the dark one. The style is built as Material's
+  `AppBar` builds its default; `AppBarTheme.systemOverlayStyle` is not read. Under the shell the status bar's
+  style is now the shell's: the shell's own compact `AppBar` sets it as in 0.1.0, and a route above the shell
+  (on the root navigator) sets its own, but a screen in the body cannot reliably change it (nor could it in 0.1.0),
+  and an `AnnotatedRegion` around the shell or a `SystemChrome.setSystemUIOverlayStyle` call, which set it in
+  0.1.0 from the medium class up and in a compact window without a shell `AppBar`, now supplies only the
+  navigation bar's fields. The navigation bar's style is left alone.
 
 ## [0.1.0] - 2026-12-25
 
@@ -58,5 +132,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The CI scripts `ci/tools.sh`, `ci/analyze-and-test.sh` and `ci/branch-policy.sh`.
 - The documentation: principles, tokens, components, layout, logos and the adoption guide.
 
-[Unreleased]: https://git.techcraftsmen.net/artur-rios/bifrost/compare/0.1.0...HEAD
+[Unreleased]: https://git.techcraftsmen.net/artur-rios/bifrost/compare/0.2.0...HEAD
+[0.2.0]: https://git.techcraftsmen.net/artur-rios/bifrost/compare/0.1.0...0.2.0
 [0.1.0]: https://git.techcraftsmen.net/artur-rios/bifrost/src/tag/0.1.0
