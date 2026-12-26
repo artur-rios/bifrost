@@ -417,6 +417,61 @@ void main() {
     },
   );
 
+  testWidgets(
+    'GivenAStatefulNavigationBodyAndFooter_WhenOnlyTheWindowClassArgumentChanges_ThenTheStatesAreKept',
+    (t) async {
+      final navigation = <int>[];
+      final body = <int>[];
+      final footer = <int>[];
+      final seen = <BifrostWindowClass>[];
+      _window(t, 1200, 900);
+      List<State>? states;
+
+      for (final given in <BifrostWindowClass?>[
+        BifrostWindowClass.expanded,
+        BifrostWindowClass.wide,
+        null,
+      ]) {
+        await _pump(
+          t,
+          windowClass: given,
+          navigation: _Counted(
+            created: navigation,
+            child: Builder(
+              builder: (context) {
+                seen.add(context.bifrostWindowClass);
+                return const SizedBox.expand(key: _navigationKey);
+              },
+            ),
+          ),
+          body: _Counted(
+            created: body,
+            child: const SizedBox.expand(key: _bodyKey),
+          ),
+          footer: _Counted(
+            created: footer,
+            child: const SizedBox(key: _footerKey, height: 72),
+          ),
+        );
+        states ??= t.stateList(find.byType(_Counted)).toList();
+
+        final reason = 'with $given';
+        expect(t.takeException(), isNull, reason: reason);
+        expect(
+          t.stateList(find.byType(_Counted)).toList(),
+          states,
+          reason: reason,
+        );
+        expect(seen.last, given ?? BifrostWindowClass.expanded, reason: reason);
+        _expectTwoPanels(t, const Size(1200, 900 - 72 - _gap));
+      }
+      expect(states, hasLength(3));
+      expect(navigation, hasLength(1));
+      expect(body, hasLength(1));
+      expect(footer, hasLength(1));
+    },
+  );
+
   testWidgets('GivenAnAppBar_WhenTheShellIsDrawn_ThenItIsThePagePanelsBar', (
     t,
   ) async {
