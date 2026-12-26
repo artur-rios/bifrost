@@ -275,6 +275,33 @@ void main() {
     }
   }
 
+  // The controls taller than one line, at the end of the Actions page: two
+  // buttons whose labels wrap and a vertical segmented button, their corners
+  // those of a one-line control.
+  for (final mode in _modes) {
+    for (final (width, height) in _ends) {
+      _golden('GivenControlsTallerThanOneLine_WhenRendered'
+          '${_title(mode.name)}At${width}_ThenTheyMatchTheirGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(t, mode: mode, page: 'actions', width: width);
+
+        await t.ensureVisible(find.text('Taller than one line'));
+        await _settle(t);
+
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is SegmentedButton<String> && w.direction == Axis.vertical,
+          ),
+          findsOneWidget,
+        );
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile('goldens/tall_controls_${mode.name}_$width.png'),
+        );
+      });
+    }
+  }
+
   for (final mode in _modes) {
     _golden('GivenOneDestination_WhenRendered${_title(mode.name)}At1440_'
         'ThenItMatchesItsGolden', (t) async {

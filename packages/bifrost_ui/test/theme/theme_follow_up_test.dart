@@ -1,4 +1,5 @@
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:bifrost_ui/src/theme/components/control_border.dart';
 import 'package:bifrost_ui/src/theme/components/focus_ring_border.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,8 +11,9 @@ const _idle = <WidgetState>{};
 ThemeData _light() => BifrostTheme.light(accent: BifrostAccents.heimdall);
 ThemeData _dark() => BifrostTheme.dark(accent: BifrostAccents.heimdall);
 
-/// The border [shape] resolves to in [states], which must be a stadium or a
-/// circle in a [FocusRingBorder], ringed exactly when focused.
+/// The border [shape] resolves to in [states], which must be an [inner]
+/// shape (a control's, a stadium or a circle) in a [FocusRingBorder], ringed
+/// exactly when focused.
 void _expectRingShape(
   Object? shape,
   Set<WidgetState> states,
@@ -143,12 +145,12 @@ void main() {
     test('GivenTheLightAndDarkThemes_WhenLerpedHalfway_ThenEveryButtonStyleShapeStillRingsWhenFocused', () {
       final mid = ThemeData.lerp(_light(), _dark(), 0.5);
       final styles = <String, (ButtonStyle?, Type)>{
-        'filled': (mid.filledButtonTheme.style, StadiumBorder),
-        'elevated': (mid.elevatedButtonTheme.style, StadiumBorder),
-        'outlined': (mid.outlinedButtonTheme.style, StadiumBorder),
-        'text': (mid.textButtonTheme.style, StadiumBorder),
+        'filled': (mid.filledButtonTheme.style, ControlBorder),
+        'elevated': (mid.elevatedButtonTheme.style, ControlBorder),
+        'outlined': (mid.outlinedButtonTheme.style, ControlBorder),
+        'text': (mid.textButtonTheme.style, ControlBorder),
         'icon': (mid.iconButtonTheme.style, CircleBorder),
-        'segmented': (mid.segmentedButtonTheme.style, StadiumBorder),
+        'segmented': (mid.segmentedButtonTheme.style, ControlBorder),
       };
       for (final MapEntry(key: name, value: (style, inner)) in styles.entries) {
         for (final states in [_idle, _focused]) {

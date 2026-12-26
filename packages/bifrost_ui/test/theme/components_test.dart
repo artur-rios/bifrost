@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:bifrost_ui/src/theme/components/control_border.dart';
 import 'package:bifrost_ui/src/theme/components/focus_ring_border.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
@@ -37,11 +38,12 @@ Material _materialOf(WidgetTester t, Finder of) {
   );
 }
 
-/// A pill: a stadium, inside the theme's focus-ring border.
+/// A pill: a control's shape (a stadium one line high), inside the theme's
+/// focus-ring border.
 final Matcher _isPill = isA<FocusRingBorder>().having(
   (b) => b.shape,
   'shape',
-  isA<StadiumBorder>(),
+  isA<ControlBorder>(),
 );
 
 InputBorder _borderOf(WidgetTester t) {
