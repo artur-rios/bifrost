@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/rendering.dart' show BoxParentData, RenderShiftedBox;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
@@ -548,18 +549,20 @@ class BifrostScaffold extends StatefulWidget {
       // The outer Scaffold shows the snack bars: they float above the
       // footer. It takes the bottom padding out of the body's, so the body's
       // gap is the one above the footer, which clears the window's bottom.
+      // The gap under the footer is its own height up to the panel gap: a
+      // footer that is there but takes no height takes no gap either.
       bottomNavigationBar: bottom == null
           ? null
           : SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  BifrostSizes.panelGap,
-                  0,
-                  BifrostSizes.panelGap,
-                  BifrostSizes.panelGap,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: BifrostSizes.panelGap,
                 ),
-                child: BifrostPanel(child: bottom),
+                child: _GapUnder(
+                  gap: BifrostSizes.panelGap,
+                  child: BifrostPanel(child: bottom),
+                ),
               ),
             ),
     );
@@ -704,6 +707,80 @@ class BifrostScaffold extends StatefulWidget {
     final appBar = this.appBar;
 
     return appBar is AppBar ? bifrostPageBar(context, appBar) : appBar;
+  }
+}
+
+/// Leaves under [child] a gap of its own height, up to [gap]: none under a
+/// child that takes no height, and one that grows with a child animating in
+/// until it is the full [gap].
+class _GapUnder extends SingleChildRenderObjectWidget {
+  const _GapUnder({required this.gap, required Widget super.child});
+
+  final double gap;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderGapUnder(gap);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderGapUnder renderObject) {
+    renderObject.gap = gap;
+  }
+}
+
+class _RenderGapUnder extends RenderShiftedBox {
+  _RenderGapUnder(this._gap) : super(null);
+
+  double _gap;
+  set gap(double value) {
+    if (value == _gap) return;
+    _gap = value;
+    markNeedsLayout();
+  }
+
+  /// The child's room: the constraints less the full gap, as a padding of
+  /// [gap] would leave it, so a child that fills it still has its gap.
+  BoxConstraints _childConstraints(BoxConstraints constraints) =>
+      constraints.deflate(EdgeInsets.only(bottom: _gap));
+
+  double _withGap(double height) => height + min(height, _gap);
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      child?.getMinIntrinsicWidth(max(0, height - _gap)) ?? 0;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      child?.getMaxIntrinsicWidth(max(0, height - _gap)) ?? 0;
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _withGap(child?.getMinIntrinsicHeight(width) ?? 0);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _withGap(child?.getMaxIntrinsicHeight(width) ?? 0);
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    final size = child.getDryLayout(_childConstraints(constraints));
+
+    return constraints.constrain(Size(size.width, _withGap(size.height)));
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(_childConstraints(constraints), parentUsesSize: true);
+    (child.parentData! as BoxParentData).offset = Offset.zero;
+    size = constraints.constrain(
+      Size(child.size.width, _withGap(child.size.height)),
+    );
   }
 }
 

@@ -446,4 +446,134 @@ void main() {
       expect(find.text('${BifrostWindowClass.medium}'), findsOneWidget);
     },
   );
+
+  // A footer the app keeps mounted while it has nothing to show (a playback
+  // bar with nothing loaded) takes no gap under it: the gap grows with it,
+  // up to the panel gap. In both shells' floating layout.
+  for (final own in <bool>[false, true]) {
+    final shell = own ? 'WithItsOwnNavigation' : 'WithDestinations';
+
+    Future<void> pumpAt1024(WidgetTester t, Widget footer) async {
+      _window(t, 1024, height: 640);
+      await t.pumpWidget(
+        MaterialApp(
+          theme: lightTheme(),
+          home: own
+              ? BifrostScaffold.withNavigation(
+                  navigation: const SizedBox.expand(),
+                  navigationWidth: 256,
+                  appBar: AppBar(title: const Text('Page')),
+                  footer: footer,
+                  body: const SizedBox.expand(key: _bodyKey),
+                )
+              : BifrostScaffold(
+                  destinations: _destinations(3),
+                  selectedIndex: 0,
+                  onDestinationSelected: (_) {},
+                  appBar: AppBar(title: const Text('Page')),
+                  footer: footer,
+                  body: const SizedBox.expand(key: _bodyKey),
+                ),
+        ),
+      );
+      await t.pumpAndSettle();
+    }
+
+    /// The footer's panel, and the gap left under it.
+    (Rect, double) footerPanel(WidgetTester t) {
+      final panel = _panelOf(t, find.byKey(_footerKey));
+      return (panel, 640 - panel.bottom);
+    }
+
+    testWidgets('GivenAFooterOfNoHeight_WhenTheShellIsDrawn_ThenThePanelsEndOneGapFromTheWindowsBottom'
+        '_$shell', (t) async {
+      await pumpAt1024(t, _footer(height: 0));
+
+      final (panel, under) = footerPanel(t);
+      expect(panel.height, 0);
+      expect(under, 0);
+      final content = _panelOf(t, find.byKey(_bodyKey));
+      expect(640 - content.bottom, BifrostSizes.panelGap);
+      for (final side in find.byType(BifrostPanel).evaluate()) {
+        final rect = t.getRect(find.byWidget(side.widget));
+        if (rect.height == 0) continue;
+        expect(640 - rect.bottom, BifrostSizes.panelGap);
+      }
+    });
+
+    testWidgets(
+      'GivenAFooterShorterThanTheGap_WhenDrawn_ThenTheGapUnderItIsItsOwnHeight'
+      '_$shell',
+      (t) async {
+        await pumpAt1024(t, _footer(height: 4));
+
+        final (panel, under) = footerPanel(t);
+        expect(panel.height, 4);
+        expect(under, 4);
+        final content = _panelOf(t, find.byKey(_bodyKey));
+        expect(panel.top - content.bottom, BifrostSizes.panelGap);
+      },
+    );
+
+    testWidgets(
+      'GivenAFooterTallerThanTheGap_WhenDrawn_ThenTheGapUnderItIsThePanelGap'
+      '_$shell',
+      (t) async {
+        for (final height in <double>[BifrostSizes.panelGap, 72]) {
+          await pumpAt1024(t, _footer(height: height));
+
+          final (panel, under) = footerPanel(t);
+          expect(panel.height, height);
+          expect(under, BifrostSizes.panelGap, reason: 'at $height');
+        }
+      },
+    );
+
+    testWidgets(
+      'GivenAFooterThatGoesFromNothingToARow_WhenItGrows_ThenItsStateIsKept'
+      '_$shell',
+      (t) async {
+        final created = <int>[];
+        State? state;
+
+        for (final height in <double>[0, 4, 72]) {
+          await pumpAt1024(t, _Grown(created: created, height: height));
+          state ??= t.state(find.byType(_Grown));
+
+          expect(t.takeException(), isNull);
+          expect(t.state(find.byType(_Grown)), same(state));
+          final (panel, under) = footerPanel(t);
+          expect(panel.height, height);
+          expect(
+            under,
+            height < BifrostSizes.panelGap ? height : BifrostSizes.panelGap,
+          );
+        }
+        expect(created, hasLength(1));
+      },
+    );
+  }
+}
+
+/// A footer [height] high that counts the times its State is created.
+class _Grown extends StatefulWidget {
+  const _Grown({required this.created, required this.height});
+
+  final List<int> created;
+  final double height;
+
+  @override
+  State<_Grown> createState() => _GrownState();
+}
+
+class _GrownState extends State<_Grown> {
+  @override
+  void initState() {
+    super.initState();
+    widget.created.add(1);
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      SizedBox(key: _footerKey, height: widget.height);
 }
