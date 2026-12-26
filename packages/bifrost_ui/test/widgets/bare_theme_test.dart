@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -119,6 +120,29 @@ void main() {
           );
           expect(t.takeException(), isNull);
           expect(find.text('Users'), findsOneWidget);
+        },
+      );
+
+      testWidgets(
+        'GivenALinkButton_WhenPumpedAndHovered_ThenItBuildsWithItsLabelAtItsLeadingEdge',
+        (t) async {
+          _size(t, 1200);
+          await _pumpBare(
+            t,
+            brightness,
+            _page(
+              BifrostLinkButton(onPressed: () {}, label: const Text('Edit')),
+            ),
+          );
+          final button = find.byType(BifrostLinkButton);
+          final mouse = await t.createGesture(kind: PointerDeviceKind.mouse);
+          addTearDown(mouse.removePointer);
+          await mouse.addPointer(location: Offset.zero);
+          await mouse.moveTo(t.getCenter(button));
+          await t.pumpAndSettle();
+
+          expect(t.takeException(), isNull);
+          expect(t.getTopLeft(find.text('Edit')).dx, t.getTopLeft(button).dx);
         },
       );
 

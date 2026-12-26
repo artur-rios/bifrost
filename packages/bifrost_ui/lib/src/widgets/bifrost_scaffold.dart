@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 
 import '../layout/window_class.dart';
@@ -66,7 +67,20 @@ class BifrostDestination {
 
 /// The shell every app delegates its scaffold to: a bottom bar in compact
 /// windows, and from medium up a rail in a floating panel beside the content.
-class BifrostScaffold extends StatelessWidget {
+///
+/// From medium up there are two [Scaffold]s: the outer one holds the rail and
+/// the panel, the inner one, in the panel, the app bar, the [body] and the
+/// floating action button. `Scaffold.of` from the body reaches the inner one;
+/// a snack bar (`BifrostToast` included) shows in the outer one: at the
+/// bottom of the window, centred on the window rather than on the panel.
+///
+/// The [body] keeps its State when the window changes class (a phone turned
+/// to its side): the shell moves it, under a key of its own, from one layout
+/// to the other, so a field keeps its text and focus and a list its scroll
+/// position. The app bar and the floating action button are rebuilt in the
+/// other layout, so a stateful widget in them that must outlive the change
+/// needs the app's own [GlobalKey].
+class BifrostScaffold extends StatefulWidget {
   const BifrostScaffold({
     super.key,
     required this.destinations,
@@ -83,7 +97,17 @@ class BifrostScaffold extends StatelessWidget {
   }) : assert(maxBarItems >= 2, 'maxBarItems must be at least 2');
 
   final List<BifrostDestination> destinations;
-  final int selectedIndex;
+
+  /// The selected destination, or null for none: a screen that is under no
+  /// destination (a form opened from one, say).
+  ///
+  /// With null the rail and the sidebar highlight nothing. The compact bar
+  /// with a More item shows More selected, and its sheet marks no tile. The
+  /// compact bar without one draws every destination unselected: Material's
+  /// [NavigationBar] cannot select none, so it is given the first, which
+  /// assistive technology still reads as selected. A non-null index must be
+  /// inside [destinations].
+  final int? selectedIndex;
   final ValueChanged<int> onDestinationSelected;
   final Widget body;
   final PreferredSizeWidget? appBar;
@@ -99,51 +123,130 @@ class BifrostScaffold extends StatelessWidget {
   final int maxBarItems;
 
   @override
-  Widget build(BuildContext context) {
+  State<BifrostScaffold> createState() => _BifrostScaffoldState();
+
+  /// The shell around [page], the [body] under the State's key.
+  Widget _build(BuildContext context, Widget page) {
     final windowClass = this.windowClass ?? context.bifrostWindowClass;
+    final shell = Builder(
+      builder: (context) => _shell(context, windowClass, page),
+    );
 
     return BifrostWindowClassScope(
       windowClass: windowClass,
-      child: Builder(builder: (context) => _shell(context, windowClass)),
+      child: _statusBar(
+        context,
+        windowClass,
+        // Read here, above the shell's scaffolds: a Scaffold takes the
+        // keyboard out of its body's view insets. Only this builder follows
+        // the keyboard; the shell is rebuilt when the reading changes.
+        Builder(
+          builder: (context) =>
+              _ShortWindowScope(short: _isShortWindow(context), child: shell),
+        ),
+      ),
     );
   }
 
-  Widget _shell(BuildContext context, BifrostWindowClass windowClass) {
+  /// Sets the status bar's style for the surface the shell draws under it:
+  /// from medium up the ground, in a compact window the background when no
+  /// [AppBar] of the shell's sets it (a screen's own bar starts below the
+  /// status bar). The style is built as Material's [AppBar] builds its
+  /// default for its background, but `AppBarTheme.systemOverlayStyle` is not
+  /// read.
+  ///
+  /// The style is annotated over the status bar's strip alone, behind the
+  /// shell. Flutter finds it before any region around the shell (around the
+  /// `MaterialApp`, in its `builder`) and before a style set through
+  /// `SystemChrome`, which then supply only the navigation bar's fields. A
+  /// screen in the body cannot change it: the shell's [SafeArea] keeps the
+  /// screen's bar and sized regions below the strip. Only an unsized region
+  /// reaches it, and only in a compact window with no nested [Navigator] in
+  /// between: the panel's clip from medium up, and a nested navigator's
+  /// overlay, cut it off. What still sets its own: the shell's compact
+  /// [appBar], which covers the strip, and a route above the shell, on the
+  /// root navigator. Nothing is set for the navigation bar.
+  Widget _statusBar(
+    BuildContext context,
+    BifrostWindowClass windowClass,
+    Widget shell,
+  ) {
+    final colors = BifrostColors.of(context);
+    final surface = windowClass != BifrostWindowClass.compact
+        ? colors.ground
+        : appBar is AppBar
+        ? null
+        : colors.background;
+
+    // The Stack is always there, so that the shell keeps its place in the
+    // tree whichever the surface.
+    return Stack(
+      fit: StackFit.expand,
+      children: <Widget>[
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          height: MediaQuery.paddingOf(context).top,
+          child: surface == null
+              ? const SizedBox.shrink()
+              : AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: _statusBarStyleOver(surface),
+                  child: const SizedBox.expand(),
+                ),
+        ),
+        shell,
+      ],
+    );
+  }
+
+  Widget _shell(
+    BuildContext context,
+    BifrostWindowClass windowClass,
+    Widget page,
+  ) {
     // One destination is not navigation, and both Material controls assert on
     // fewer than two: the shell keeps its layout and leaves the rail or the
     // bar out.
     final navigates = destinations.length >= 2;
-    if (navigates) {
+    final selected = selectedIndex;
+    if (navigates && selected != null) {
       assert(
-        selectedIndex >= 0 && selectedIndex < destinations.length,
-        'selectedIndex $selectedIndex is outside the ${destinations.length} '
+        selected >= 0 && selected < destinations.length,
+        'selectedIndex $selected is outside the ${destinations.length} '
         'destinations',
       );
     }
     if (windowClass != BifrostWindowClass.compact) {
-      return _floating(context, windowClass, rail: navigates);
+      return _floating(context, windowClass, page, rail: navigates);
     }
     if (!navigates) {
       return Scaffold(
-        appBar: _shellAppBar(context, windowClass),
-        body: SafeArea(child: body),
+        appBar: _shellAppBar(context),
+        body: SafeArea(child: page),
         floatingActionButton: floatingActionButton,
       );
     }
 
-    return _compact(context, windowClass);
+    return _compact(context, page);
   }
 
-  Widget _compact(BuildContext context, BifrostWindowClass windowClass) {
+  Widget _compact(BuildContext context, Widget page) {
     final overflows = destinations.length > maxBarItems;
     final shown = overflows ? maxBarItems - 1 : destinations.length;
-    final hiddenSelected = overflows && selectedIndex >= shown;
+    final selected = selectedIndex;
+    // More stands for what is not in the bar: a destination in its sheet, or
+    // none.
+    final moreSelected = overflows && (selected == null || selected >= shown);
+    // Material's NavigationBar must select one of its destinations. With no
+    // More to stand for none, it is given the first, drawn as the others.
+    final noneShown = selected == null && !overflows;
     final border = BifrostColors.of(context).border;
 
     return Scaffold(
-      appBar: _shellAppBar(context, windowClass),
+      appBar: _shellAppBar(context),
       // The bar keeps clear of the bottom of the window; the body of the rest.
-      body: SafeArea(bottom: false, child: body),
+      body: SafeArea(bottom: false, child: page),
       floatingActionButton: floatingActionButton,
       // The line is painted over the bar's top row: behind it, the bar's own
       // surface would hide it.
@@ -152,34 +255,69 @@ class BifrostScaffold extends StatelessWidget {
         decoration: BoxDecoration(
           border: Border(top: BorderSide(color: border)),
         ),
-        child: NavigationBar(
-          selectedIndex: hiddenSelected ? shown : selectedIndex,
-          onDestinationSelected: (index) {
-            if (overflows && index == shown) {
-              _openMore(context, shown);
-            } else {
-              onDestinationSelected(index);
-            }
-          },
-          destinations: <Widget>[
-            for (final destination in destinations.take(shown))
-              NavigationDestination(
-                key: destination.key,
-                icon: Icon(destination.icon),
-                selectedIcon: Icon(
-                  destination.selectedIcon ?? destination.icon,
+        child: _unselectedBar(
+          context,
+          apply: noneShown,
+          child: NavigationBar(
+            selectedIndex: moreSelected ? shown : selected ?? 0,
+            indicatorColor: noneShown ? const Color(0x00000000) : null,
+            onDestinationSelected: (index) {
+              if (overflows && index == shown) {
+                _openMore(context, shown);
+              } else {
+                onDestinationSelected(index);
+              }
+            },
+            destinations: <Widget>[
+              for (final destination in destinations.take(shown))
+                NavigationDestination(
+                  key: destination.key,
+                  icon: Icon(destination.icon),
+                  selectedIcon: Icon(
+                    noneShown
+                        ? destination.icon
+                        : destination.selectedIcon ?? destination.icon,
+                  ),
+                  label: destination.label,
                 ),
-                label: destination.label,
-              ),
-            if (overflows)
-              NavigationDestination(
-                key: _moreKey,
-                icon: Icon(moreIcon),
-                label: moreLabel,
-              ),
-          ],
+              if (overflows)
+                NavigationDestination(
+                  key: _moreKey,
+                  icon: Icon(moreIcon),
+                  label: moreLabel,
+                ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// When [apply], [child]'s bar resolves its icons and labels in the
+  /// selected state as in the unselected one: the bar's own theme, read
+  /// without the selected state.
+  Widget _unselectedBar(
+    BuildContext context, {
+    required bool apply,
+    required Widget child,
+  }) {
+    if (!apply) return child;
+    final theme = NavigationBarTheme.of(context);
+    WidgetStateProperty<T?>? unselected<T>(WidgetStateProperty<T?>? of) =>
+        of == null
+        ? null
+        : WidgetStateProperty.resolveWith(
+            (states) => of.resolve(
+              states.difference(const <WidgetState>{WidgetState.selected}),
+            ),
+          );
+
+    return NavigationBarTheme(
+      data: theme.copyWith(
+        iconTheme: unselected(theme.iconTheme),
+        labelTextStyle: unselected(theme.labelTextStyle),
+      ),
+      child: child,
     );
   }
 
@@ -217,7 +355,8 @@ class BifrostScaffold extends StatelessWidget {
 
   Widget _floating(
     BuildContext context,
-    BifrostWindowClass windowClass, {
+    BifrostWindowClass windowClass,
+    Widget page, {
     required bool rail,
   }) {
     final colors = BifrostColors.of(context);
@@ -225,8 +364,8 @@ class BifrostScaffold extends StatelessWidget {
       child: BifrostPanel(
         child: Scaffold(
           backgroundColor: colors.background,
-          appBar: _shellAppBar(context, windowClass),
-          body: body,
+          appBar: _shellAppBar(context),
+          body: page,
           floatingActionButton: floatingActionButton,
         ),
       ),
@@ -354,62 +493,171 @@ class BifrostScaffold extends StatelessWidget {
     );
   }
 
-  /// The app's app bar as the shell draws it. Only an [AppBar] is restyled;
-  /// any other widget is left as it is.
-  ///
-  /// In every form its title, leading glyph and last action's glyph line up
-  /// with the page inset of [windowClass] (see [_ShellAppBar]).
-  ///
-  /// From medium up the title is a display size. The toolbar is 96 high at
-  /// the normal text size and grows as the title does: AppBar draws its title
-  /// at most at 1.34 times, so the toolbar is the title's line at that scale
-  /// plus the room around it that the 96 has at scale 1.
-  ///
-  /// A compact window keeps the standard form, the theme's toolbar height and
-  /// headline title. So does a short window (a phone on its side, a tablet
-  /// with the keyboard up), where the display form would leave the body a few
-  /// dozen pixels: one whose visible height, the window's less the keyboard,
-  /// is under [BifrostSizes.shortWindow].
-  PreferredSizeWidget? _shellAppBar(
-    BuildContext context,
-    BifrostWindowClass windowClass,
-  ) {
+  /// The app's app bar as the shell draws it: [bifrostPageBar] of an
+  /// [AppBar]; any other widget is left as it is.
+  PreferredSizeWidget? _shellAppBar(BuildContext context) {
     final appBar = this.appBar;
-    if (appBar is! AppBar) return appBar;
-    final inset = bifrostPageInset(windowClass);
-    final visibleHeight =
-        MediaQuery.sizeOf(context).height -
-        MediaQuery.viewInsetsOf(context).bottom;
-    if (windowClass == BifrostWindowClass.compact ||
-        visibleHeight < BifrostSizes.shortWindow) {
-      return _ShellAppBar(appBar: appBar, inset: inset);
-    }
 
-    final style = _titleStyle(context, windowClass);
-    final line = (style?.fontSize ?? 0) * (style?.height ?? 1);
-    final scaled = MediaQuery.textScalerOf(context)
-        .clamp(maxScaleFactor: _appBarTitleMaxScale)
-        .scale(line);
-    final toolbarHeight = max(
-      _displayToolbarHeight,
-      scaled + _displayToolbarHeight - line,
-    );
+    return appBar is AppBar ? bifrostPageBar(context, appBar) : appBar;
+  }
+}
 
-    return _ShellAppBar(
-      appBar: appBar,
-      inset: inset,
-      titleStyle: style,
-      toolbarHeight: toolbarHeight,
+class _BifrostScaffoldState extends State<BifrostScaffold> {
+  /// The body's key. The compact layout and the panel's put the body at
+  /// different depths; under this key it is moved between them, not rebuilt.
+  /// One per State: two shells are alive while a route comes in.
+  final GlobalKey _bodyKey = GlobalKey(debugLabel: 'BifrostScaffold.body');
+
+  @override
+  Widget build(BuildContext context) {
+    return widget._build(
+      context,
+      KeyedSubtree(key: _bodyKey, child: widget.body),
     );
   }
+}
 
-  TextStyle? _titleStyle(BuildContext context, BifrostWindowClass windowClass) {
-    final text = Theme.of(context).textTheme;
-
-    return windowClass == BifrostWindowClass.medium
-        ? text.displayMedium
-        : text.displayLarge;
+/// The app bar of a page, as [BifrostScaffold] draws its own `appBar:`, for
+/// a screen that builds its own [Scaffold] inside the shell's `body`:
+///
+/// ```dart
+/// Scaffold(
+///   appBar: bifrostPageBar(context, AppBar(title: const Text('Accounts'))),
+///   body: const AccountList(),
+/// )
+/// ```
+///
+/// The shell calls it for its own `appBar:`, so the two draw the same bar.
+/// [context] reads the window class from the nearest
+/// [BifrostWindowClassScope] (the shell places one around its body), else
+/// from the width.
+///
+/// In every form the title, the leading glyph and the last action's glyph
+/// line up with the page inset of the window class (see
+/// [bifrostPageInset]).
+///
+/// From medium up the title is a display size. The toolbar is 96 high at
+/// the normal text size and grows as the title does: AppBar draws its title
+/// at most at 1.34 times, so the toolbar is the title's line at that scale
+/// plus the room around it that the 96 has at scale 1.
+///
+/// A [Text] title too wide for one line in the room the bar gives it steps
+/// down, measured at that clamped scale: in the expanded and wide classes to
+/// the medium display size, then, as in the medium class, to the standard
+/// bar's title style (the theme's `appBarTheme.titleTextStyle`, the
+/// headline), where a title that still does not fit is cut with an ellipsis.
+/// The toolbar keeps its height and the title stays centred in it. A title
+/// that is another widget (or a [Text.rich] holding a [WidgetSpan]), a
+/// [Text] whose own style sets a font size or does not inherit, and an
+/// [AppBar] with its own `titleTextStyle` are the app's to fit, and are not
+/// stepped. In this form the [AppBar] drawn is a copy of [appBar], with the
+/// same key and arguments: finding it by identity no longer matches.
+///
+/// A compact window keeps the standard form, the theme's toolbar height and
+/// headline title. So does a short window (a phone on its side, a tablet
+/// with the keyboard up), where the display form would leave the body a few
+/// dozen pixels: one whose visible height, the window's less the keyboard,
+/// is under [BifrostSizes.shortWindow]. Below the shell that reading is the
+/// shell's: a [Scaffold] takes the keyboard out of its body's view insets.
+///
+/// An [AppBar] that sets its own `titleSpacing`, `leadingWidth`,
+/// `actionsPadding`, `toolbarHeight` or `titleTextStyle` keeps that value,
+/// and a `bottom` (a [TabBar]) is kept and moved in with the toolbar row.
+PreferredSizeWidget bifrostPageBar(BuildContext context, AppBar appBar) {
+  final windowClass = context.bifrostWindowClass;
+  final inset = bifrostPageInset(windowClass);
+  final short = _ShortWindowScope.maybeOf(context) ?? _isShortWindow(context);
+  if (windowClass == BifrostWindowClass.compact || short) {
+    return _ShellAppBar(appBar: appBar, inset: inset);
   }
+
+  final style = _displayTitleStyle(context, windowClass);
+  // The toolbar keeps this height when the title steps down to a smaller
+  // size: AppBar centres the smaller title where the large one was.
+  final line = (style?.fontSize ?? 0) * (style?.height ?? 1);
+  final scaled = MediaQuery.textScalerOf(context)
+      .clamp(maxScaleFactor: _appBarTitleMaxScale)
+      .scale(line);
+  final toolbarHeight = max(
+    _displayToolbarHeight,
+    scaled + _displayToolbarHeight - line,
+  );
+
+  return _ShellAppBar(
+    appBar: appBar,
+    inset: inset,
+    titleStyle: style,
+    smallerTitleStyles: _smallerTitleStyles(context, windowClass),
+    toolbarHeight: toolbarHeight,
+  );
+}
+
+/// The status bar's style over [surface], as Material's [AppBar] builds it
+/// for its background under Material 3: transparent, icons of the other
+/// brightness, and no navigation bar fields.
+SystemUiOverlayStyle _statusBarStyleOver(Color surface) {
+  final style = ThemeData.estimateBrightnessForColor(surface) == Brightness.dark
+      ? SystemUiOverlayStyle.light
+      : SystemUiOverlayStyle.dark;
+
+  return SystemUiOverlayStyle(
+    statusBarColor: const Color(0x00000000),
+    statusBarBrightness: style.statusBarBrightness,
+    statusBarIconBrightness: style.statusBarIconBrightness,
+    systemStatusBarContrastEnforced: style.systemStatusBarContrastEnforced,
+  );
+}
+
+/// Whether the window's visible height, less the keyboard, is under
+/// [BifrostSizes.shortWindow].
+bool _isShortWindow(BuildContext context) =>
+    MediaQuery.sizeOf(context).height -
+        MediaQuery.viewInsetsOf(context).bottom <
+    BifrostSizes.shortWindow;
+
+/// Publishes the shell's reading of a short window to its body, whose
+/// [Scaffold]s no longer see the keyboard in their view insets, so that
+/// [bifrostPageBar] called there takes the form the shell's own bar takes.
+class _ShortWindowScope extends InheritedWidget {
+  const _ShortWindowScope({required this.short, required super.child});
+
+  final bool short;
+
+  static bool? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ShortWindowScope>()?.short;
+
+  @override
+  bool updateShouldNotify(_ShortWindowScope oldWidget) =>
+      short != oldWidget.short;
+}
+
+TextStyle? _displayTitleStyle(
+  BuildContext context,
+  BifrostWindowClass windowClass,
+) {
+  final text = Theme.of(context).textTheme;
+
+  return windowClass == BifrostWindowClass.medium
+      ? text.displayMedium
+      : text.displayLarge;
+}
+
+/// The styles a display title steps down through, in order, when it does not
+/// fit on one line: the medium display size from the expanded class up, then
+/// the standard bar's title style, the theme's headline.
+List<TextStyle> _smallerTitleStyles(
+  BuildContext context,
+  BifrostWindowClass windowClass,
+) {
+  final theme = Theme.of(context);
+  final medium = theme.textTheme.displayMedium;
+  final standard =
+      theme.appBarTheme.titleTextStyle ?? theme.textTheme.titleLarge;
+
+  return <TextStyle>[
+    if (windowClass != BifrostWindowClass.medium && medium != null) medium,
+    ?standard,
+  ];
 }
 
 /// Wraps an [AppBar] so that its toolbar row lines up with the page inset,
@@ -425,18 +673,27 @@ class BifrostScaffold extends StatelessWidget {
 /// reads, added to the device's own. The title, or the leading glyph, then
 /// starts at the inset, the title 24 after a leading glyph, and the last
 /// action's glyph ends at the inset. The bar's background still spans the
-/// surface; a `bottom` (a [TabBar]) is moved in with the row and so lines up
-/// with the content. An app bar with `primary: false` reads no padding and
+/// surface; a `bottom` (a [TabBar]) is moved in with the row, so its edges
+/// sit 12 outside the page inset, where the leading button's box starts, not
+/// on it. An app bar with `primary: false` reads no padding and
 /// is left in Material's place.
 ///
 /// An [AppBar] that sets its own `titleSpacing`, `leadingWidth`,
 /// `actionsPadding`, `toolbarHeight` or `titleTextStyle` keeps that value;
 /// the spacing values then apply within the moved row.
+///
+/// In the display form a [Text] title that does not fit on one line steps
+/// down through [smallerTitleStyles]: the app bar is rebuilt with its title
+/// wrapped in [_FittingTitle], which measures it in the room the bar gives
+/// it. The rebuilt bar is the same [AppBar], with the same key, whichever
+/// size the title takes, so nothing in it is remounted when the window
+/// crosses a step.
 class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _ShellAppBar({
     required this.appBar,
     required this.inset,
     this.titleStyle,
+    this.smallerTitleStyles = const <TextStyle>[],
     this.toolbarHeight,
   });
 
@@ -447,6 +704,10 @@ class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   /// Null keeps the theme's: the standard form.
   final TextStyle? titleStyle;
+
+  /// What a display title that does not fit in [titleStyle] steps down to,
+  /// in order; the last is cut with an ellipsis if it does not fit either.
+  final List<TextStyle> smallerTitleStyles;
   final double? toolbarHeight;
 
   @override
@@ -482,8 +743,213 @@ class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
         data: media.copyWith(
           padding: media.padding + EdgeInsets.symmetric(horizontal: shift),
         ),
-        child: appBar,
+        child: titleStyle == null
+            ? appBar
+            : _copyAppBar(appBar, title: _fittingTitle()),
       ),
     );
   }
+
+  /// The app bar's title, wrapped to step down when it is a [Text] whose
+  /// text can be measured and whose size is the bar's to give: the app bar
+  /// keeps the shell's title style, and the [Text]'s own style, if any,
+  /// inherits and sets no font size. Any other title is the app's to fit,
+  /// and is passed through as it is: stepping could not change its size.
+  Widget? _fittingTitle() {
+    final title = appBar.title;
+    final own = title is Text ? title.style : null;
+    if (appBar.titleTextStyle != null ||
+        title is! Text ||
+        (own != null && (!own.inherit || own.fontSize != null)) ||
+        !_canMeasure(title)) {
+      return title;
+    }
+
+    return _FittingTitle(styles: smallerTitleStyles, child: title);
+  }
 }
+
+/// Whether [text] can be measured without laying out a widget: plain text,
+/// or a [TextSpan] tree with no [WidgetSpan] in it.
+bool _canMeasure(Text text) {
+  var measurable = true;
+  text.textSpan?.visitChildren((span) {
+    measurable = span is! PlaceholderSpan;
+
+    return measurable;
+  });
+
+  return measurable;
+}
+
+/// [appBar] with [title] in place of its own, every other constructor
+/// argument copied, its key included, so that the copy stands where the
+/// original would in the tree. [AppBar] has no `copyWith`.
+///
+/// Written against the [AppBar] of material_ui 1.14.0 (whose constructor is
+/// the same from 1.11.0): a release that adds an argument needs it here.
+AppBar _copyAppBar(AppBar appBar, {required Widget? title}) => AppBar(
+  key: appBar.key,
+  leading: appBar.leading,
+  automaticallyImplyLeading: appBar.automaticallyImplyLeading,
+  title: title,
+  actions: appBar.actions,
+  automaticallyImplyActions: appBar.automaticallyImplyActions,
+  flexibleSpace: appBar.flexibleSpace,
+  bottom: appBar.bottom,
+  elevation: appBar.elevation,
+  scrolledUnderElevation: appBar.scrolledUnderElevation,
+  notificationPredicate: appBar.notificationPredicate,
+  shadowColor: appBar.shadowColor,
+  surfaceTintColor: appBar.surfaceTintColor,
+  shape: appBar.shape,
+  backgroundColor: appBar.backgroundColor,
+  foregroundColor: appBar.foregroundColor,
+  iconTheme: appBar.iconTheme,
+  actionsIconTheme: appBar.actionsIconTheme,
+  primary: appBar.primary,
+  centerTitle: appBar.centerTitle,
+  excludeHeaderSemantics: appBar.excludeHeaderSemantics,
+  titleSpacing: appBar.titleSpacing,
+  toolbarOpacity: appBar.toolbarOpacity,
+  bottomOpacity: appBar.bottomOpacity,
+  toolbarHeight: appBar.toolbarHeight,
+  leadingWidth: appBar.leadingWidth,
+  toolbarTextStyle: appBar.toolbarTextStyle,
+  titleTextStyle: appBar.titleTextStyle,
+  systemOverlayStyle: appBar.systemOverlayStyle,
+  forceMaterialTransparency: appBar.forceMaterialTransparency,
+  useDefaultSemanticsOrder: appBar.useDefaultSemanticsOrder,
+  clipBehavior: appBar.clipBehavior,
+  actionsPadding: appBar.actionsPadding,
+  animateColor: appBar.animateColor,
+);
+
+/// An app bar's [Text] title that steps down to fit on one line.
+///
+/// It is the bar's title, so it is laid out in the room [AppBar] gives its
+/// title: the bar less its leading widget, its actions and the spacing on
+/// both sides. There it measures [child] in the style the bar gives it, then
+/// in each of [styles], at the bar's text scale (clamped as [AppBar] clamps
+/// it), and draws it in the first on which it fits; in the last, if none,
+/// where the bar's ellipsis cuts it. A stepped title keeps the bar's colour.
+///
+/// It builds the same widgets whichever style it takes, so the title's
+/// element is kept when the room changes.
+class _FittingTitle extends StatelessWidget {
+  const _FittingTitle({required this.styles, required this.child});
+
+  final List<TextStyle> styles;
+  final Text child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bar = DefaultTextStyle.of(context);
+        TextStyle? fitting;
+        // Null is the bar's own style, which then stays as it is.
+        for (final step in <TextStyle?>[null, ...styles]) {
+          fitting = step == null ? null : _inBarColour(step, bar.style);
+          // Measured as drawn: the merge below of the step into the bar's
+          // style, which a step that inherits takes its family from.
+          final drawn = fitting == null ? bar.style : bar.style.merge(fitting);
+          if (_fits(context, bar, drawn, constraints.maxWidth)) {
+            break;
+          }
+        }
+
+        return DefaultTextStyle.merge(style: fitting, child: child);
+      },
+    );
+  }
+
+  /// [step] in the colour of the bar's title style [bar], which carries the
+  /// opacity a fading toolbar puts on it.
+  static TextStyle _inBarColour(TextStyle step, TextStyle bar) =>
+      bar.color == null || step.foreground != null
+      ? step
+      : step.copyWith(color: bar.color);
+
+  /// Whether [child] fits on one line [width] wide in the default style
+  /// [style], measured as [Text.build] draws it: its own style merged in,
+  /// bold text, the accessibility text-spacing overrides (which a web build
+  /// takes from the page's text-spacing styles) and its text scaler.
+  bool _fits(
+    BuildContext context,
+    DefaultTextStyle bar,
+    TextStyle style,
+    double width,
+  ) {
+    final text = child;
+    final own = text.style;
+    var effective = own == null || own.inherit ? style.merge(own) : own;
+    if (MediaQuery.boldTextOf(context)) {
+      effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
+    }
+    final lineHeight = MediaQuery.maybeLineHeightScaleFactorOverrideOf(context);
+    final letterSpacing = MediaQuery.maybeLetterSpacingOverrideOf(context);
+    final wordSpacing = MediaQuery.maybeWordSpacingOverrideOf(context);
+    var span = TextSpan(
+      style: effective,
+      text: text.data,
+      locale: text.locale,
+      children: text.textSpan == null ? null : <InlineSpan>[text.textSpan!],
+    );
+    if (lineHeight != null || letterSpacing != null || wordSpacing != null) {
+      span = _withSpacingOverrides(
+        TextStyle(
+          height: lineHeight,
+          letterSpacing: letterSpacing,
+          wordSpacing: wordSpacing,
+        ),
+        span,
+      );
+    }
+    // Text draws a title that has no scaler of its own but the deprecated
+    // factor at that factor, past the bar's clamp.
+    // ignore: deprecated_member_use
+    final factor = text.textScaleFactor;
+    final painter = TextPainter(
+      text: span,
+      textDirection: text.textDirection ?? Directionality.of(context),
+      textScaler:
+          text.textScaler ??
+          (factor != null
+              ? TextScaler.linear(factor)
+              : MediaQuery.textScalerOf(context)
+                    .clamp(maxScaleFactor: _appBarTitleMaxScale)),
+      locale: text.locale ?? Localizations.maybeLocaleOf(context),
+      strutStyle: text.strutStyle?.merge(StrutStyle(height: lineHeight)),
+      textWidthBasis: text.textWidthBasis ?? bar.textWidthBasis,
+      textHeightBehavior:
+          text.textHeightBehavior ??
+          bar.textHeightBehavior ??
+          DefaultTextHeightBehavior.maybeOf(context),
+      maxLines: 1,
+      ellipsis: '\u2026',
+    )..layout(maxWidth: width);
+    final fits = !painter.didExceedMaxLines;
+    painter.dispose();
+
+    return fits;
+  }
+}
+
+/// [span] with [overrides] merged into its style and into every plain
+/// [TextSpan] under it, as [Text] applies the accessibility text-spacing
+/// overrides of [MediaQuery] to what it draws (its private helper,
+/// `_OverridingTextStyleTextSpanUtils`, in Flutter 3.50).
+TextSpan _withSpacingOverrides(TextStyle overrides, TextSpan span) => TextSpan(
+  text: span.text,
+  children: span.children
+      ?.map(
+        (child) => child is TextSpan && child.runtimeType == TextSpan
+            ? _withSpacingOverrides(overrides, child)
+            : child,
+      )
+      .toList(),
+  style: span.style?.merge(overrides) ?? overrides,
+  locale: span.locale,
+  spellOut: span.spellOut,
+);

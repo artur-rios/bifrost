@@ -7,6 +7,7 @@ export 'src/theme/text_theme.dart';
 export 'src/tokens.g.dart';
 export 'src/widgets/bifrost_adaptive_collection.dart';
 export 'src/widgets/bifrost_dialog.dart';
+export 'src/widgets/bifrost_link_button.dart';
 export 'src/widgets/bifrost_page_header.dart';
 export 'src/widgets/bifrost_panel.dart';
 export 'src/widgets/bifrost_scaffold.dart';

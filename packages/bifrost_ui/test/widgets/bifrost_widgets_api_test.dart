@@ -303,6 +303,76 @@ void main() {
     });
   });
 
+  group('link button', () {
+    testWidgets(
+      'GivenTheLibrary_WhenALinkButtonIsBuiltWithALabelAndAnIcon_ThenItIsMaterialsTextButton',
+      (t) async {
+        var presses = 0;
+        await pumpBody(
+          t,
+          Center(
+            child: BifrostLinkButton(
+              key: const ValueKey('link'),
+              onPressed: () => presses++,
+              icon: const Icon(Icons.edit),
+              label: const Text('Change details'),
+            ),
+          ),
+        );
+
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('link')),
+            matching: find.byWidgetPredicate((w) => w is TextButton),
+          ),
+          findsOneWidget,
+        );
+        await t.tap(find.text('Change details'));
+        expect(presses, 1);
+      },
+    );
+  });
+
+  group('page bar', () {
+    testWidgets(
+      'GivenTheLibrary_WhenAScreenBuildsItsBarWithThePageBar_ThenItIsTheAppsAppBar',
+      (t) async {
+        var presses = 0;
+        await pumpBody(
+          t,
+          Builder(
+            builder: (context) => Scaffold(
+              appBar: bifrostPageBar(
+                context,
+                AppBar(
+                  title: const Text('Accounts'),
+                  actions: <Widget>[
+                    IconButton(
+                      onPressed: () => presses++,
+                      tooltip: 'Search',
+                      icon: const Icon(Icons.search),
+                    ),
+                  ],
+                ),
+              ),
+              body: const Text('content'),
+            ),
+          ),
+        );
+
+        expect(
+          find.descendant(
+            of: find.byType(AppBar),
+            matching: find.text('Accounts'),
+          ),
+          findsOneWidget,
+        );
+        await t.tap(find.byIcon(Icons.search));
+        expect(presses, 1);
+      },
+    );
+  });
+
   test(
     'GivenTheStaticLibrary_WhenImported_ThenItCarriesTheCssAndEveryAccent',
     () {

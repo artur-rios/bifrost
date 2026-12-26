@@ -44,7 +44,7 @@ raster.
 `windows`, `tauri`), whether the renderer draws its set yet (`"render"`), and whether the app needs Android's
 notification icon (`"notification": true`, only with `android`; Orpheus does, for its media notification) and
 whether it is packaged as MSIX and needs the packager's master logo (`"msix": true`, only with `windows`;
-Alexandria does). In 0.1.0 only Heimdall is rendered; the others have their sources and are rendered when the
+Alexandria does). The apps adopted so far are rendered; the others have their sources and are rendered when the
 app that needs them is adopted. `tauri` is a valid platform name, but the renderer writes no files for it yet.
 
 ## What the renderer writes
