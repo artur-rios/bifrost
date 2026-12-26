@@ -54,6 +54,18 @@ Details that matter:
   1.34), so the title is never clipped. An `AppBar` that sets its own `toolbarHeight` or `titleTextStyle`
   overrides this, and an app bar that is not an `AppBar` is left as it is. In every form the toolbar lines
   up with the page inset (see [The page inset](#the-page-inset)).
+- A display title too wide for one line steps down instead of being cut. It is measured, at the clamped
+  text scale, in the room the bar gives it (the toolbar less its leading widget, its actions and the
+  spacing around the title): in the expanded and wide classes it goes from the full display size (52) to
+  the medium one (40), then, as in the medium class, to the standard bar's title style (the theme's
+  `appBarTheme.titleTextStyle`, the headline, 21 on 28), each on one line. Only at the headline is a title
+  that still does not fit cut with an ellipsis, as the standard bar's title is. The toolbar keeps its
+  height and a smaller title is centred where the large one was; a title that fits draws as before. Only a
+  `Text` title steps (a `Text.rich` too, unless it holds a `WidgetSpan`); any other title widget, a `Text`
+  whose own style sets a font size or does not inherit, and an `AppBar` with its own `titleTextStyle` are
+  drawn as given and are the app's to fit. The title is measured as `Text` draws it, with the
+  accessibility text-spacing overrides (a web build's) and a `Text`'s own text scaler. The compact and
+  short forms keep the headline and are not stepped.
 - In a short window the display toolbar would leave the body too little room. When the visible height (the
   window's height less the keyboard's inset) is under `BifrostSizes.shortWindow` (480 px), as on a phone on
   its side or a tablet with the keyboard up, the shell keeps its ground, panels and rail but draws the app
@@ -100,8 +112,10 @@ from medium up):
   24 px glyph starts at the inset, its button is at most 48 px wide, and the title starts 24 px after the
   glyph.
 - The last action's glyph ends at the inset from the other edge, and every icon button keeps its full 48
-  px target inside the surface. A long title is cut with an ellipsis 24 px before the first action's
-  glyph, or at the inset without actions.
+  px target inside the surface. A long title ends 24 px before the first action's glyph, or at the inset
+  without actions: from medium up it first steps down to a smaller size (see
+  [How each part adapts](#how-each-part-adapts)), and only a title too long for the headline is cut there
+  with an ellipsis.
 - Right to left, the same holds mirrored. The text scale does not move any of it.
 
 Consequences of the rule:

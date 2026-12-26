@@ -1,6 +1,6 @@
 name: bifrost_ui
 description: The Bifrost design system for the apps of the platform.
-version: 0.1.0
+version: 0.2.0
 publish_to: none
 
 environment:
