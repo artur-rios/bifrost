@@ -21,12 +21,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   fill. A `Slider` needs no `SliderTheme` of its own. The gallery's Inputs page ends with sliders, captured in
   their own goldens. An app's existing `Slider`s take this look on upgrading; a local `SliderTheme` still wins
   over it, so an app drops its own to take the shared look.
+- `barrierDismissible` on `showBifrostDialog` and `showBifrostDialogRoute`, true by default: false keeps a
+  tap outside a centred dialog, and a tap on the barrier or a drag down of a compact confirmation's sheet,
+  from closing it, and the sheet then shows no drag handle. The full-screen form has no barrier.
+- `BifrostDialogLayout`'s `notice`, a part pinned between the scrolling content and the actions in all three
+  forms, for a line that must be seen without scrolling (a refusal, a progress line): above the action row in
+  the centred dialog, at the content's keyline, and read after the content and before the actions. It takes
+  at most a third of the window's height and scrolls within it when taller. Null draws as before. The
+  gallery's Feedback page has a form with one.
+- `BifrostDialogLayout`'s `canClose`, true by default: false disables the full-screen form's close button
+  (announced as disabled), for a form that must not close while it works. The route does not tell its
+  widgets when a `PopScope`'s `canPop` changes, so the app says it here, with its `PopScope(canPop: !busy)`.
 
 ### Fixed
 
 - A glyph Geist lacks (✓, ⋮, ✕) is drawn from the bundled JetBrains Mono: every style of the theme, the text
   theme's, Material's own text themes and `BifrostTextStyles`, names it as its `fontFamilyFallback`. Before,
   the platform's fonts drew it on a device, and on the web Flutter fetched a fallback font from a CDN.
+- The full-screen form's close button asks the route, as the system's back does (`Navigator.maybePop`): a
+  `PopScope` above the layout can keep the form open, and its `onPopInvokedWithResult` runs, so an app that
+  pops with its own result there gets it from the close button too. Before, the button popped the route
+  whatever the scope said, with null.
 
 ## [0.2.0] - 2026-12-25
 

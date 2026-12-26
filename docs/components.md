@@ -26,7 +26,8 @@ To see every component in both themes at three widths, look at the gallery's gol
 and [the focus strip](../gallery/test/goldens/focus_strip_light_1440.png) (a focused button, checkbox, list
 tile and selected segment), plus [a shell with one
 destination](../gallery/test/goldens/shell_one_destination_light_1440.png) and
-[the sliders](../gallery/test/goldens/sliders_light_360.png), at the end of the inputs page.
+[the sliders](../gallery/test/goldens/sliders_light_360.png), at the end of the inputs page, and
+[a form with a notice](../gallery/test/goldens/dialog_notice_light_360.png) at 360, 768 and 1440.
 
 ## What the theme covers
 
@@ -384,6 +385,68 @@ Widget build(BuildContext context) {
 
 `BifrostDialogLayout` takes a `windowClass:` too, for a test or a gallery that wants one form whatever the
 window.
+
+#### A notice above the actions
+
+`BifrostDialogLayout(notice: …)` pins a part between the scrolling content and the actions, in all three
+forms, for a line that must be seen without scrolling however long the form: a refusal ("This app is not
+allowed to change these files" with an "Open settings" link), a progress line. It sits at the content's
+keyline and as wide as the content: in the centred dialog it stands in `AlertDialog`'s actions area, above
+the action row, `BifrostSpace.s16` over it (the row or stack rule above applies to the actions alone); in the
+full-screen form and the sheet it stands above the actions at the bottom. It is read after the content and
+before the actions. A notice takes at most a third of the window's height: a taller one (a long refusal at
+twice the text size) scrolls within that third by itself, so that it never pushes the content or the actions
+out of the window, and its first lines always show. Without a notice every dialog draws as before. The
+gallery's Feedback page has a form with one (`dialog_notice` goldens).
+
+#### A form that must not close while it works
+
+A form that writes (files, a server) must not close mid-write, and returns what it wrote. Three switches,
+one per way out:
+
+- The system's back and the full-screen form's close button: a `PopScope` above the layout. The close button
+  asks the route as the back does (`Navigator.maybePop`), so `PopScope(canPop: false)` keeps the form, and its
+  `onPopInvokedWithResult` runs for a tap on the close button as for the back: an app that pops with its own
+  result there gets that result from either.
+- The look of the close button: `BifrostDialogLayout(canClose: false)` disables it (announced as disabled,
+  its tooltip kept). The app says it because the route tells no one when a `PopScope`'s `canPop` changes
+  (`ModalRoute.popDispositionOf` never notifies), so the button cannot follow the scope by itself. It has no
+  effect on the centred dialog and the sheet, which have no close button.
+- The barrier: `showBifrostDialogRoute(barrierDismissible: false)` (and `showBifrostDialog`'s) keeps a tap
+  outside the centred dialog, and a tap on the barrier or a drag down of the compact sheet, from closing it;
+  the sheet then shows no drag handle. The full-screen form has no barrier.
+
+```dart
+final written = await showBifrostDialogRoute<int>(
+  context: context,
+  barrierDismissible: false,
+  builder: (context) => const TagEditor(),
+);
+
+// In TagEditor's state:
+@override
+Widget build(BuildContext context) {
+  return PopScope(
+    canPop: !busy,
+    child: BifrostDialogLayout(
+      title: 'Edit tags',
+      content: fields,
+      notice: refused ? const RefusalLine() : null,
+      canClose: !busy,
+      actions: [
+        TextButton(onPressed: busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
+        FilledButton(onPressed: busy ? null : save, child: const Text('Save')),
+      ],
+    ),
+  );
+}
+
+Future<void> save() async {
+  setState(() => busy = true);
+  final count = await writeTags();
+  if (mounted) Navigator.pop(context, count);
+}
+```
 
 ### BifrostToast
 
