@@ -18,6 +18,10 @@ const double _appBarTitleMaxScale = 1.34;
 /// ellipsis.
 const int _formTitleMaxLines = 2;
 
+/// The largest share of the window's height a dialog's notice takes; a
+/// taller notice scrolls within it.
+const double _noticeMaxShare = 1 / 3;
+
 /// How much a dialog holds: a short [confirmation] or a [form].
 enum BifrostDialogSize { confirmation, form }
 
@@ -159,6 +163,12 @@ Future<T?> showBifrostDialog<T>({
 /// the route already has that form. [windowClass] null reads the class from
 /// the context: the route's scope, which is the caller's.
 ///
+/// [notice] is a part pinned between the scrolling content and the actions,
+/// in all three forms, for a line that must be seen without scrolling (a
+/// refusal, a progress line). It is read after the content and before the
+/// actions. It takes at most a third of the window's height; a taller notice
+/// scrolls within that, by itself. Null draws as before.
+///
 /// The full-screen form's close button asks the route, as the system's back
 /// does (`Navigator.maybePop`): a [PopScope] above the layout has its say,
 /// and its `onPopInvokedWithResult` runs. [canClose] false disables that
@@ -176,6 +186,7 @@ class BifrostDialogLayout extends StatelessWidget {
     this.actions,
     this.size = BifrostDialogSize.form,
     this.windowClass,
+    this.notice,
     this.canClose = true,
   });
 
@@ -185,6 +196,9 @@ class BifrostDialogLayout extends StatelessWidget {
   final BifrostDialogSize size;
   final BifrostWindowClass? windowClass;
 
+  /// A line pinned above the actions, seen without scrolling.
+  final Widget? notice;
+
   /// False disables the full-screen form's close button.
   final bool canClose;
 
@@ -192,18 +206,40 @@ class BifrostDialogLayout extends StatelessWidget {
   Widget build(BuildContext context) {
     final windowClass = this.windowClass ?? context.bifrostWindowClass;
     final size = _DialogRouteScope.maybeOf(context) ?? this.size;
+    final notice = this.notice;
 
     if (windowClass != BifrostWindowClass.compact) {
       final actions = this.actions;
+      final row = actions == null || actions.isEmpty
+          ? null
+          : _DialogActions(children: actions);
       return AlertDialog(
         title: Text(title),
         scrollable: true,
         content: content,
         // AlertDialog's own bar holds the one widget, which takes its whole
-        // width: the padding around the actions stays the dialog's.
-        actions: actions == null || actions.isEmpty
-            ? actions
-            : <Widget>[_DialogActions(children: actions)],
+        // width: the padding around the actions stays the dialog's. A notice
+        // stands above the row there, pinned under the scrolling content at
+        // its keyline, and the row's stacking rule applies to the actions
+        // alone.
+        actions: notice == null
+            ? (row == null ? actions : <Widget>[row])
+            : <Widget>[
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    DefaultTextStyle.merge(
+                      style: DialogTheme.of(context).contentTextStyle,
+                      child: _Notice(child: notice),
+                    ),
+                    if (row != null) ...<Widget>[
+                      const SizedBox(height: BifrostSpace.s16),
+                      row,
+                    ],
+                  ],
+                ),
+              ],
       );
     }
     if (size == BifrostDialogSize.form) {
@@ -211,13 +247,46 @@ class BifrostDialogLayout extends StatelessWidget {
         child: _FullScreenForm(
           title: title,
           content: content,
+          notice: notice,
           actions: actions,
           canClose: canClose,
         ),
       );
     }
 
-    return _ConfirmationSheet(title: title, content: content, actions: actions);
+    if (notice == null) {
+      return _ConfirmationSheet(
+        title: title,
+        content: content,
+        actions: actions,
+      );
+    }
+    return _ConfirmationSheetWithNotice(
+      title: title,
+      content: content,
+      notice: notice,
+      actions: actions,
+    );
+  }
+}
+
+/// A dialog's notice: as tall as it is, up to a share of the window's height
+/// past which it scrolls by itself, so that the content and the actions keep
+/// the rest.
+class _Notice extends StatelessWidget {
+  const _Notice({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * _noticeMaxShare,
+      ),
+      // Not the route's primary scroll view: the content's is.
+      child: SingleChildScrollView(primary: false, child: child),
+    );
   }
 }
 
@@ -225,12 +294,14 @@ class _FullScreenForm extends StatelessWidget {
   const _FullScreenForm({
     required this.title,
     required this.content,
+    required this.notice,
     required this.actions,
     required this.canClose,
   });
 
   final String title;
   final Widget content;
+  final Widget? notice;
   final List<Widget>? actions;
   final bool canClose;
 
@@ -302,6 +373,18 @@ class _FullScreenForm extends StatelessWidget {
                   child: content,
                 ),
               ),
+              // Pinned under the content: the content's padding above it,
+              // the actions' below.
+              if (notice != null)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    BifrostSpace.s16,
+                    0,
+                    BifrostSpace.s16,
+                    actions == null || actions!.isEmpty ? BifrostSpace.s16 : 0,
+                  ),
+                  child: _Notice(child: notice!),
+                ),
               // Full width, one under another, in their order: the primary
               // action comes last, lowest, nearest the thumb.
               if (actions != null && actions!.isNotEmpty)
@@ -369,6 +452,80 @@ class _ConfirmationSheet extends StatelessWidget {
                 ],
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A compact confirmation with a notice: the title and the content scroll,
+/// and the notice and the actions under them stay in the sheet.
+class _ConfirmationSheetWithNotice extends StatelessWidget {
+  const _ConfirmationSheetWithNotice({
+    required this.title,
+    required this.content,
+    required this.notice,
+    required this.actions,
+  });
+
+  final String title;
+  final Widget content;
+  final Widget notice;
+  final List<Widget>? actions;
+
+  @override
+  Widget build(BuildContext context) {
+    final actions = this.actions ?? const <Widget>[];
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: BifrostSpace.s24,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    Semantics(
+                      header: true,
+                      child: Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                    ),
+                    const SizedBox(height: BifrostSpace.s12),
+                    content,
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                BifrostSpace.s24,
+                BifrostSpace.s16,
+                BifrostSpace.s24,
+                BifrostSpace.s24,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: <Widget>[
+                  _Notice(child: notice),
+                  for (final action in actions) ...<Widget>[
+                    const SizedBox(height: BifrostSpace.s8),
+                    action,
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

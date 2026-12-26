@@ -7,7 +7,11 @@ import 'common.dart';
 const double _stateViewWidth = 340;
 
 class FeedbackPage extends StatelessWidget {
-  const FeedbackPage({super.key});
+  const FeedbackPage({super.key, this.noticeForm = false});
+
+  /// Adds a form whose notice, a refusal with a link, is pinned above its
+  /// actions.
+  final bool noticeForm;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +78,15 @@ class FeedbackPage extends StatelessWidget {
                 ),
                 child: const Text('Open form'),
               ),
+              if (noticeForm)
+                OutlinedButton(
+                  onPressed: () => showBifrostDialogRoute<void>(
+                    context: context,
+                    barrierDismissible: false,
+                    builder: (_) => const _NoticeForm(),
+                  ),
+                  child: const Text('Open form with notice'),
+                ),
             ],
           ),
         ),
@@ -142,6 +155,65 @@ class FeedbackPage extends StatelessWidget {
             ],
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// A tag editor that may not write its files: the fields fill the form, and
+/// the refusal stays above the actions, seen without scrolling.
+class _NoticeForm extends StatelessWidget {
+  const _NoticeForm();
+
+  static const List<String> _fields = <String>[
+    'Title',
+    'Artist',
+    'Album',
+    'Album artist',
+    'Year',
+    'Track',
+    'Genre',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = BifrostColors.of(context);
+    return BifrostDialogLayout(
+      title: 'Edit tags',
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (final (i, field) in _fields.indexed) ...<Widget>[
+            if (i > 0) const SizedBox(height: BifrostSpace.s16),
+            TextField(decoration: InputDecoration(labelText: field)),
+          ],
+        ],
+      ),
+      notice: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Icon(Icons.lock_outline, color: colors.muted),
+          const SizedBox(width: BifrostSpace.s12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                const Text('This app is not allowed to change these files.'),
+                BifrostLinkButton(
+                  onPressed: () {},
+                  label: const Text('Open settings'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        const FilledButton(onPressed: null, child: Text('Save')),
       ],
     );
   }

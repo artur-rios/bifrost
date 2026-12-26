@@ -83,6 +83,7 @@ Future<void> _pumpGallery(
   bool oneDestination = false,
   bool pageOwnsBar = false,
   bool footer = false,
+  bool noticeForm = false,
 }) async {
   await t.pumpWidget(
     GalleryApp(
@@ -95,6 +96,7 @@ Future<void> _pumpGallery(
       oneDestination: oneDestination,
       pageOwnsBar: pageOwnsBar,
       footer: footer,
+      noticeForm: noticeForm,
     ),
   );
   await _decodeImages(t);
@@ -161,6 +163,65 @@ void main() {
           );
         });
       }
+    }
+  }
+
+  // A dialog with no notice draws as before: the dialogs of the Feedback
+  // page, opened with every new parameter at its default, match the goldens
+  // they had in 0.2.0.
+  _golden('GivenNoNotice_WhenADialogIsDrawn_ThenItIsAsBefore', (t) async {
+    for (final name in const <String>['confirmation_dialog', 'form_dialog']) {
+      for (final mode in _modes) {
+        for (final (width, height) in _ends) {
+          _window(t, width, height);
+          await t.pumpWidget(const SizedBox());
+          await _pumpGallery(t, mode: mode, page: 'feedback', width: width);
+
+          await t.tap(
+            find.text(name == 'form_dialog' ? 'Open form' : 'Open dialog'),
+          );
+          await _settle(t);
+
+          final layout = t.widget<BifrostDialogLayout>(
+            find.byType(BifrostDialogLayout),
+          );
+          expect(layout.notice, isNull);
+          expect(layout.canClose, isTrue);
+          await expectLater(
+            find.byType(GalleryApp),
+            matchesGoldenFile('goldens/${name}_${mode.name}_$width.png'),
+          );
+        }
+      }
+    }
+  });
+
+  // A form whose notice, a refusal with a link, stays above its actions
+  // while its fields fill the dialog.
+  for (final mode in _modes) {
+    for (final (width, height) in _sizes) {
+      _golden('GivenANoticeForm_WhenOpened${_title(mode.name)}At${width}_'
+          'ThenItMatchesItsGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(
+          t,
+          mode: mode,
+          page: 'feedback',
+          width: width,
+          noticeForm: true,
+        );
+
+        await t.tap(find.text('Open form with notice'));
+        await _settle(t);
+
+        final settings = t.getRect(find.text('Open settings'));
+        expect(settings.top, greaterThanOrEqualTo(0));
+        expect(settings.bottom, lessThanOrEqualTo(height));
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile('goldens/dialog_notice_${mode.name}_$width.png'),
+        );
+      });
     }
   }
 

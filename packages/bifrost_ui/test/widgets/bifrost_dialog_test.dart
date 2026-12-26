@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:bifrost_ui/testing.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show DebugSemanticsDumpOrder, RenderParagraph, SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1133,6 +1134,164 @@ void main() {
       expect(sheet.enableDrag, isFalse);
     });
   });
+
+  group('a notice', () {
+    for (final (width, height, size) in _noticeWindows) {
+      testWidgets('GivenANotice_WhenTheContentIsLongerThanTheWindow_'
+          'ThenTheNoticeIsInsideTheWindowAboveTheActions'
+          '_At${width.round()}x${height.round()}${_name(size)}', (t) async {
+        sizeWindow(t, width, height);
+
+        await _openNotice(t, size: size);
+
+        expect(t.takeException(), isNull);
+        final notice = t.getRect(find.text(_notice));
+        final confirm = t.getRect(find.text('Confirm'));
+        expect(notice.top, greaterThanOrEqualTo(0));
+        expect(notice.bottom, lessThanOrEqualTo(confirm.top));
+        expect(confirm.bottom, lessThanOrEqualTo(height));
+        // At the content's keyline, and as wide as the content.
+        final content = t.getRect(find.byKey(const Key('content')));
+        expect(notice.left, closeTo(content.left, 0.01));
+        expect(
+          t.getRect(find.byKey(const Key('notice'))).width,
+          closeTo(content.width, 0.01),
+        );
+
+        // The content scrolls under it; the notice stays.
+        await t.drag(find.byKey(const Key('content')), const Offset(0, -300));
+        await t.pumpAndSettle();
+        expect(t.getRect(find.text(_notice)), notice);
+      });
+    }
+
+    for (final (width, height, size) in _noticeWindows) {
+      testWidgets('GivenALongNoticeAtDoubleText_WhenADialogIsShown_'
+          'ThenItTakesAThirdOfTheWindowAndScrollsByItself'
+          '_At${width.round()}x${height.round()}${_name(size)}', (t) async {
+        sizeWindow(t, width, height);
+
+        await _openNotice(t, size: size, textScale: 2, notice: _longNotice);
+
+        expect(t.takeException(), isNull);
+        final scrollable = _noticeScrollable();
+        expect(t.getRect(scrollable).height, closeTo(height / 3, 0.01));
+        expect(
+          t.getRect(find.text('Confirm')).bottom,
+          lessThanOrEqualTo(height),
+        );
+        expect(
+          t.state<ScrollableState>(scrollable).position.maxScrollExtent,
+          greaterThan(0),
+        );
+      });
+    }
+
+    testWidgets('GivenAShortNoticeAtDoubleText_WhenADialogIsShown_'
+        'ThenItTakesOnlyItsOwnHeight', (t) async {
+      sizeWindow(t, 360, 640);
+
+      await _openNotice(t, size: BifrostDialogSize.form, textScale: 2);
+
+      final box = t.getRect(_noticeScrollable());
+      expect(
+        box.height,
+        closeTo(t.getRect(find.byKey(const Key('notice'))).height, 0.01),
+      );
+      expect(box.height, lessThan(640 / 3));
+    });
+
+    for (final (width, height, size) in _noticeWindows) {
+      testWidgets('GivenANotice_WhenTheDialogIsRead_'
+          'ThenItComesAfterTheContentAndBeforeTheActions'
+          '_At${width.round()}x${height.round()}${_name(size)}', (t) async {
+        sizeWindow(t, width, height);
+        final semantics = t.ensureSemantics();
+
+        await _openNotice(t, size: size, short: true);
+
+        final labels = _readingOrder(t);
+        final content = labels.indexOf('Fields');
+        final notice = labels.indexOf(_notice);
+        final confirm = labels.indexOf('Confirm');
+        expect(content, isNonNegative, reason: '$labels');
+        expect(notice, greaterThan(content), reason: '$labels');
+        expect(confirm, greaterThan(notice), reason: '$labels');
+        semantics.dispose();
+      });
+    }
+  });
+}
+
+/// The windows and forms a notice is checked in: the full-screen form and
+/// the sheet of a phone, and the centred dialog of a laptop.
+const _noticeWindows = <(double, double, BifrostDialogSize)>[
+  (360, 640, BifrostDialogSize.form),
+  (360, 640, BifrostDialogSize.confirmation),
+  (1280, 720, BifrostDialogSize.form),
+];
+
+const _notice = 'Orpheus is not allowed to change these files';
+
+final _longNotice = List.filled(12, _notice).join('. ');
+
+/// Opens, at [textScale], a dialog of [size] whose content is taller than
+/// any window (one line when [short]), with [notice] pinned above its one
+/// action.
+Future<void> _openNotice(
+  WidgetTester t, {
+  required BifrostDialogSize size,
+  double textScale = 1,
+  String notice = _notice,
+  bool short = false,
+}) => _openRoute(
+  t,
+  size: size,
+  textScale: textScale,
+  builder: (context) => BifrostDialogLayout(
+    title: 'Edit tags',
+    size: size,
+    content: SizedBox(
+      key: const Key('content'),
+      height: short ? null : 2000,
+      child: const Align(
+        alignment: AlignmentDirectional.topStart,
+        child: Text('Fields'),
+      ),
+    ),
+    notice: Text(notice, key: const Key('notice')),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Confirm'),
+      ),
+    ],
+  ),
+);
+
+/// The scroll view nearest the notice: its own, when it is pinned.
+Finder _noticeScrollable() => find
+    .ancestor(
+      of: find.byKey(const Key('notice')),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
+/// The labels of the semantics tree, in the order a screen reader reads
+/// them.
+List<String> _readingOrder(WidgetTester t) {
+  final labels = <String>[];
+  void visit(SemanticsNode node) {
+    if (node.label.isNotEmpty) labels.add(node.label);
+    for (final child in node.debugListChildrenInOrder(
+      DebugSemanticsDumpOrder.traversalOrder,
+    )) {
+      visit(child);
+    }
+  }
+
+  visit(t.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!);
+  return labels;
 }
 
 /// The ways a dialog is dismissed: a tap outside the centred dialog, and a

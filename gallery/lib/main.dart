@@ -36,6 +36,7 @@ class GalleryApp extends StatelessWidget {
     this.oneDestination = false,
     this.pageOwnsBar = false,
     this.footer = false,
+    this.noticeForm = false,
   });
 
   final ThemeMode themeMode;
@@ -66,6 +67,10 @@ class GalleryApp extends StatelessWidget {
   /// its playback bar.
   final bool footer;
 
+  /// Adds to the Feedback page a form with a notice pinned above its
+  /// actions: a refusal with a link, as a music player's tag editor shows.
+  final bool noticeForm;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -82,6 +87,7 @@ class GalleryApp extends StatelessWidget {
         oneDestination: oneDestination,
         pageOwnsBar: pageOwnsBar,
         footer: footer,
+        noticeForm: noticeForm,
       ),
     );
   }
@@ -96,6 +102,7 @@ class _Gallery extends StatefulWidget {
     required this.oneDestination,
     required this.pageOwnsBar,
     required this.footer,
+    required this.noticeForm,
   });
 
   final int initial;
@@ -105,6 +112,7 @@ class _Gallery extends StatefulWidget {
   final bool oneDestination;
   final bool pageOwnsBar;
   final bool footer;
+  final bool noticeForm;
 
   @override
   State<_Gallery> createState() => _GalleryState();
@@ -128,7 +136,7 @@ class _GalleryState extends State<_Gallery> {
       'actions' => ActionsPage(focusNode: widget.buttonFocus),
       'inputs' => InputsPage(focusNode: widget.fieldFocus),
       'data' => const DataPage(),
-      'feedback' => const FeedbackPage(),
+      'feedback' => FeedbackPage(noticeForm: widget.noticeForm),
       'shell' => ShellPage(themeMode: widget.themeMode),
       _ => const FoundationsPage(),
     };
