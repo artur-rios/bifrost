@@ -36,6 +36,7 @@ class GalleryApp extends StatelessWidget {
     this.oneDestination = false,
     this.pageOwnsBar = false,
     this.footer = false,
+    this.ownNavigation = false,
     this.heldDialogs = false,
   });
 
@@ -67,6 +68,11 @@ class GalleryApp extends StatelessWidget {
   /// its playback bar.
   final bool footer;
 
+  /// Draws the shell an app with its own navigation takes
+  /// (`BifrostScaffold.withNavigation`): the gallery's [ShellNavigation],
+  /// [shellNavigationWidth] wide, under the brand.
+  final bool ownNavigation;
+
   /// Adds to the Feedback page the dialogs that hold: a form with a notice
   /// pinned above its actions (a refusal with a link, as a music player's tag
   /// editor shows) and a confirmation whose barrier does not close it.
@@ -88,6 +94,7 @@ class GalleryApp extends StatelessWidget {
         oneDestination: oneDestination,
         pageOwnsBar: pageOwnsBar,
         footer: footer,
+        ownNavigation: ownNavigation,
         heldDialogs: heldDialogs,
       ),
     );
@@ -103,6 +110,7 @@ class _Gallery extends StatefulWidget {
     required this.oneDestination,
     required this.pageOwnsBar,
     required this.footer,
+    required this.ownNavigation,
     required this.heldDialogs,
   });
 
@@ -113,6 +121,7 @@ class _Gallery extends StatefulWidget {
   final bool oneDestination;
   final bool pageOwnsBar;
   final bool footer;
+  final bool ownNavigation;
   final bool heldDialogs;
 
   @override
@@ -144,6 +153,51 @@ class _GalleryState extends State<_Gallery> {
 
     final page = galleryPages[_index];
     final text = Theme.of(context).textTheme;
+    // The Shell page shows the app bar an app keeps: restyled as the display
+    // toolbar of the content panel from medium up.
+    final appBar = page == 'shell' && !widget.pageOwnsBar ? _shellBar() : null;
+    final brand = Padding(
+      padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s16),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Image.asset(galleryMark, semanticLabel: 'Heimdall'),
+          const SizedBox(width: BifrostSpace.s12),
+          Text('Bifrost', style: text.titleMedium),
+        ],
+      ),
+    );
+    final footer = widget.footer ? const ShellFooter() : null;
+    final shown = page == 'shell' && widget.pageOwnsBar
+        ? Builder(
+            builder: (context) => Scaffold(
+              appBar: bifrostPageBar(context, _shellBar()),
+              body: body,
+            ),
+          )
+        : body;
+
+    if (widget.ownNavigation) {
+      return BifrostScaffold.withNavigation(
+        navigation: ShellNavigation(
+          places: _destinations,
+          selected: _index,
+          onSelected: (i) => setState(() => _index = i),
+        ),
+        navigationWidth: shellNavigationWidth,
+        appBar: appBar,
+        // The shell lays the brand out as wide as the panel: the mark starts
+        // over the navigation's icons.
+        brand: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: shellNavigationInset,
+          ),
+          child: brand,
+        ),
+        footer: footer,
+        body: shown,
+      );
+    }
 
     return BifrostScaffold(
       destinations: widget.oneDestination
@@ -151,29 +205,10 @@ class _GalleryState extends State<_Gallery> {
           : _destinations,
       selectedIndex: widget.oneDestination ? 0 : _index,
       onDestinationSelected: (i) => setState(() => _index = i),
-      // The Shell page shows the app bar an app keeps: restyled as the display
-      // toolbar of the content panel from medium up.
-      appBar: page == 'shell' && !widget.pageOwnsBar ? _shellBar() : null,
-      brand: Padding(
-        padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s16),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Image.asset(galleryMark, semanticLabel: 'Heimdall'),
-            const SizedBox(width: BifrostSpace.s12),
-            Text('Bifrost', style: text.titleMedium),
-          ],
-        ),
-      ),
-      footer: widget.footer ? const ShellFooter() : null,
-      body: page == 'shell' && widget.pageOwnsBar
-          ? Builder(
-              builder: (context) => Scaffold(
-                appBar: bifrostPageBar(context, _shellBar()),
-                body: body,
-              ),
-            )
-          : body,
+      appBar: appBar,
+      brand: brand,
+      footer: footer,
+      body: shown,
     );
   }
 

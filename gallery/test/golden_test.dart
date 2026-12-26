@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:bifrost_gallery/main.dart';
+import 'package:bifrost_gallery/pages/shell.dart' show ShellNavigation;
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
@@ -83,6 +84,7 @@ Future<void> _pumpGallery(
   bool oneDestination = false,
   bool pageOwnsBar = false,
   bool footer = false,
+  bool ownNavigation = false,
   bool heldDialogs = false,
 }) async {
   await t.pumpWidget(
@@ -96,6 +98,7 @@ Future<void> _pumpGallery(
       oneDestination: oneDestination,
       pageOwnsBar: pageOwnsBar,
       footer: footer,
+      ownNavigation: ownNavigation,
       heldDialogs: heldDialogs,
     ),
   );
@@ -313,6 +316,36 @@ void main() {
         await expectLater(
           find.byType(GalleryApp),
           matchesGoldenFile('goldens/shell_footer_${mode.name}_$width.png'),
+        );
+      });
+    }
+  }
+
+  // The shell with an app's own navigation, its brand and a footer: the same
+  // floating layout at 768 as at 1440, no rail. None at 360: the shell is
+  // for a window that is never compact.
+  for (final mode in _modes) {
+    for (final (width, height) in <(int, int)>[(768, 1024), (1440, 900)]) {
+      _golden('GivenAnAppsOwnNavigation_WhenRendered${_title(mode.name)}'
+          'At${width}_ThenItMatchesItsGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(
+          t,
+          mode: mode,
+          page: 'shell',
+          width: width,
+          footer: true,
+          ownNavigation: true,
+        );
+        await _settle(t);
+
+        expect(find.byType(NavigationRail), findsNothing);
+        expect(find.byType(ShellNavigation), findsOneWidget);
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile(
+            'goldens/shell_own_navigation_${mode.name}_$width.png',
+          ),
         );
       });
     }

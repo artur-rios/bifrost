@@ -23,6 +23,11 @@ const double _railDestinationPadding = 2;
 const double _railCollapsedWidth = 80;
 const double _railLabelWidth = 72;
 
+/// The room Material's [NavigationRail] leaves above its leading widget and
+/// under it: [BifrostScaffold.withNavigation] puts the brand where the stock
+/// sidebar has it.
+const double _railLeadingGap = 8;
+
 /// The gap after the label of an extended rail; its label is laid out
 /// unbounded, so it is capped to the room there is and ends in an ellipsis.
 const double _railLabelGap = 16;
@@ -68,6 +73,8 @@ class BifrostDestination {
 
 /// The shell every app delegates its scaffold to: a bottom bar in compact
 /// windows, and from medium up a rail in a floating panel beside the content.
+/// An app whose navigation is a widget of its own, not a list of
+/// destinations, takes [BifrostScaffold.withNavigation].
 ///
 /// From medium up there are two [Scaffold]s: the outer one holds the rail and
 /// the panel, the inner one, in the panel, the app bar, the [body] and the
@@ -98,7 +105,51 @@ class BifrostScaffold extends StatefulWidget {
     this.moreLabel = 'More',
     this.moreIcon = Icons.more_horiz,
     this.maxBarItems = 5,
-  }) : assert(maxBarItems >= 2, 'maxBarItems must be at least 2');
+  }) : navigation = null,
+       navigationWidth = null,
+       assert(maxBarItems >= 2, 'maxBarItems must be at least 2');
+
+  /// The shell around an app's own [navigation]: a list that grows, has
+  /// groups or a divider, or entries with badges and menus of their own,
+  /// which a list of [BifrostDestination]s cannot carry.
+  ///
+  /// At every window class, the compact one included, it is the floating
+  /// layout: on the ground, a panel [navigationWidth] wide holding the
+  /// [brand] (when given) and under it the [navigation], then the page's
+  /// panel with the [appBar] and the [body], and the [footer] as a panel
+  /// across both under them. There is no rail, no bottom bar and no More:
+  /// the shell cannot fold a widget it knows nothing about into a bar, so
+  /// this shell is for an app whose window is never compact (a desktop app
+  /// with a minimum window size).
+  ///
+  /// The brand is laid out [navigationWidth] wide and as tall as it asks,
+  /// where the stock sidebar's brand sits, and stays there while the
+  /// navigation under it, which takes the rest of the panel's height,
+  /// scrolls. The navigation reads the window class from the shell's scope
+  /// (`context.bifrostWindowClass`), as the body and the footer do, and
+  /// keeps its State when the window or [navigationWidth] changes.
+  /// [destinations] is empty, [selectedIndex] null, and
+  /// [onDestinationSelected] does nothing.
+  const BifrostScaffold.withNavigation({
+    super.key,
+    required Widget this.navigation,
+    required double this.navigationWidth,
+    required this.body,
+    this.appBar,
+    this.brand,
+    this.floatingActionButton,
+    this.footer,
+    this.windowClass,
+  }) : destinations = const <BifrostDestination>[],
+       selectedIndex = null,
+       onDestinationSelected = _selectNothing,
+       moreLabel = 'More',
+       moreIcon = Icons.more_horiz,
+       maxBarItems = 5,
+       assert(
+         navigationWidth > 0 && navigationWidth < double.infinity,
+         'navigationWidth must be finite and above zero',
+       );
 
   final List<BifrostDestination> destinations;
 
@@ -116,7 +167,9 @@ class BifrostScaffold extends StatefulWidget {
   final Widget body;
   final PreferredSizeWidget? appBar;
 
-  /// Leads the extended rail (expanded and wide windows).
+  /// Leads the extended rail (expanded and wide windows); in
+  /// [BifrostScaffold.withNavigation], heads the navigation's panel at every
+  /// window class.
   final Widget? brand;
   final Widget? floatingActionButton;
 
@@ -143,6 +196,14 @@ class BifrostScaffold extends StatefulWidget {
   final String moreLabel;
   final IconData moreIcon;
   final int maxBarItems;
+
+  /// The app's own navigation, drawn in a panel [navigationWidth] wide
+  /// beside the page: null unless built by [BifrostScaffold.withNavigation].
+  final Widget? navigation;
+
+  /// The width of the [navigation]'s panel: the app's to choose, as its
+  /// navigation is. Null unless built by [BifrostScaffold.withNavigation].
+  final double? navigationWidth;
 
   @override
   State<BifrostScaffold> createState() => _BifrostScaffoldState();
@@ -195,7 +256,9 @@ class BifrostScaffold extends StatefulWidget {
     Widget shell,
   ) {
     final colors = BifrostColors.of(context);
-    final surface = windowClass != BifrostWindowClass.compact
+    // The shell with the app's own navigation floats at every class.
+    final surface =
+        navigation != null || windowClass != BifrostWindowClass.compact
         ? colors.ground
         : appBar is AppBar
         ? null
@@ -229,6 +292,15 @@ class BifrostScaffold extends StatefulWidget {
     Widget page,
     Widget? bottom,
   ) {
+    final navigation = this.navigation;
+    if (navigation != null) {
+      return _floating(
+        context,
+        page,
+        bottom,
+        side: _navigationPanel(navigation),
+      );
+    }
     // One destination is not navigation, and both Material controls assert on
     // fewer than two: the shell keeps its layout and leaves the rail or the
     // bar out.
@@ -242,7 +314,14 @@ class BifrostScaffold extends StatefulWidget {
       );
     }
     if (windowClass != BifrostWindowClass.compact) {
-      return _floating(context, windowClass, page, bottom, rail: navigates);
+      return _floating(
+        context,
+        page,
+        bottom,
+        side: navigates
+            ? _rail(context, windowClass != BifrostWindowClass.medium)
+            : null,
+      );
     }
     if (!navigates) {
       return Scaffold(
@@ -428,12 +507,14 @@ class BifrostScaffold extends StatefulWidget {
     );
   }
 
+  /// The floating layout: [side] (the rail's panel or the navigation's, or
+  /// none) and the page's panel on the ground, the footer [bottom] in a
+  /// panel across both under them.
   Widget _floating(
     BuildContext context,
-    BifrostWindowClass windowClass,
     Widget page,
     Widget? bottom, {
-    required bool rail,
+    required Widget? side,
   }) {
     final colors = BifrostColors.of(context);
     final content = Expanded(
@@ -455,8 +536,8 @@ class BifrostScaffold extends StatefulWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              if (rail) ...<Widget>[
-                _rail(context, windowClass != BifrostWindowClass.medium),
+              if (side != null) ...<Widget>[
+                side,
                 const SizedBox(width: BifrostSizes.panelGap),
               ],
               content,
@@ -481,6 +562,37 @@ class BifrostScaffold extends StatefulWidget {
                 child: BifrostPanel(child: bottom),
               ),
             ),
+    );
+  }
+
+  /// The panel of the app's own [navigation], [navigationWidth] wide: the
+  /// brand at its head, laid out that wide and as tall as it asks, where the
+  /// rail puts its leading widget, and the navigation under it in the rest
+  /// of the panel's height.
+  Widget _navigationPanel(Widget navigation) {
+    final brand = this.brand;
+
+    return SizedBox(
+      width: navigationWidth,
+      child: BifrostPanel(
+        // The app's navigation usually scrolls, and the body's list must
+        // keep the route's primary controller to itself, as with the rail.
+        child: PrimaryScrollController.none(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              if (brand != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: _railLeadingGap,
+                  ),
+                  child: brand,
+                ),
+              Expanded(child: navigation),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -594,6 +706,10 @@ class BifrostScaffold extends StatefulWidget {
     return appBar is AppBar ? bifrostPageBar(context, appBar) : appBar;
   }
 }
+
+/// What [BifrostScaffold.withNavigation] does when a destination is
+/// selected: it has none.
+void _selectNothing(int index) {}
 
 class _BifrostScaffoldState extends State<BifrostScaffold> {
   /// The body's key. The compact layout and the panel's put the body at
