@@ -400,6 +400,21 @@ void main() {
     );
   });
 
+  testWidgets('GivenTallContentInAConfirmation_WhenShown_'
+      'ThenItsActionsStayInTheWindow', (t) async {
+    sizeWindow(t, 360, 600);
+
+    await _open(
+      t,
+      size: BifrostDialogSize.confirmation,
+      content: (_) => const SizedBox(height: 2000, child: Text('tall')),
+    );
+
+    expect(t.takeException(), isNull);
+    expect(find.text('Confirm').hitTestable(), findsOneWidget);
+    expect(t.getRect(find.text('Confirm')).bottom, lessThanOrEqualTo(600));
+  });
+
   testWidgets('GivenTallContentInAnAlertDialog_WhenShown_ThenItScrolls', (
     t,
   ) async {
@@ -1221,6 +1236,68 @@ void main() {
   });
 
   group('a notice', () {
+    for (final (width, size) in _toggleForms) {
+      for (final appears in [true, false]) {
+        testWidgets('GivenAFieldWithTypedTextAndFocus_'
+            'WhenANotice${appears ? 'Appears' : 'Disappears'}_'
+            'ThenTheTextTheFocusAndTheScrollOffsetAreKept'
+            '_At${width.round()}${_name(size)}', (t) async {
+          sizeWindow(t, width);
+          final toggle = await _openToggling(
+            t,
+            size: size,
+            withNotice: !appears,
+          );
+          await t.enterText(find.byKey(const Key('field')), 'Abbey Road');
+          await t.pump();
+          final scrollable = find
+              .ancestor(
+                of: find.byKey(const Key('field')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          t.state<ScrollableState>(scrollable).position.jumpTo(20);
+          await t.pump();
+          final field = t.state<EditableTextState>(find.byType(EditableText));
+
+          toggle(appears);
+          await t.pumpAndSettle();
+
+          expect(find.text(_notice), appears ? findsOneWidget : findsNothing);
+          final after = t.state<EditableTextState>(find.byType(EditableText));
+          expect(after, same(field));
+          expect(after.textEditingValue.text, 'Abbey Road');
+          expect(after.widget.focusNode.hasPrimaryFocus, isTrue);
+          expect(t.state<ScrollableState>(scrollable).position.pixels, 20);
+        });
+      }
+
+      testWidgets('GivenAFocusedAction_WhenANoticeAppears_'
+          'ThenTheActionKeepsFocus_At${width.round()}${_name(size)}', (
+        t,
+      ) async {
+        sizeWindow(t, width);
+        final save = FocusNode(debugLabel: 'Save');
+        addTearDown(save.dispose);
+        final toggle = await _openToggling(
+          t,
+          size: size,
+          withNotice: false,
+          saveFocus: save,
+        );
+        save.requestFocus();
+        await t.pump();
+        final button = t.state(find.byKey(const Key('save')));
+
+        toggle(true);
+        await t.pumpAndSettle();
+
+        expect(find.text(_notice), findsOneWidget);
+        expect(t.state(find.byKey(const Key('save'))), same(button));
+        expect(save.hasPrimaryFocus, isTrue);
+      });
+    }
+
     for (final (width, height, size) in _noticeWindows) {
       testWidgets('GivenANotice_WhenTheContentIsLongerThanTheWindow_'
           'ThenTheNoticeIsInsideTheWindowAboveTheActions'
@@ -1499,6 +1576,57 @@ final _dismissals =
         (t) => t.drag(find.byType(BottomSheet), const Offset(0, 500)),
       ),
     ];
+
+/// The forms a notice comes and goes in: the full-screen form and the sheet
+/// of a phone, and the centred dialog of a laptop.
+const _toggleForms = <(double, BifrostDialogSize)>[
+  (360, BifrostDialogSize.form),
+  (360, BifrostDialogSize.confirmation),
+  (1440, BifrostDialogSize.form),
+];
+
+/// Opens a dialog of [size] whose content is an uncontrolled field above a
+/// tall box, with a Save action focused through [saveFocus], and a notice
+/// when [withNotice]. Returns what shows or hides the notice.
+Future<void Function(bool)> _openToggling(
+  WidgetTester t, {
+  required BifrostDialogSize size,
+  required bool withNotice,
+  FocusNode? saveFocus,
+}) async {
+  var notice = withNotice;
+  late StateSetter setState;
+  await _openRoute(
+    t,
+    size: size,
+    builder: (context) => StatefulBuilder(
+      builder: (context, set) {
+        setState = set;
+        return BifrostDialogLayout(
+          title: 'Edit tags',
+          size: size,
+          content: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(key: Key('field')),
+              SizedBox(height: 2000),
+            ],
+          ),
+          notice: notice ? const Text(_notice) : null,
+          actions: [
+            FilledButton(
+              key: const Key('save'),
+              focusNode: saveFocus,
+              onPressed: () {},
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  return (bool shown) => setState(() => notice = shown);
+}
 
 /// Pumps an app with a button that opens [builder] in a
 /// [showBifrostDialogRoute] of [size] and stores its result.

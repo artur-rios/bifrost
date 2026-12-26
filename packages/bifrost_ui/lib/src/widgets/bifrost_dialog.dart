@@ -252,33 +252,40 @@ class BifrostDialogLayout extends StatelessWidget {
         // width: the padding around the actions stays the dialog's. A notice
         // stands above the row there, pinned under the scrolling content at
         // its keyline, and the row's stacking rule applies to the actions
-        // alone.
-        actions: notice == null
-            ? (row == null ? actions : <Widget>[row])
+        // alone. The column has the same three slots with a notice or
+        // without, so the row keeps its state (a focused Save) when one
+        // comes or goes; without a notice its first two are empty.
+        actions: notice == null && row == null
+            ? actions
             : <Widget>[
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    // AlertDialog takes its width from what its parts need on
-                    // one line: the notice wraps within the width the title,
-                    // the content and the actions set, so that a refusal
-                    // shown after Save does not widen the dialog.
-                    _NoIntrinsicWidth(
-                      child: DefaultTextStyle.merge(
-                        style: DialogTheme.of(context).contentTextStyle,
-                        child: ConstrainedBox(
-                          constraints: BoxConstraints(
-                            maxHeight: _centredNoticeMaxHeight(context),
+                    if (notice == null)
+                      const SizedBox.shrink()
+                    else
+                      // AlertDialog takes its width from what its parts need
+                      // on one line: the notice wraps within the width the
+                      // title, the content and the actions set, so that a
+                      // refusal shown after Save does not widen the dialog.
+                      _NoIntrinsicWidth(
+                        child: DefaultTextStyle.merge(
+                          style: DialogTheme.of(context).contentTextStyle,
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight: _centredNoticeMaxHeight(context),
+                            ),
+                            child: _Notice(child: notice),
                           ),
-                          child: _Notice(child: notice),
                         ),
                       ),
+                    SizedBox(
+                      height: notice == null || row == null
+                          ? 0
+                          : BifrostSpace.s16,
                     ),
-                    if (row != null) ...<Widget>[
-                      const SizedBox(height: BifrostSpace.s16),
-                      row,
-                    ],
+                    row ?? const SizedBox.shrink(),
                   ],
                 ),
               ],
@@ -302,14 +309,7 @@ class BifrostDialogLayout extends StatelessWidget {
       title: title,
       belowHandle: route?.barrierDismissible ?? true,
     );
-    if (notice == null) {
-      return _ConfirmationSheet(
-        title: sheetTitle,
-        content: content,
-        actions: actions,
-      );
-    }
-    return _ConfirmationSheetWithNotice(
+    return _ConfirmationSheet(
       title: sheetTitle,
       content: content,
       notice: notice,
@@ -635,27 +635,24 @@ class _FullScreenForm extends StatelessWidget {
         : null;
     final notice = this.notice;
 
-    if (notice == null) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Expanded(child: content),
-          ?actionColumn,
-        ],
-      );
-    }
-    // Pinned under the content: the content's padding above it, the
-    // actions' below.
+    // One shape with a notice or without, so that the app's content and
+    // actions keep their state (typed text, focus, the scroll offset) when
+    // a notice comes or goes. Without one its slot is empty and unpadded,
+    // and the body lays out as the column of 0.2.0 did: the content takes
+    // what the actions leave. A notice is pinned under the content: the
+    // content's padding above it, the actions' below.
     return _NoticeLayout(
       expand: true,
       content: content,
-      notice: _Notice(child: notice),
-      noticePadding: EdgeInsets.fromLTRB(
-        BifrostSpace.s16,
-        0,
-        BifrostSpace.s16,
-        hasActions ? 0 : BifrostSpace.s16,
-      ),
+      notice: notice == null ? const SizedBox.shrink() : _Notice(child: notice),
+      noticePadding: notice == null
+          ? EdgeInsets.zero
+          : EdgeInsets.fromLTRB(
+              BifrostSpace.s16,
+              0,
+              BifrostSpace.s16,
+              hasActions ? 0 : BifrostSpace.s16,
+            ),
       actions: actionColumn ?? const SizedBox.shrink(),
     );
   }
@@ -715,54 +712,12 @@ class _SheetTitle extends StatelessWidget {
   }
 }
 
+/// A compact confirmation: the title and the content scroll, and the notice,
+/// if any, and the actions under them stay in the sheet. The tree has one
+/// shape with a notice or without, so that the app's content and actions
+/// keep their state when a notice comes or goes.
 class _ConfirmationSheet extends StatelessWidget {
   const _ConfirmationSheet({
-    required this.title,
-    required this.content,
-    required this.actions,
-  });
-
-  final Widget title;
-  final Widget content;
-  final List<Widget>? actions;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-            BifrostSpace.s24,
-            0,
-            BifrostSpace.s24,
-            BifrostSpace.s24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              title,
-              const SizedBox(height: BifrostSpace.s12),
-              content,
-              if (actions != null)
-                for (final action in actions!) ...<Widget>[
-                  const SizedBox(height: BifrostSpace.s8),
-                  action,
-                ],
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A compact confirmation with a notice: the title and the content scroll,
-/// and the notice and the actions under them stay in the sheet.
-class _ConfirmationSheetWithNotice extends StatelessWidget {
-  const _ConfirmationSheetWithNotice({
     required this.title,
     required this.content,
     required this.notice,
@@ -771,12 +726,13 @@ class _ConfirmationSheetWithNotice extends StatelessWidget {
 
   final Widget title;
   final Widget content;
-  final Widget notice;
+  final Widget? notice;
   final List<Widget>? actions;
 
   @override
   Widget build(BuildContext context) {
     final actions = this.actions ?? const <Widget>[];
+    final notice = this.notice;
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SafeArea(
@@ -795,33 +751,37 @@ class _ConfirmationSheetWithNotice extends StatelessWidget {
               ],
             ),
           ),
-          notice: _Notice(child: notice),
-          noticePadding: EdgeInsets.fromLTRB(
-            BifrostSpace.s24,
-            BifrostSpace.s16,
-            BifrostSpace.s24,
-            actions.isEmpty ? BifrostSpace.s24 : 0,
-          ),
-          actions: actions.isEmpty
+          notice: notice == null
               ? const SizedBox.shrink()
-              : Padding(
-                  padding: const EdgeInsets.fromLTRB(
-                    BifrostSpace.s24,
-                    0,
-                    BifrostSpace.s24,
-                    BifrostSpace.s24,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      for (final action in actions) ...<Widget>[
-                        const SizedBox(height: BifrostSpace.s8),
-                        action,
-                      ],
-                    ],
-                  ),
+              : _Notice(child: notice),
+          noticePadding: notice == null
+              ? EdgeInsets.zero
+              : const EdgeInsets.fromLTRB(
+                  BifrostSpace.s24,
+                  BifrostSpace.s16,
+                  BifrostSpace.s24,
+                  0,
                 ),
+          // The sheet's bottom inset, under the actions or, with none, under
+          // the content or the notice.
+          actions: Padding(
+            padding: const EdgeInsets.fromLTRB(
+              BifrostSpace.s24,
+              0,
+              BifrostSpace.s24,
+              BifrostSpace.s24,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final action in actions) ...<Widget>[
+                  const SizedBox(height: BifrostSpace.s8),
+                  action,
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
