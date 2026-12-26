@@ -97,10 +97,11 @@ follow its content), `BifrostToast` and `BifrostStatusPill` where the app has an
 
 A form that must not close while it works (a tag editor writing files, a restore) wraps its
 `BifrostDialogLayout` in `PopScope(canPop: !busy)`, passes `canClose: !busy` to the layout and
-`barrierDismissible: false` to `showBifrostDialogRoute`: the back, the close button and the barrier then do
-nothing while it writes, and it closes itself with `Navigator.pop(context, result)`. A line that must be seen
-without scrolling (a refusal, a progress line) is the layout's `notice:`, pinned above the actions. See
-[components.md](components.md#a-form-that-must-not-close-while-it-works).
+`barrierDismissible: false` to `showBifrostDialogRoute`. The back and the close button then do nothing while
+it writes; the barrier, the sheet's drag and Escape never close it, busy or not, so its Cancel is the way out
+when idle. It closes itself with `Navigator.pop(context, result)`. A line that must be seen without scrolling
+(a refusal, a progress line) is the layout's `notice:`, pinned above the actions and read out by a screen
+reader when it changes. See [components.md](components.md#a-form-that-must-not-close-while-it-works).
 
 An inline action on a keyline, a "Change details" beside a heading or a row of actions under a card's
 text, is a `BifrostLinkButton`: its label starts at the leading edge of its own box, so it lines up with the

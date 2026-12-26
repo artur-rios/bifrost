@@ -75,12 +75,16 @@ class _DialogRouteScope extends InheritedWidget {
 /// Closing with the close button or by dismissing completes with null; an
 /// action completes with what it passes to `Navigator.pop`.
 ///
-/// [barrierDismissible] false keeps a tap outside a centred dialog, and a tap
-/// on the barrier or a drag down of a compact confirmation's sheet (which
-/// then shows no drag handle), from closing it. The full-screen form has no
-/// barrier. A form that must not close while it works pairs it with a
-/// [PopScope] whose `canPop` is false, for the system's back, and with
-/// [BifrostDialogLayout.canClose] false.
+/// [barrierDismissible] false keeps a tap outside a centred dialog, a tap on
+/// the barrier or a drag down of a compact confirmation's sheet (which then
+/// shows no drag handle, its title kept clear of the rounded top edge), and
+/// the Escape key in all three forms, from closing it. The full-screen form
+/// has no barrier to tap, but the flag holds Escape there too. With the
+/// default true, a barrier tap and Escape go through `Navigator.maybePop`,
+/// so a [PopScope] already decides; the sheet's drag pops outright, which is
+/// where the flag matters most. A form that must not close while it works
+/// pairs it with a [PopScope] whose `canPop` is false, for the system's back,
+/// and with [BifrostDialogLayout.canClose] false.
 Future<T?> showBifrostDialogRoute<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -135,7 +139,7 @@ Future<T?> showBifrostDialogRoute<T>({
 /// [BifrostDialogLayout] of [title], [content] and [actions]. The route opens
 /// on the root navigator unless [useRootNavigator] is false, as
 /// [showDialog]'s does. [barrierDismissible] false keeps a tap on the
-/// barrier, or a drag of the compact sheet, from closing it, as in
+/// barrier, a drag of the compact sheet and Escape from closing it, as in
 /// [showBifrostDialogRoute].
 ///
 /// Closing with the close button or by dismissing completes with null; an
@@ -193,7 +197,10 @@ Future<T?> showBifrostDialog<T>({
 /// and its `onPopInvokedWithResult` runs. [canClose] false disables that
 /// button, which is announced as disabled and keeps its tooltip: the route
 /// tells no one when a scope's `canPop` changes, so the app says it here
-/// (`canClose: !busy`, with `PopScope(canPop: !busy)`). It has no effect on
+/// (`canClose: !busy`, with `PopScope(canPop: !busy)`). [canClose] false
+/// alone leaves the system's back able to close the form: only a
+/// [PopScope] holds that. Any [PopScope], `Form(canPop:)` or `WillPopScope`
+/// in the route governs a tap on the button too. It has no effect on
 /// the centred dialog and the sheet, which have no close button: there the
 /// app pairs `PopScope(canPop: false)` with `barrierDismissible: false` on
 /// the route.

@@ -392,12 +392,20 @@ window.
 forms, for a line that must be seen without scrolling however long the form: a refusal ("This app is not
 allowed to change these files" with an "Open settings" link), a progress line. It sits at the content's
 keyline and as wide as the content: in the centred dialog it stands in `AlertDialog`'s actions area, above
-the action row, `BifrostSpace.s16` over it (the row or stack rule above applies to the actions alone); in the
-full-screen form and the sheet it stands above the actions at the bottom. It is read after the content and
-before the actions. A notice takes at most a third of the window's height: a taller one (a long refusal at
-twice the text size) scrolls within that third by itself, so that it never pushes the content or the actions
-out of the window, and its first lines always show. Without a notice every dialog draws as before. The
-gallery's Feedback page has a form with one (`dialog_notice` goldens).
+the action row, `BifrostSpace.s16` over it (the row or stack rule above applies to the actions alone), and
+wraps within the width the title, the content and the actions set, so a refusal that appears after Save does
+not widen the dialog; in the full-screen form and the sheet it stands above the actions at the bottom.
+
+It is read after the content and before the actions, and it is a live region: a screen reader reads it out
+when it appears or changes, without moving the focus. Change a progress line at a human pace (per file, not
+per byte), or the reader repeats itself.
+
+A notice takes at most a third of the room the dialog's body really has (the window less the bar, the
+keyboard and the safe area), and less when the content would keep under two touch targets
+(`BifrostSizes.minTarget` × 2): a taller one (a long refusal at twice the text size) scrolls within its share
+by itself, so that it never pushes the content or the actions out of the window, and its first lines always
+show. Without a notice every dialog draws as before. The gallery's Feedback page has a form with one
+(`dialog_notice` goldens).
 
 #### A form that must not close while it works
 
@@ -408,13 +416,19 @@ one per way out:
   asks the route as the back does (`Navigator.maybePop`), so `PopScope(canPop: false)` keeps the form, and its
   `onPopInvokedWithResult` runs for a tap on the close button as for the back: an app that pops with its own
   result there gets that result from either.
+  Any `PopScope`, `Form(canPop:)` or `WillPopScope` in the route governs the close button so.
 - The look of the close button: `BifrostDialogLayout(canClose: false)` disables it (announced as disabled,
   its tooltip kept). The app says it because the route tells no one when a `PopScope`'s `canPop` changes
-  (`ModalRoute.popDispositionOf` never notifies), so the button cannot follow the scope by itself. It has no
-  effect on the centred dialog and the sheet, which have no close button.
-- The barrier: `showBifrostDialogRoute(barrierDismissible: false)` (and `showBifrostDialog`'s) keeps a tap
-  outside the centred dialog, and a tap on the barrier or a drag down of the compact sheet, from closing it;
-  the sheet then shows no drag handle. The full-screen form has no barrier.
+  (`ModalRoute.popDispositionOf` never notifies), so the button cannot follow the scope by itself.
+  `canClose: false` alone leaves the system's back able to close the form: only the `PopScope` holds that. It
+  has no effect on the centred dialog and the sheet, which have no close button.
+- The barrier and Escape: `showBifrostDialogRoute(barrierDismissible: false)` (and `showBifrostDialog`'s)
+  keeps a tap outside the centred dialog, a tap on the barrier or a drag down of the compact sheet, and the
+  Escape key in all three forms, from closing it. The sheet then shows no drag handle, and its title keeps
+  `BifrostSpace.s24` from the rounded top edge. The full-screen form has no barrier to tap, but the flag holds
+  Escape there too. With the default `true`, a barrier tap and Escape already ask the `PopScope` (both go
+  through `Navigator.maybePop`); the sheet's drag pops outright, which is where the flag matters most. The
+  flag holds for the dialog's whole life, not only while it works, so the form offers a Cancel of its own.
 
 ```dart
 final written = await showBifrostDialogRoute<int>(
@@ -443,8 +457,12 @@ Widget build(BuildContext context) {
 
 Future<void> save() async {
   setState(() => busy = true);
-  final count = await writeTags();
-  if (mounted) Navigator.pop(context, count);
+  try {
+    final count = await writeTags();
+    if (mounted) Navigator.pop(context, count);
+  } finally {
+    if (mounted) setState(() => busy = false);
+  }
 }
 ```
 

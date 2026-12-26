@@ -8,7 +8,7 @@ import 'pages/foundations.dart';
 import 'pages/inputs.dart';
 import 'pages/shell.dart';
 
-void main() => runApp(const GalleryApp());
+void main() => runApp(const GalleryApp(heldDialogs: true));
 
 /// The in-app mark the gallery's brand shows.
 const String galleryMark = '../logos/heimdall/dist/flutter/mark.png';

@@ -1082,8 +1082,8 @@ void main() {
         dismissible
             ? 'GivenTheDefault_WhenTheBarrierIsTappedOrTheSheetDragged_'
                   'ThenItClosesWithNull'
-            : 'GivenBarrierDismissibleFalse_WhenTheBarrierIsTapped_'
-                  'ThenTheDialogStays',
+            : 'GivenBarrierDismissibleFalse_WhenTheBarrierIsTappedOrTheSheet'
+                  'Dragged_ThenTheDialogStays',
         (t) async {
           for (final (width, size, dismiss) in _dismissals) {
             final reason = '$width $size $dismiss';
@@ -1098,6 +1098,44 @@ void main() {
               onResult: (value) => result = value,
             );
             await dismiss(t);
+            await t.pumpAndSettle();
+
+            if (dismissible) {
+              expect(find.text('Confirm'), findsNothing, reason: reason);
+              expect(result, isNull, reason: reason);
+            } else {
+              expect(find.text('Confirm'), findsOneWidget, reason: reason);
+              expect(result, 'unset', reason: reason);
+            }
+          }
+        },
+      );
+    }
+
+    for (final dismissible in [false, true]) {
+      testWidgets(
+        dismissible
+            ? 'GivenTheDefault_WhenEscapeIsPressed_ThenItClosesWithNull'
+            : 'GivenBarrierDismissibleFalse_WhenEscapeIsPressed_'
+                  'ThenTheFormStays',
+        (t) async {
+          for (final (width, size) in [
+            (1440.0, BifrostDialogSize.form),
+            (360.0, BifrostDialogSize.form),
+            (360.0, BifrostDialogSize.confirmation),
+          ]) {
+            final reason = '$width $size';
+            sizeWindow(t, width);
+            Object? result = 'unset';
+            await t.pumpWidget(const SizedBox());
+
+            await _open(
+              t,
+              size: size,
+              barrierDismissible: dismissible ? null : false,
+              onResult: (value) => result = value,
+            );
+            await t.sendKeyEvent(LogicalKeyboardKey.escape);
             await t.pumpAndSettle();
 
             if (dismissible) {
