@@ -1280,6 +1280,22 @@ void main() {
       });
     }
 
+    for (final (width, height, size) in _noticeWindows) {
+      testWidgets('GivenANotice_WhenItIsShown_ThenItIsALiveRegion'
+          '_At${width.round()}x${height.round()}${_name(size)}', (t) async {
+        sizeWindow(t, width, height);
+        final semantics = t.ensureSemantics();
+
+        await _openNotice(t, size: size, short: true);
+
+        expect(
+          t.getSemantics(find.byKey(const Key('notice'))),
+          isSemantics(label: _notice, isLiveRegion: true),
+        );
+        semantics.dispose();
+      });
+    }
+
     testWidgets('GivenANotice_WhenTheDialogIsCentred_'
         'ThenItIsAsWideAsWithout', (t) async {
       sizeWindow(t, 1440, 900);

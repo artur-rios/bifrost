@@ -181,8 +181,12 @@ Future<T?> showBifrostDialog<T>({
 /// [notice] is a part pinned between the scrolling content and the actions,
 /// in all three forms, for a line that must be seen without scrolling (a
 /// refusal, a progress line). It is read after the content and before the
-/// actions. It takes at most a third of the window's height; a taller notice
-/// scrolls within that, by itself. Null draws as before.
+/// actions, and is a live region: a screen reader reads it out when it
+/// appears or changes, so change a progress line at a human pace (per file,
+/// not per byte). It takes at most a third of the room the dialog's body
+/// has, and less when the content would keep under two touch targets; a
+/// taller notice scrolls within that, by itself. In the centred dialog it
+/// wraps within the width the other parts set. Null draws as before.
 ///
 /// The full-screen form's close button asks the route, as the system's back
 /// does (`Navigator.maybePop`): a [PopScope] above the layout has its say,
@@ -329,7 +333,9 @@ class _RenderNoIntrinsicWidth extends RenderProxyBox {
 }
 
 /// A dialog's notice: as tall as it is, up to the height its parent allows,
-/// past which it scrolls by itself.
+/// past which it scrolls by itself. It is a live region, so a screen reader
+/// reads it out when it appears or changes (a refusal after Save, a progress
+/// line) without moving the focus.
 class _Notice extends StatelessWidget {
   const _Notice({required this.child});
 
@@ -338,7 +344,10 @@ class _Notice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // Not the route's primary scroll view: the content's is.
-    return SingleChildScrollView(primary: false, child: child);
+    return SingleChildScrollView(
+      primary: false,
+      child: Semantics(container: true, liveRegion: true, child: child),
+    );
   }
 }
 
