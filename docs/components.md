@@ -624,7 +624,10 @@ Every entry of the scale is also in `BifrostTypeScale` (size, line height, weigh
 
 Every style of the theme names the bundled JetBrains Mono as its `fontFamilyFallback`, so a glyph Geist
 lacks (✓, ⋮, ✕; Geist has → and …) is drawn from the mono before the platform's fonts, and the web fetches no
-fallback font from a CDN for it.
+fallback font from a CDN for it. An app that bundles a font of its own (emoji) gives the theme its families
+(`BifrostTheme.light(…, fontFamilyFallback: […])`), and every style of the theme falls back to them after
+the mono; the two static styles above take them with `copyWith`. See
+[adopting.md](adopting.md#2-the-theme).
 
 ## Static pages
 

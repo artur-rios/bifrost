@@ -87,6 +87,44 @@ Use your own app's accent: `BifrostAccents.moneta`, `.fortuna`, `.cerberus`, `.o
 The theme covers sliders: remove a `SliderTheme` an app wraps around its `Slider`s (its track height, thumb
 and overlay radii and colours), and the slider takes the shared look, with a target of 48 px.
 
+An app that bundles a font of its own for the glyphs neither Geist nor JetBrains Mono has (an emoji font, a
+script's font) names its families in `fontFamilyFallback`, on both themes. On the web it must: a glyph no
+font of the page has is fetched from a CDN when it is drawn, which an app that works offline, or whose tests
+forbid a network request, cannot allow. Every text style of the theme then falls back to Bifrost's
+JetBrains Mono first and to the app's families after it, used exactly as given (the family names of the
+app's own `pubspec.yaml`, or a platform's), never prefixed with Bifrost's package:
+
+```dart
+const fallback = <String>['Noto Color Emoji'];
+
+MaterialApp(
+  theme: BifrostTheme.light(
+    accent: BifrostAccents.chimera,
+    fontFamilyFallback: fallback,
+  ),
+  darkTheme: BifrostTheme.dark(
+    accent: BifrostAccents.chimera,
+    fontFamilyFallback: fallback,
+  ),
+  // …
+)
+```
+
+An app that gives none, the default, draws as before. The theme's styles name Bifrost's own families in full
+(`packages/bifrost_ui/Geist`) and carry no `package`, so a family an app gives one of them with `copyWith` is
+used as given too. `BifrostTextStyles.mono` and `.bodyStrong` are built outside any theme and fall back to the
+mono alone, and a style's own fallback replaces the theme's: where the app sets text in one of them, it adds
+its families after the style's own:
+
+```dart
+final mono = BifrostTextStyles.mono.copyWith(
+  fontFamilyFallback: [
+    ...?BifrostTextStyles.mono.fontFamilyFallback,
+    ...fallback,
+  ],
+);
+```
+
 ### 3. The shell and the shared widgets
 
 Where the app has its own scaffold with navigation, move it onto `BifrostScaffold`. Which shell depends on
@@ -207,7 +245,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 Goldens that pin colours or layout change with the redesign: update them, and name them in the pull request.
 
 A glyph Geist lacks is drawn from the bundled JetBrains Mono, the theme's fallback; a glyph neither bundled
-font has still falls back to the system's fonts on a device, and draws as a box in a widget test.
+font has falls back to the app's own families when it gave the theme some, then to the system's fonts on a
+device, and draws as a box in a widget test unless the test loads the app's font.
 
 ### 5. CI
 

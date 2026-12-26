@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `fontFamilyFallback` on `BifrostTheme.light` and `.dark`, an app's own font families (an emoji font it
+  bundles for the web, where a glyph no font has is fetched from a CDN): every text style of the theme, its
+  text themes, component themes and the collapsed rail's labels included, falls back to them after the
+  bundled JetBrains Mono, exactly as given. Equal lists return the same theme. Empty, the default, draws as
+  before. The theme's styles now name Bifrost's families in full (`packages/bifrost_ui/Geist`) and carry no
+  `package`, which resolves to the same fonts; a family an app gives one of them with `copyWith` is used as
+  given, no longer prefixed with Bifrost's package. `BifrostTextStyles.mono` and `.bodyStrong` take the
+  app's families with `copyWith`, after their own (see `docs/adopting.md`).
 - `BifrostScaffold`'s `footer`, a bar the shell keeps under the page at every window size (a music player's
   playback bar): in a compact window across the window above the bottom bar, with the bar's top line above
   it too; from medium up a floating panel of its own under the rail and the content. Its State is kept when
