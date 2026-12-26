@@ -88,9 +88,9 @@ The theme covers sliders: remove a `SliderTheme` an app wraps around its `Slider
 and overlay radii and colours), and the slider takes the shared look, with a target of 48 px.
 
 An app that bundles a font of its own for the glyphs neither Geist nor JetBrains Mono has (an emoji font, a
-script's font) names its families in `fontFamilyFallback`, on both themes. On the web it must: a glyph no
-font of the page has is fetched from a CDN when it is drawn, which an app that works offline, or whose tests
-forbid a network request, cannot allow. Every text style of the theme then falls back to Bifrost's
+script's font) names its families in `fontFamilyFallback`, on both themes. On the web a glyph no font of the
+page has is fetched from a CDN when it is drawn: an app that cannot allow the fetch (it works offline, or its
+tests forbid a network request) must name them. Every text style of the theme then falls back to Bifrost's
 JetBrains Mono first and to the app's families after it, used exactly as given (the family names of the
 app's own `pubspec.yaml`, or a platform's), never prefixed with Bifrost's package:
 
@@ -111,10 +111,11 @@ MaterialApp(
 ```
 
 An app that gives none, the default, draws as before. The theme's styles name Bifrost's own families in full
-(`packages/bifrost_ui/Geist`) and carry no `package`, so a family an app gives one of them with `copyWith` is
-used as given too. `BifrostTextStyles.mono` and `.bodyStrong` are built outside any theme and fall back to the
-mono alone, and a style's own fallback replaces the theme's: where the app sets text in one of them, it adds
-its families after the style's own:
+(`packages/bifrost_ui/Geist`) and carry no `package`, so a family an app gives one of them with
+`copyWith(fontFamily:)` is used as given too, and such a style is not `==` to a hand-built `TextStyle` with
+`package: 'bifrost_ui'` (compare `fontFamily` instead). `BifrostTextStyles.mono` and `.bodyStrong` are
+built outside any theme and fall back to the mono alone, and a style's own fallback replaces the theme's:
+where the app sets text in one of them, it adds its families after the style's own:
 
 ```dart
 final mono = BifrostTextStyles.mono.copyWith(

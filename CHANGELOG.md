@@ -13,10 +13,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   bundles for the web, where a glyph no font has is fetched from a CDN): every text style of the theme, its
   text themes, component themes and the collapsed rail's labels included, falls back to them after the
   bundled JetBrains Mono, exactly as given. Equal lists return the same theme. Empty, the default, draws as
-  before. The theme's styles now name Bifrost's families in full (`packages/bifrost_ui/Geist`) and carry no
-  `package`, which resolves to the same fonts; a family an app gives one of them with `copyWith` is used as
-  given, no longer prefixed with Bifrost's package. `BifrostTextStyles.mono` and `.bodyStrong` take the
-  app's families with `copyWith`, after their own (see `docs/adopting.md`).
+  before. `BifrostTextStyles.mono` and `.bodyStrong` take the app's families with `copyWith`, after their own
+  (see `docs/adopting.md`).
 - `BifrostScaffold`'s `footer`, a bar the shell keeps under the page at every window size (a music player's
   playback bar): in a compact window across the window above the bottom bar, with the bar's top line above
   it too; from medium up a floating panel of its own under the rail and the content. Its State is kept when
@@ -59,6 +57,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- The styles of the theme and of `BifrostTextStyles` name Bifrost's families in full
+  (`packages/bifrost_ui/Geist`) and carry no `package`; the fonts drawn are the same. A family an app gives
+  one of them with `copyWith(fontFamily:)` is now used as given (before, it was prefixed with Bifrost's
+  package), and such a style is no longer `==` to a hand-built `TextStyle` with `package: 'bifrost_ui'`.
 - The shell draws a copy of the app's `AppBar` in every window class (before, only from medium up), its
   metrics (toolbar height, title style, spacing, leading width, padding after the actions) as the copy's own
   arguments where the app set none. A test that finds the bar by identity (`find.byWidget(bar)`) no longer
