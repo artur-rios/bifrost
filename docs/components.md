@@ -173,9 +173,14 @@ in an ellipsis. The toolbar keeps its height. A title that is another widget (or
 `titleTextStyle` are drawn as given: fitting them is the app's part. See
 [layout](layout.md#how-each-part-adapts).
 
-To do this the shell draws, from the medium class up, a copy of the app's `AppBar`, with the same key and
-arguments and the title wrapped. A test that finds the bar by identity (`find.byWidget(bar)`) no longer
-matches it; one by type or key does. A `Text` title is remounted when the window crosses between the
+To do this the shell draws, in every window class, a copy of the app's `AppBar`, with the same key and
+arguments, the bar's metrics (toolbar height, title style, spacing, leading width, padding after the actions)
+as its own arguments where the app set none, and from the medium class up the title wrapped. A test that
+finds the bar by identity (`find.byWidget(bar)`) no longer matches it; one by type or key does. The metrics
+are arguments, not a `Theme` around the bar, so that a dialog, a menu or a sheet opened from one of its
+actions (which captures the themes around the action) draws as one opened from the page; Bifrost's dialogs
+are also opened from just outside the bar, past the icon and text themes Material's `AppBar` puts around its
+actions, so a form opened from a bar's gear has the same close button as any other. A `Text` title is remounted when the window crosses between the
 standard form (compact or short) and the display form, which a stateless `Text` does not show; any other
 title widget (a search field, say) is never wrapped, so never remounted.
 

@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../layout/window_class.dart';
 import '../tokens.g.dart';
+import 'page_bar_scope.dart';
 
 /// The largest text scale [AppBar] draws its title at.
 const double _appBarTitleMaxScale = 1.34;
@@ -93,6 +94,9 @@ Future<T?> showBifrostDialogRoute<T>({
   bool barrierDismissible = true,
 }) {
   final windowClass = context.bifrostWindowClass;
+  // From a page bar's action, the route is opened from just outside the
+  // bar, so that it captures none of the bar's own themes.
+  final opener = PageBarScope.outsideOf(context) ?? context;
   Widget scoped(BuildContext context) => BifrostWindowClassScope(
     windowClass: windowClass,
     child: _DialogRouteScope(
@@ -104,7 +108,7 @@ Future<T?> showBifrostDialogRoute<T>({
 
   if (windowClass != BifrostWindowClass.compact) {
     return showDialog<T>(
-      context: context,
+      context: opener,
       barrierDismissible: barrierDismissible,
       useRootNavigator: useRootNavigator,
       builder: scoped,
@@ -112,7 +116,7 @@ Future<T?> showBifrostDialogRoute<T>({
   }
   if (size == BifrostDialogSize.form) {
     return showDialog<T>(
-      context: context,
+      context: opener,
       barrierDismissible: barrierDismissible,
       useSafeArea: false,
       useRootNavigator: useRootNavigator,
@@ -125,7 +129,7 @@ Future<T?> showBifrostDialogRoute<T>({
   // cannot be dragged away shows no drag handle: the handle follows
   // enableDrag.
   return showModalBottomSheet<T>(
-    context: context,
+    context: opener,
     isScrollControlled: true,
     useSafeArea: true,
     isDismissible: barrierDismissible,

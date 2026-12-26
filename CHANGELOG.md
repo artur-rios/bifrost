@@ -49,6 +49,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   pops with its own result there gets it from the close button too. Before, the button popped the route
   whatever the scope said, with null. This changes behaviour for an app that has one: any `PopScope`,
   `Form(canPop:)` or `WillPopScope` in the route now governs a tap on the close button, as it does the back.
+- A dialog, a menu or a sheet opened from an action of the page bar (`bifrostPageBar`, and so the shell's
+  `appBar:`) no longer takes the bar's own metrics: the bar set its toolbar height, title style, spacing and
+  leading width through a `Theme` around the `AppBar`, which a route captures from the action that opens it,
+  so a full-screen form opened from a bar's gear drew its close button 4 px further in and its title at
+  another place and size. The metrics are now the `AppBar` copy's own arguments; the shell draws a copy in
+  every window class (before, only from medium up), so a test that finds the bar by identity no longer
+  matches it in a compact window either. Bifrost's dialogs are also opened from just outside the bar, past
+  the icon and text themes Material's `AppBar` puts around its actions, so their close button is drawn in the
+  same colour as from anywhere else.
 
 ## [0.2.0] - 2026-12-25
 

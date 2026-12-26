@@ -8,6 +8,7 @@ import '../theme/bifrost_colors.dart';
 import '../theme/type_style.dart';
 import '../tokens.g.dart';
 import 'bifrost_panel.dart';
+import 'page_bar_scope.dart';
 
 /// Toolbar height of the app bar from medium windows up, whose title is a
 /// display size.
@@ -648,8 +649,14 @@ class _BifrostScaffoldState extends State<BifrostScaffold> {
 /// that is another widget (or a [Text.rich] holding a [WidgetSpan]), a
 /// [Text] whose own style sets a font size or does not inherit, and an
 /// [AppBar] with its own `titleTextStyle` are the app's to fit, and are not
-/// stepped. In this form the [AppBar] drawn is a copy of [appBar], with the
-/// same key and arguments: finding it by identity no longer matches.
+/// stepped.
+///
+/// In every form the [AppBar] drawn is a copy of [appBar], with the same key
+/// and arguments and the bar's metrics as its own arguments where [appBar]
+/// sets none: finding it by identity no longer matches. The metrics are
+/// arguments, not a [Theme] around the bar, so that a route opened from an
+/// action, which captures the themes around that action, does not draw with
+/// them.
 ///
 /// A compact window keeps the standard form, the theme's toolbar height and
 /// headline title. So does a short window (a phone on its side, a tablet
@@ -823,27 +830,29 @@ class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final media = MediaQuery.of(context);
     final shift = inset - _glyphMargin;
 
-    return Theme(
-      data: theme.copyWith(
-        appBarTheme: theme.appBarTheme.copyWith(
-          toolbarHeight: toolbarHeight,
-          titleTextStyle: titleStyle,
-          titleSpacing: _glyphMargin,
-          leadingWidth: _leadingWidth,
-          actionsPadding: EdgeInsets.zero,
-        ),
-      ),
+    // The bar's metrics are the copy's own arguments, not a Theme around it:
+    // a dialog or a menu opened from an action captures the themes above
+    // that action, and would draw its own app bar with them. Bifrost's own
+    // routes are opened from outside the bar, past the themes Material's
+    // AppBar puts around its actions.
+    return PageBarScope(
+      outside: context,
       child: MediaQuery(
         data: media.copyWith(
           padding: media.padding + EdgeInsets.symmetric(horizontal: shift),
         ),
-        child: titleStyle == null
-            ? appBar
-            : _copyAppBar(appBar, title: _fittingTitle()),
+        child: _copyAppBar(
+          appBar,
+          title: titleStyle == null ? appBar.title : _fittingTitle(),
+          toolbarHeight: appBar.toolbarHeight ?? toolbarHeight,
+          titleTextStyle: appBar.titleTextStyle ?? titleStyle,
+          titleSpacing: appBar.titleSpacing ?? _glyphMargin,
+          leadingWidth: appBar.leadingWidth ?? _leadingWidth,
+          actionsPadding: appBar.actionsPadding ?? EdgeInsets.zero,
+        ),
       ),
     );
   }
@@ -880,13 +889,22 @@ bool _canMeasure(Text text) {
   return measurable;
 }
 
-/// [appBar] with [title] in place of its own, every other constructor
-/// argument copied, its key included, so that the copy stands where the
-/// original would in the tree. [AppBar] has no `copyWith`.
+/// [appBar] with [title] and the toolbar's metrics in place of its own,
+/// every other constructor argument copied, its key included, so that the
+/// copy stands where the original would in the tree. [AppBar] has no
+/// `copyWith`.
 ///
 /// Written against the [AppBar] of material_ui 1.14.0 (whose constructor is
 /// the same from 1.11.0): a release that adds an argument needs it here.
-AppBar _copyAppBar(AppBar appBar, {required Widget? title}) => AppBar(
+AppBar _copyAppBar(
+  AppBar appBar, {
+  required Widget? title,
+  required double? toolbarHeight,
+  required TextStyle? titleTextStyle,
+  required double? titleSpacing,
+  required double? leadingWidth,
+  required EdgeInsetsGeometry? actionsPadding,
+}) => AppBar(
   key: appBar.key,
   leading: appBar.leading,
   automaticallyImplyLeading: appBar.automaticallyImplyLeading,
@@ -908,18 +926,18 @@ AppBar _copyAppBar(AppBar appBar, {required Widget? title}) => AppBar(
   primary: appBar.primary,
   centerTitle: appBar.centerTitle,
   excludeHeaderSemantics: appBar.excludeHeaderSemantics,
-  titleSpacing: appBar.titleSpacing,
+  titleSpacing: titleSpacing,
   toolbarOpacity: appBar.toolbarOpacity,
   bottomOpacity: appBar.bottomOpacity,
-  toolbarHeight: appBar.toolbarHeight,
-  leadingWidth: appBar.leadingWidth,
+  toolbarHeight: toolbarHeight,
+  leadingWidth: leadingWidth,
   toolbarTextStyle: appBar.toolbarTextStyle,
-  titleTextStyle: appBar.titleTextStyle,
+  titleTextStyle: titleTextStyle,
   systemOverlayStyle: appBar.systemOverlayStyle,
   forceMaterialTransparency: appBar.forceMaterialTransparency,
   useDefaultSemanticsOrder: appBar.useDefaultSemanticsOrder,
   clipBehavior: appBar.clipBehavior,
-  actionsPadding: appBar.actionsPadding,
+  actionsPadding: actionsPadding,
   animateColor: appBar.animateColor,
 );
 

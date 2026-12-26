@@ -264,6 +264,8 @@ Future<void> _open(
 }
 
 void main() {
+  group('a dialog opened from the page bar', _pageBarTests);
+
   testWidgets('GivenExpanded_WhenShown_ThenItIsAnAlertDialog', (t) async {
     sizeWindow(t, 1280);
 
@@ -1537,4 +1539,144 @@ Future<void> _openRoute(
   );
   await t.tap(find.text('open'));
   await t.pumpAndSettle();
+}
+
+/// Two places of a shell, for a page bar's tests.
+const _places = <BifrostDestination>[
+  BifrostDestination(icon: Icons.home_outlined, label: 'Home'),
+  BifrostDestination(icon: Icons.settings_outlined, label: 'Settings'),
+];
+
+/// What a dialog's bar and title draw: the close icon's rect and colour
+/// (none in a centred dialog) and the title's rect and style.
+typedef _Drawn = (Rect?, Color?, Rect, TextStyle?);
+
+/// Pumps a shell whose page bar has a Settings action, opens a dialog of
+/// [size] titled 'Preferences' from that action when [fromBar], else from a
+/// button in the page's body, and returns what its bar and title draw.
+Future<_Drawn> _openFromShell(
+  WidgetTester t, {
+  required BifrostDialogSize size,
+  required bool fromBar,
+}) async {
+  void open(BuildContext context) => showBifrostDialog<void>(
+    context: context,
+    title: 'Preferences',
+    size: size,
+    content: (_) => const Text('Fields'),
+  );
+
+  await t.pumpWidget(const SizedBox());
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lightTheme(),
+      home: BifrostScaffold(
+        destinations: _places,
+        selectedIndex: 0,
+        onDestinationSelected: (_) {},
+        appBar: AppBar(
+          title: const Text('Library'),
+          actions: [
+            Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Settings',
+                onPressed: () => open(context),
+                icon: const Icon(Icons.settings_outlined),
+              ),
+            ),
+          ],
+        ),
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => open(context),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.tap(fromBar ? find.byTooltip('Settings') : find.text('open'));
+  await t.pumpAndSettle();
+
+  final close = find.byIcon(Icons.close);
+  final title = find.text('Preferences');
+  final closeIcon = close.evaluate().isEmpty
+      ? null
+      : t.widget<RichText>(
+          find.descendant(of: close, matching: find.byType(RichText)),
+        );
+  return (
+    close.evaluate().isEmpty ? null : t.getRect(close),
+    closeIcon?.text.style?.color,
+    t.getRect(title),
+    t.renderObject<RenderParagraph>(title).text.style,
+  );
+}
+
+void _pageBarTests() {
+  testWidgets('GivenAnAppsOwnDialogOpenedFromAPageBarsAction_WhenItIsBuilt_'
+      'ThenItSeesTheAppsAppBarTheme', (t) async {
+    sizeWindow(t, 1280);
+    AppBarThemeData? seen;
+    void open(BuildContext context) => showDialog<void>(
+      context: context,
+      builder: (context) {
+        seen = Theme.of(context).appBarTheme;
+        return const SizedBox();
+      },
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        theme: lightTheme(),
+        home: BifrostScaffold(
+          destinations: _places,
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+          appBar: AppBar(
+            title: const Text('Library'),
+            actions: [
+              Builder(
+                builder: (context) => IconButton(
+                  tooltip: 'Settings',
+                  onPressed: () => open(context),
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              ),
+            ],
+          ),
+          body: const SizedBox(),
+        ),
+      ),
+    );
+
+    await t.tap(find.byTooltip('Settings'));
+    await t.pumpAndSettle();
+
+    expect(seen, lightTheme().appBarTheme);
+  });
+
+  for (final (width, size) in [
+    (360.0, BifrostDialogSize.form),
+    (360.0, BifrostDialogSize.confirmation),
+    (1280.0, BifrostDialogSize.form),
+  ]) {
+    testWidgets(
+      width < 600 && size == BifrostDialogSize.form
+          ? 'GivenAFormOpenedFromAPageBarsAction_WhenItIsDrawnInACompactWindow_'
+                'ThenItsBarIsTheSameAsOneOpenedFromTheBody'
+          : 'GivenA${_name(size)}OpenedFromAPageBarsActionAt${width.round()}_'
+                'WhenItIsDrawn_ThenItIsTheSameAsOneOpenedFromTheBody',
+      (t) async {
+        sizeWindow(t, width);
+
+        final fromBody = await _openFromShell(t, size: size, fromBar: false);
+        final fromBar = await _openFromShell(t, size: size, fromBar: true);
+
+        expect(fromBar.$1, fromBody.$1, reason: 'the close icon');
+        expect(fromBar.$2, fromBody.$2, reason: "the close icon's colour");
+        expect(fromBar.$3, fromBody.$3, reason: 'the title');
+        expect(fromBar.$4, fromBody.$4, reason: "the title's style");
+      },
+    );
+  }
 }
