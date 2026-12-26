@@ -1,12 +1,210 @@
 import 'dart:async';
 
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:bifrost_ui/testing.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../support/pump.dart';
 
 const _long = 'A long title that has to wrap on a phone at double the size';
+
+/// Fortuna's form title, which needs two lines at 360 px.
+const _twoLines = 'New recurring commitment';
+
+const _tooLong =
+    'A title far too long for a full-screen form to show on two lines';
+
+/// Pumps an app whose home holds a nested [Navigator] above a bar the outer
+/// route draws, as a shell with its own navigator does, and returns a context
+/// inside the nested navigator.
+Future<BuildContext> _nested(WidgetTester t) async {
+  late BuildContext inner;
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lightTheme(),
+      home: Scaffold(
+        body: Column(
+          children: [
+            Expanded(
+              child: Navigator(
+                onGenerateRoute: (settings) => MaterialPageRoute<void>(
+                  settings: settings,
+                  builder: (context) {
+                    inner = context;
+                    return const SizedBox.expand();
+                  },
+                ),
+              ),
+            ),
+            SizedBox(
+              height: 80,
+              child: TextButton(
+                key: const Key('bar'),
+                onPressed: () {},
+                child: const Text('bar'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  return inner;
+}
+
+/// Opens a dialog of [size] from [context] that completes into [onResult].
+void _show(
+  BuildContext context, {
+  required BifrostDialogSize size,
+  bool? useRootNavigator,
+  ValueSetter<Object?>? onResult,
+}) {
+  Widget confirm(BuildContext context) => TextButton(
+    onPressed: () => Navigator.of(context).pop('confirmed'),
+    child: const Text('Confirm'),
+  );
+  final result = useRootNavigator == null
+      ? showBifrostDialog<String>(
+          context: context,
+          title: 'Delete user',
+          size: size,
+          content: (_) => const Text('This cannot be undone'),
+          actions: (context) => [confirm(context)],
+        )
+      : showBifrostDialog<String>(
+          context: context,
+          title: 'Delete user',
+          size: size,
+          useRootNavigator: useRootNavigator,
+          content: (_) => const Text('This cannot be undone'),
+          actions: (context) => [confirm(context)],
+        );
+  unawaited(result.then((value) => onResult?.call(value)));
+}
+
+/// [size]'s name as a word of a test's name.
+String _name(BifrostDialogSize size) => switch (size) {
+  BifrostDialogSize.confirmation => 'Confirmation',
+  BifrostDialogSize.form => 'Form',
+};
+
+/// The title's paragraph in the full-screen form's app bar.
+RenderParagraph _titleParagraph(WidgetTester t, String title) =>
+    t.renderObject<RenderParagraph>(
+      find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+    );
+
+/// Cerberus' sign-out question: three actions too long for one row.
+const _signOut = ['Cancel', 'Remove from this device', 'Keep on this device'];
+
+/// Two actions that share a row at the normal text size, and only just: the
+/// row is as wide as the dialog allows at about twice the text size.
+const _justFit = ['Cancel', 'Remove from this device'];
+
+/// Dialog actions labelled [labels]: text buttons, the last (the primary) a
+/// filled button, each found by its label as a key and focused through
+/// [focusNodes] when given.
+List<Widget> _actions(List<String> labels, [List<FocusNode>? focusNodes]) => [
+  for (var i = 0; i < labels.length; i++)
+    if (i == labels.length - 1)
+      FilledButton(
+        key: Key(labels[i]),
+        focusNode: focusNodes?[i],
+        onPressed: () {},
+        child: Text(labels[i]),
+      )
+    else
+      TextButton(
+        key: Key(labels[i]),
+        focusNode: focusNodes?[i],
+        onPressed: () {},
+        child: Text(labels[i]),
+      ),
+];
+
+/// Opens, at [textScale], a centred confirmation with [labels] as its
+/// actions: Bifrost's when [material] is false, else Material's own
+/// [AlertDialog] as Bifrost drew it before its actions could stack full
+/// width.
+Future<void> _openActions(
+  WidgetTester t,
+  List<String> labels, {
+  double textScale = 1,
+  bool material = false,
+  List<FocusNode>? focusNodes,
+}) => _openDialog(
+  t,
+  () => _actions(labels, focusNodes),
+  textScale: textScale,
+  material: material,
+);
+
+/// Opens, at [textScale] and in [textDirection], a centred confirmation
+/// with [actions] built afresh: Bifrost's when [material] is false, else a
+/// plain [AlertDialog] with the same title and content.
+Future<void> _openDialog(
+  WidgetTester t,
+  List<Widget> Function() actions, {
+  double textScale = 1,
+  bool material = false,
+  TextDirection textDirection = TextDirection.ltr,
+}) async {
+  // A fresh app, without the dialog an earlier call left open.
+  await t.pumpWidget(const SizedBox());
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lightTheme(),
+      builder: (context, app) => Directionality(
+        textDirection: textDirection,
+        child: MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(textScale)),
+          child: app!,
+        ),
+      ),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => material
+                ? showDialog<void>(
+                    context: context,
+                    builder: (_) => AlertDialog(
+                      title: const Text('Sign out'),
+                      scrollable: true,
+                      content: const Text('Keep this device signed in?'),
+                      actions: actions(),
+                    ),
+                  )
+                : showBifrostDialog<void>(
+                    context: context,
+                    title: 'Sign out',
+                    size: BifrostDialogSize.confirmation,
+                    content: (_) => const Text('Keep this device signed in?'),
+                    actions: (_) => actions(),
+                  ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.tap(find.text('open'));
+  await t.pumpAndSettle();
+}
+
+/// The rects of the actions labelled [labels], in their order.
+List<Rect> _actionRects(WidgetTester t, List<String> labels) => [
+  for (final label in labels) t.getRect(find.byKey(Key(label))),
+];
+
+/// Whether the actions labelled [labels] stand in one row.
+bool _inARow(WidgetTester t, List<String> labels) {
+  final rects = _actionRects(t, labels);
+  return rects.every((rect) => rect.center.dy == rects.first.center.dy);
+}
 
 /// Pumps an app with a button that opens the dialog and stores its result.
 Future<void> _open(
@@ -316,5 +514,427 @@ void main() {
       await t.tap(find.text('Confirm'));
       await t.pumpAndSettle();
     }
+  });
+
+  for (final (width, size) in [
+    (360.0, BifrostDialogSize.confirmation),
+    (360.0, BifrostDialogSize.form),
+    (1280.0, BifrostDialogSize.form),
+  ]) {
+    testWidgets(
+      'GivenANestedNavigatorAt${width.round()}_WhenA${_name(size)}Opens_'
+      'ThenItCoversTheOuterBar',
+      (t) async {
+        sizeWindow(t, width);
+        final context = await _nested(t);
+
+        _show(context, size: size);
+        await t.pumpAndSettle();
+
+        expect(find.byKey(const Key('bar')).hitTestable(), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'GivenANestedNavigatorAt${width.round()}_WhenA${_name(size)}OpensOff'
+      'TheRoot_ThenTheOuterBarStaysTappable',
+      (t) async {
+        sizeWindow(t, width);
+        final context = await _nested(t);
+
+        _show(context, size: size, useRootNavigator: false);
+        await t.pumpAndSettle();
+
+        expect(find.text('Confirm'), findsOneWidget);
+        expect(find.byKey(const Key('bar')).hitTestable(), findsOneWidget);
+      },
+    );
+  }
+
+  testWidgets(
+    'GivenANestedNavigator_WhenACompactConfirmationCloses_ThenItsResultIsKept',
+    (t) async {
+      sizeWindow(t, 360);
+      final context = await _nested(t);
+      Object? result = 'unset';
+
+      _show(
+        context,
+        size: BifrostDialogSize.confirmation,
+        onResult: (value) => result = value,
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('Confirm'));
+      await t.pumpAndSettle();
+      expect(result, 'confirmed');
+
+      _show(
+        context,
+        size: BifrostDialogSize.confirmation,
+        onResult: (value) => result = value,
+      );
+      await t.pumpAndSettle();
+      await t.tapAt(const Offset(180, 20));
+      await t.pumpAndSettle();
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(result, isNull);
+    },
+  );
+
+  testWidgets(
+    'GivenTheStatusBar_WhenATallConfirmationIsShown_ThenItStartsBelowIt',
+    (t) async {
+      sizeWindow(t, 360, 800);
+      t.view.padding = const FakeViewPadding(top: 47);
+      addTearDown(t.view.resetPadding);
+
+      await _open(
+        t,
+        size: BifrostDialogSize.confirmation,
+        content: (_) => const SizedBox(height: 2000, child: Text('tall')),
+      );
+
+      expect(t.takeException(), isNull);
+      expect(
+        t.getTopLeft(find.byType(BottomSheet)).dy,
+        greaterThanOrEqualTo(47),
+      );
+    },
+  );
+
+  // Measured in the bundled fonts, where a label is as wide as an app's: the
+  // test font's square glyphs are far wider.
+  group('the actions of a centred dialog', () {
+    setUpAll(loadBifrostFonts);
+
+    testWidgets('GivenThreeLongActions_WhenTheDialogIsCentred_'
+        'ThenTheyStackFullWidth', (t) async {
+      sizeWindow(t, 1440, 900);
+
+      await _openActions(t, _signOut);
+
+      expect(t.takeException(), isNull);
+      // The area AlertDialog gives its actions, inside its actions padding.
+      final area = t.getRect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(OverflowBar),
+        ),
+      );
+      final rects = _actionRects(t, _signOut);
+      for (final (i, rect) in rects.indexed) {
+        expect(rect.width, closeTo(area.width, 0.01), reason: _signOut[i]);
+        expect(rect.left, closeTo(area.left, 0.01), reason: _signOut[i]);
+        expect(rect.right, closeTo(area.right, 0.01), reason: _signOut[i]);
+      }
+      for (var i = 1; i < rects.length; i++) {
+        expect(rects[i].top, greaterThan(rects[i - 1].top));
+        expect(rects[i].top - rects[i - 1].bottom, closeTo(8, 0.01));
+      }
+    });
+
+    testWidgets('GivenActionsThatFit_WhenTheDialogIsCentred_'
+        'ThenTheyShareARowAtTheEnd', (t) async {
+      sizeWindow(t, 1440, 900);
+
+      await _openActions(t, _justFit);
+
+      final rects = _actionRects(t, _justFit);
+      expect(rects.first.center.dy, rects.last.center.dy);
+      // Where Material's own row put it before the actions could stack.
+      expect(rects.last.right, closeTo(884.23, 0.01));
+      expect(rects.first.right + 8, closeTo(rects.last.left, 0.01));
+    });
+
+    testWidgets('GivenActionsThatJustFit_WhenTheTextGrows_ThenTheyStack', (
+      t,
+    ) async {
+      sizeWindow(t, 1440, 900);
+
+      // The smallest text size, in steps of 0.05, at which Material's own
+      // row no longer holds the two actions.
+      var stacksAt = 1.0;
+      while (true) {
+        await _openActions(t, _justFit, textScale: stacksAt, material: true);
+        if (!_inARow(t, _justFit)) break;
+        stacksAt += 0.05;
+        expect(stacksAt, lessThan(3), reason: 'they never stacked');
+      }
+
+      // A step smaller they still fit, and share a row.
+      await _openActions(t, _justFit, textScale: stacksAt - 0.05);
+      expect(_inARow(t, _justFit), isTrue, reason: '${stacksAt - 0.05}');
+
+      await _openActions(t, _justFit, textScale: stacksAt);
+      expect(t.takeException(), isNull);
+      final area = t.getRect(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(OverflowBar),
+        ),
+      );
+      final rects = _actionRects(t, _justFit);
+      for (final rect in rects) {
+        expect(rect.left, closeTo(area.left, 0.01), reason: '$stacksAt');
+        expect(rect.right, closeTo(area.right, 0.01), reason: '$stacksAt');
+      }
+      expect(rects.last.top - rects.first.bottom, closeTo(8, 0.01));
+    });
+
+    testWidgets('GivenStackedActions_WhenTabIsPressed_'
+        'ThenFocusFollowsTheirOrder', (t) async {
+      sizeWindow(t, 1440, 900);
+      final nodes = [
+        for (final label in _signOut) FocusNode(debugLabel: label),
+      ];
+      for (final node in nodes) {
+        addTearDown(node.dispose);
+      }
+
+      await _openActions(t, _signOut, focusNodes: nodes);
+
+      for (final (i, node) in nodes.indexed) {
+        await t.sendKeyEvent(LogicalKeyboardKey.tab);
+        await t.pump();
+        expect(node.hasPrimaryFocus, isTrue, reason: _signOut[i]);
+      }
+    });
+
+    testWidgets('GivenActionsThatFit_WhenComparedWithMaterialsDialog_'
+        'ThenTheirPlacesAreTheSame', (t) async {
+      sizeWindow(t, 1440, 900);
+      // Two actions, three short ones, and two of unequal heights: a text
+      // button beside a filled one in a taller box.
+      final cases = <(String, List<String>, List<Widget> Function())>[
+        ('two', _justFit, () => _actions(_justFit)),
+        (
+          'three short',
+          const ['Cancel', 'Save draft', 'Publish'],
+          () => _actions(const ['Cancel', 'Save draft', 'Publish']),
+        ),
+        (
+          'unequal heights',
+          const ['Cancel', 'Continue'],
+          () => [
+            TextButton(
+              key: const Key('Cancel'),
+              onPressed: () {},
+              child: const Text('Cancel'),
+            ),
+            Padding(
+              key: const Key('Continue'),
+              padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s12),
+              child: FilledButton(
+                onPressed: () {},
+                child: const Text('Continue'),
+              ),
+            ),
+          ],
+        ),
+      ];
+
+      for (final (name, keys, actions) in cases) {
+        // The largest text size, to 0.001, at which Material's own row still
+        // holds the actions.
+        var fits = 1.0;
+        var overflows = 4.0;
+        await _openDialog(t, actions, textScale: fits, material: true);
+        expect(_inARow(t, keys), isTrue, reason: '$name at $fits');
+        await _openDialog(t, actions, textScale: overflows, material: true);
+        expect(_inARow(t, keys), isFalse, reason: '$name at $overflows');
+        while (overflows - fits > 0.001) {
+          final middle = (fits + overflows) / 2;
+          await _openDialog(t, actions, textScale: middle, material: true);
+          if (_inARow(t, keys)) {
+            fits = middle;
+          } else {
+            overflows = middle;
+          }
+        }
+
+        for (final direction in TextDirection.values) {
+          for (final textScale in [1.0, 1.3, fits]) {
+            final reason = '$name, ${direction.name}, text $textScale';
+            await _openDialog(
+              t,
+              actions,
+              textScale: textScale,
+              textDirection: direction,
+              material: true,
+            );
+            expect(_inARow(t, keys), isTrue, reason: reason);
+            final materialDialog = t.getRect(find.byType(AlertDialog));
+            final materialRects = _actionRects(t, keys);
+
+            await _openDialog(
+              t,
+              actions,
+              textScale: textScale,
+              textDirection: direction,
+            );
+            expect(t.takeException(), isNull, reason: reason);
+            final dialog = t.getRect(find.byType(AlertDialog));
+            final rects = _actionRects(t, keys);
+            for (final edge in <double Function(Rect)>[
+              (r) => r.left,
+              (r) => r.top,
+              (r) => r.right,
+              (r) => r.bottom,
+            ]) {
+              expect(
+                edge(dialog),
+                closeTo(edge(materialDialog), 0.01),
+                reason: '$reason: the dialog',
+              );
+              for (final (i, rect) in rects.indexed) {
+                expect(
+                  edge(rect),
+                  closeTo(edge(materialRects[i]), 0.01),
+                  reason: '$reason: ${keys[i]}',
+                );
+              }
+            }
+          }
+        }
+      }
+    });
+
+    testWidgets('GivenActionsAtTheFitBoundary_WhenComparedWithMaterialsDialog_'
+        'ThenBothStackTogether', (t) async {
+      sizeWindow(t, 1440, 900);
+      const keys = ['first', 'second'];
+      const first = 200.0;
+      List<Widget> Function() boxes(double second) =>
+          () => [
+            const SizedBox(key: Key('first'), width: first, height: 40),
+            SizedBox(key: const Key('second'), width: second, height: 40),
+          ];
+
+      // The width of the actions' area once the dialog is as wide as it
+      // gets.
+      await _openDialog(t, boxes(1000), material: true);
+      final area = t
+          .getRect(
+            find.descendant(
+              of: find.byType(AlertDialog),
+              matching: find.byType(OverflowBar),
+            ),
+          )
+          .width;
+
+      // The widest second action, to the logical pixel, that Material's own
+      // row still holds beside the first: where the two and the spacing
+      // fill the area exactly.
+      var fits = 0.0;
+      var overflows = area;
+      await _openDialog(t, boxes(fits), material: true);
+      expect(_inARow(t, keys), isTrue);
+      await _openDialog(t, boxes(overflows), material: true);
+      expect(_inARow(t, keys), isFalse);
+      while (overflows - fits > 1) {
+        final middle = ((fits + overflows) / 2).roundToDouble();
+        await _openDialog(t, boxes(middle), material: true);
+        if (_inARow(t, keys)) {
+          fits = middle;
+        } else {
+          overflows = middle;
+        }
+      }
+
+      for (final (second, inARow) in [(fits, true), (overflows, false)]) {
+        await _openDialog(t, boxes(second), material: true);
+        expect(_inARow(t, keys), inARow, reason: 'Material at $second');
+        await _openDialog(t, boxes(second));
+        expect(_inARow(t, keys), inARow, reason: 'Bifrost at $second');
+      }
+    });
+  });
+
+  // Measured in the bundled fonts, where a title wraps where an app's does:
+  // the test font's square glyphs are far wider.
+  group('the title of a full-screen form', () {
+    setUpAll(loadBifrostFonts);
+
+    testWidgets('GivenATitleTooWideForOneLine_WhenACompactFormIsShown_'
+        'ThenItTakesTwoLines', (t) async {
+      sizeWindow(t, 360);
+
+      await _open(t, size: BifrostDialogSize.form, title: _twoLines);
+
+      expect(t.takeException(), isNull);
+      final paragraph = _titleParagraph(t, _twoLines);
+      expect(paragraph.didExceedMaxLines, isFalse);
+      // Two lines of the headline's 28 px.
+      expect(paragraph.size.height, closeTo(56, 0.01));
+      final bar = t.getRect(find.byType(AppBar));
+      final title = t.getRect(find.text(_twoLines));
+      expect(bar.height, 56);
+      expect(title.top, greaterThanOrEqualTo(bar.top - 0.01));
+      expect(title.bottom, lessThanOrEqualTo(bar.bottom + 0.01));
+      // The close button stays centred on the bar, as with one line.
+      expect(
+        t.getCenter(find.byTooltip('Close')).dy,
+        closeTo(bar.center.dy, 0.01),
+      );
+    });
+
+    testWidgets('GivenATitleTooLongForTwoLines_WhenACompactFormIsShown_'
+        'ThenItEndsInAnEllipsis', (t) async {
+      sizeWindow(t, 360);
+
+      await _open(t, size: BifrostDialogSize.form, title: _tooLong);
+
+      expect(t.takeException(), isNull);
+      final paragraph = _titleParagraph(t, _tooLong);
+      expect(paragraph.maxLines, 2);
+      expect(paragraph.overflow, TextOverflow.ellipsis);
+      expect(paragraph.didExceedMaxLines, isTrue);
+      expect(paragraph.size.height, closeTo(56, 0.01));
+      expect(t.getSize(find.byType(AppBar)).height, 56);
+    });
+
+    for (final textScale in [1.0, 2.0]) {
+      testWidgets('GivenAShortTitleAtText${textScale}x_WhenACompactFormIsShown_'
+          'ThenTheBarKeepsItsHeight', (t) async {
+        sizeWindow(t, 360);
+
+        await _open(t, size: BifrostDialogSize.form, textScale: textScale);
+
+        expect(t.getSize(find.byType(AppBar)).height, 56);
+        expect(
+          t.getCenter(find.byTooltip('Close')).dy,
+          t.getCenter(find.text('Delete user')).dy,
+        );
+      });
+    }
+
+    testWidgets(
+      'GivenATwoLineTitleAtLargeText_WhenACompactFormIsShown_ThenTheBarHoldsIt',
+      (t) async {
+        sizeWindow(t, 360);
+
+        await _open(
+          t,
+          size: BifrostDialogSize.form,
+          title: _twoLines,
+          textScale: 2,
+        );
+
+        expect(t.takeException(), isNull);
+        final paragraph = _titleParagraph(t, _twoLines);
+        expect(paragraph.didExceedMaxLines, isFalse);
+        final bar = t.getRect(find.byType(AppBar));
+        final title = t.getRect(find.text(_twoLines));
+        // AppBar draws its title at 1.34 times at most: two lines of 28 px.
+        expect(title.height, closeTo(2 * 28 * 1.34, 1));
+        expect(title.top, greaterThanOrEqualTo(bar.top - 0.01));
+        expect(title.bottom, lessThanOrEqualTo(bar.bottom + 0.01));
+        // The close button stays centred on the bar.
+        expect(
+          t.getCenter(find.byTooltip('Close')).dy,
+          closeTo(bar.center.dy, 0.01),
+        );
+      },
+    );
   });
 }

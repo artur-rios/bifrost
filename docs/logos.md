@@ -42,7 +42,7 @@ raster.
 
 [`logos/logos.json`](../logos/logos.json) lists each app, the platforms it ships (`web`, `android`, `linux`,
 `windows`, `tauri`), whether the renderer draws its set yet (`"render"`), and whether the app needs Android's
-notification icon (`"notification": true`, only with `android`; Orpheus does, for its media notification). In 0.1.0 only Heimdall is
+notification icon (`"notification": true`, only with `android`; Orpheus does, for its media notification). The apps adopted so far are
 rendered; the others have their sources and are rendered when the app that needs them is adopted. `tauri` is
 a valid platform name, but the renderer writes no files for it yet.
 
