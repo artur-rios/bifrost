@@ -124,10 +124,11 @@ void main() {
     }
   }
 
-  // At twice the text size the button's line (22 px) is 44 px: a one-line
-  // button is still the control's height, a stadium. Past that it grows, and
-  // keeps the one-line radius as a wrapped button does.
-  for (final (scale, grows) in [(2.0, false), (3.0, true)]) {
+  // At the default text size a one-line button is the control's height, a
+  // stadium. At twice the size its line (44 px) and the room above and below
+  // it (16) make it 60 px tall: it keeps the one-line radius as a wrapped
+  // button does.
+  for (final (scale, grows) in [(1.0, false), (2.0, true)]) {
     testWidgets('GivenAOneLineButtonAtTextScale${scale.toInt()}_WhenDrawn_'
         'ThenItsCornersAreTheOneLineRadius', (t) async {
       const control = BifrostSizes.controlTouch;

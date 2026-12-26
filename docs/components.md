@@ -39,6 +39,10 @@ actions page, and
   a segmented button that grows taller than one line (a label that wraps, segments stacked with
   `direction: Axis.vertical`) keeps the corners of a one-line control, half the control's height, rather
   than turning into an oval; chips and the floating action button, whose labels do not wrap, stay pills.
+  The buttons are padded `BifrostSpace.s8` above and below the label, so a label that wraps or is set large
+  never touches the edge. A one-line button keeps the control's height at the default text size; from a text
+  scale of about 1.45 (touch targets) or 1.27 (without) one line and that room are taller, and so is the
+  button: 60 px at twice the text size.
 - Inputs: text fields and selects, checkbox, radio, switch, segmented buttons, chips, the search bar,
   sliders.
 - Surfaces: cards, dialogs, bottom sheets, menus, popup menus, tooltips, snack bars.

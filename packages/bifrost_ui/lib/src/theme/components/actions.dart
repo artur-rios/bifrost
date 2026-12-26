@@ -28,7 +28,14 @@ ThemeData applyActions(
     c.text,
     fontFamilyFallback: fontFamilyFallback,
   );
-  const padding = EdgeInsets.symmetric(horizontal: _buttonPadding);
+  // Room above and below the label, so that a label that wraps or is set
+  // large never touches the button's edge. One line (22 px) and the room
+  // (16) stay under both control heights (44, 48), so a one-line button at
+  // the default text size keeps its height: the minimum size decides it.
+  const padding = EdgeInsets.symmetric(
+    horizontal: _buttonPadding,
+    vertical: BifrostSpace.s8,
+  );
   final minimum = Size(0, control);
 
   // The buttons and the segmented button: a pill one line high, and corners

@@ -103,6 +103,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   control one line high is drawn exactly as before: the 0.2.0 goldens are unchanged. Chips, the floating
   action button and the status pill, whose labels never wrap, stay stadiums. The gallery's Actions page ends
   with such controls, captured in their own goldens (`tall_controls`).
+- A button whose label wraps or is set large keeps room above and below it: the theme's buttons (filled,
+  tonal, elevated, outlined, text, and their icon-and-label forms) are padded `BifrostSpace.s8` above and below
+  the label, where they were padded at the sides only and a wrapped label touched the edges. One line and the
+  room (22 + 16 px) stay under the control's height, so a one-line button at the default text size is as
+  before. From a text scale of about 1.45 with touch targets (48 px), 1.27 without (44 px), one line and the
+  room exceed it, and a one-line button is taller than before: 60 px at twice the text size, where it was 48
+  or 44. An app whose tests measure buttons at a large text size will see it. The segmented button keeps
+  Material's own padding of its segments.
 
 ## [0.2.0] - 2026-12-25
 
