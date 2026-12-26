@@ -82,10 +82,12 @@ class _DialogRouteScope extends InheritedWidget {
 /// the Escape key in all three forms, from closing it. The full-screen form
 /// has no barrier to tap, but the flag holds Escape there too. With the
 /// default true, a barrier tap and Escape go through `Navigator.maybePop`,
-/// so a [PopScope] already decides; the sheet's drag pops outright, which is
-/// where the flag matters most. A form that must not close while it works
-/// pairs it with a [PopScope] whose `canPop` is false, for the system's back,
-/// and with [BifrostDialogLayout.canClose] false.
+/// so a [PopScope] already decides. Whether it decides on the sheet's drag
+/// depends on the Material library: material_ui 1.13.0 and later close a
+/// dragged sheet through `Navigator.maybePop`, 1.11.x pops it outright. A
+/// form that must not be dragged away passes false. A form that must not
+/// close while it works pairs it with a [PopScope] whose `canPop` is false,
+/// for the system's back, and with [BifrostDialogLayout.canClose] false.
 Future<T?> showBifrostDialogRoute<T>({
   required BuildContext context,
   required WidgetBuilder builder,

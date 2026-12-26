@@ -323,7 +323,8 @@ BifrostAdaptiveCollection<User>(
 
 A centred dialog from medium up. In compact windows a `BifrostDialogSize.form` (the default) is a full-screen
 dialog with a close button and its actions full width at the bottom, one under another with the primary
-(the last) lowest; a `BifrostDialogSize.confirmation` is a bottom sheet with its actions stacked full width.
+(the last) lowest; a `BifrostDialogSize.confirmation` is a bottom sheet with its actions stacked full width,
+which stay at its bottom while a content taller than the window scrolls above them.
 It completes with what an action passes to `Navigator.pop`, or with null when dismissed. The window class
 is read where the dialog is opened (see [Window class](#window-class)).
 
@@ -432,8 +433,11 @@ one per way out:
   Escape key in all three forms, from closing it. The sheet then shows no drag handle, and its title keeps
   `BifrostSpace.s24` from the rounded top edge. The full-screen form has no barrier to tap, but the flag holds
   Escape there too. With the default `true`, a barrier tap and Escape already ask the `PopScope` (both go
-  through `Navigator.maybePop`); the sheet's drag pops outright, which is where the flag matters most. The
-  flag holds for the dialog's whole life, not only while it works, so the form offers a Cancel of its own.
+  through `Navigator.maybePop`). Whether the `PopScope` holds the sheet's drag depends on the Material
+  library: material_ui 1.13.0 and later close a dragged sheet through `Navigator.maybePop`, 1.11.x pops it
+  outright, and Bifrost allows `^1.11.0`. A form that must not be dragged away passes
+  `barrierDismissible: false`. The flag holds for the dialog's whole life, not only while it works, so the
+  form offers a Cancel of its own.
 
 ```dart
 final written = await showBifrostDialogRoute<int>(

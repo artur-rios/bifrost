@@ -25,8 +25,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   tap outside a centred dialog, a tap on the barrier or a drag down of a compact confirmation's sheet, and
   the Escape key in all three forms (the full-screen form included, which has no barrier to tap) from
   closing it. The sheet then shows no drag handle and keeps its title `BifrostSpace.s24` from its rounded top
-  edge. With the default, a barrier tap and Escape already ask a `PopScope`; the sheet's drag pops outright.
-  The gallery's Feedback page has a held confirmation (`confirmation_sheet_held` goldens).
+  edge. With the default, a barrier tap and Escape already ask a `PopScope`; whether a `PopScope` holds the
+  sheet's drag depends on the Material library (material_ui 1.13.0 and later ask it, 1.11.x pops the sheet
+  outright), so a form that must not be dragged away passes `barrierDismissible: false`. The gallery's
+  Feedback page has a held confirmation (`confirmation_sheet_held` goldens).
 - `BifrostDialogLayout`'s `notice`, a part pinned between the scrolling content and the actions in all three
   forms, for a line that must be seen without scrolling (a refusal, a progress line): above the action row in
   the centred dialog, at the content's keyline, wrapping within the width the other parts set, and read after
@@ -39,11 +41,26 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   widgets when a `PopScope`'s `canPop` changes, so the app says it here, with its `PopScope(canPop: !busy)`.
   `canClose: false` alone leaves the system's back able to close the form.
 
+### Changed
+
+- The shell draws a copy of the app's `AppBar` in every window class (before, only from medium up), its
+  metrics (toolbar height, title style, spacing, leading width, padding after the actions) as the copy's own
+  arguments where the app set none. A test that finds the bar by identity (`find.byWidget(bar)`) no longer
+  matches it in a compact window either; one by key or type does. An `AppBar` subclass passed to the shell is
+  copied as a plain `AppBar` in every window class now, as it was from medium up. A widget inside the bar that
+  reads `AppBarTheme.of(context)` now sees the app's theme, not the bar's metrics.
+- A compact confirmation's actions stay at the bottom of its sheet when its content is taller than the
+  window, as the full-screen form's do; the title and the content scroll above them. In 0.2.0 they scrolled
+  with the content.
+
 ### Fixed
 
 - A glyph Geist lacks (✓, ⋮, ✕) is drawn from the bundled JetBrains Mono: every style of the theme, the text
   theme's, Material's own text themes and `BifrostTextStyles`, names it as its `fontFamilyFallback`. Before,
   the platform's fonts drew it on a device, and on the web Flutter fetched a fallback font from a CDN.
+- A notice coming or going (a refusal after Save, a progress line) keeps the dialog's content and actions:
+  each form has one tree shape with a notice or without, so typed text, the focus and the scroll offset
+  stay.
 - The full-screen form's close button asks the route, as the system's back does (`Navigator.maybePop`): a
   `PopScope` above the layout can keep the form open, and its `onPopInvokedWithResult` runs, so an app that
   pops with its own result there gets it from the close button too. Before, the button popped the route
@@ -53,9 +70,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   `appBar:`) no longer takes the bar's own metrics: the bar set its toolbar height, title style, spacing and
   leading width through a `Theme` around the `AppBar`, which a route captures from the action that opens it,
   so a full-screen form opened from a bar's gear drew its close button 4 px further in and its title at
-  another place and size. The metrics are now the `AppBar` copy's own arguments; the shell draws a copy in
-  every window class (before, only from medium up), so a test that finds the bar by identity no longer
-  matches it in a compact window either. Bifrost's dialogs are also opened from just outside the bar, past
+  another place and size. The metrics are now the `AppBar` copy's own arguments (see Changed). Bifrost's
+  dialogs are also opened from just outside the bar, past
   the icon and text themes Material's `AppBar` puts around its actions, so their close button is drawn in the
   same colour as from anywhere else.
 
