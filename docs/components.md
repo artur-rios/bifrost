@@ -135,7 +135,8 @@ theme.
 
 The shell of an app. From one list of destinations it builds a bottom bar in compact windows, a rail in a
 floating panel from medium up, and a wider rail with labels (and your `brand`) in expanded and wide windows.
-Each destination takes the `key` your tests already use.
+Each destination takes the `key` your tests already use. An app whose navigation is a widget of its own takes
+`BifrostScaffold.withNavigation` instead (see [An app's own navigation](#an-apps-own-navigation)).
 
 ```dart
 BifrostScaffold(
@@ -219,6 +220,60 @@ BifrostScaffold(
 - Its State is kept when the window changes class, as the body's is: a playing animation or a slider being
   dragged is not reset. It reads the shell's window class (`context.bifrostWindowClass`,
   `context.bifrostPageInset`).
+- A footer that is there but takes no height (a playback bar with nothing loaded above an activity strip with
+  nothing running, kept mounted for their timers and the way they animate in) takes no room: from medium up
+  the gap under its panel is the footer's own height up to `BifrostSizes.panelGap`, so the panels end one gap
+  from the window's bottom, and the gap grows with a footer that animates in, full from 8 px of footer up.
+
+#### An app's own navigation
+
+`BifrostScaffold.withNavigation` is the shell for an app whose navigation is a widget of its own rather than
+a list of destinations: a list that grows (one entry per library, per mailbox), entries in groups with a
+divider between them, entries with a badge or a menu of their own, a tree of folders. A `BifrostDestination`
+carries an icon, a label and a key, and Material's rail can neither draw a divider between two destinations
+nor give one a context menu. The app keeps its widget and gets everything else the shell gives.
+
+```dart
+BifrostScaffold.withNavigation(
+  navigation: const LibraryMenu(),
+  navigationWidth: 256,
+  brand: const AlexandriaBrand(),
+  appBar: AppBar(title: const Text('Library')),
+  footer: const ActivityStrip(),
+  body: const LibraryPage(),
+)
+```
+
+- `navigation` (required) is the app's widget, and `navigationWidth` (required, finite and above zero) the
+  width of its panel: the app's own number, as its artwork is. The shell does not measure the widget, which
+  a navigation built on a `LayoutBuilder` could not answer.
+- What it draws, at every window class, the compact one included, is the floating layout: the `ground`; a
+  `BifrostPanel` `navigationWidth` wide holding the `brand` (when given) and under it the navigation, which
+  takes the rest of the panel's height; `BifrostSizes.panelGap`; the page's panel with the `appBar` (drawn as
+  the stock shell draws its own, through `bifrostPageBar`) and the `body` under it; the `footer` as a panel
+  across both under them, as in the stock shell. Toasts float above the footer, the status bar takes the
+  ground's style, and the window class (`windowClass:`, else the width's) is published to everything under
+  it.
+- There is no rail, no bottom bar and no More. It does not fold into a bottom bar in a compact window: the
+  shell cannot fold a widget it knows nothing about. This shell is for an app whose window is never compact,
+  a desktop app with a minimum window size.
+- The brand heads the navigation's panel where the stock sidebar's brand sits, with the same gap under it,
+  laid out exactly `navigationWidth` wide and as tall as it asks. The shell does not align or clip it: what it
+  draws in a narrow panel (the mark alone, centred by the app) or a wide one (the mark and the name, at the
+  inset of the app's entries) is the app's. It stays while the navigation under it scrolls. Without a brand
+  the navigation starts at the panel's top.
+- The navigation's panel hides the route's primary scroll controller from it, as the rail's does, so the
+  body's list keeps it to itself: a navigation that scrolls takes its own controller or none.
+- The navigation reads the window class from the shell's scope (`context.bifrostWindowClass`), as the body,
+  the brand and the footer do; it gets no builder. Its State, the body's and the footer's are kept when the
+  window is resized and when `navigationWidth` or `windowClass:` changes.
+- `destinations` is empty, `selectedIndex` null and `onDestinationSelected` does nothing; `moreLabel`,
+  `moreIcon` and `maxBarItems`, which only fold destinations, are not taken.
+
+The entries are the app's to draw, from the theme and the tokens: a row of `BifrostSizes.navItem` (46 px)
+with its label beside the icon inside a 48 px target, the rail's icon and label styles
+(`NavigationRailTheme`), the selected entry on `BifrostColors.container`, a `Divider` between groups and a
+`Badge` for a count. The gallery's Shell page has one (`shell_own_navigation` goldens).
 
 #### When a screen owns its bar
 

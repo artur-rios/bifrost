@@ -89,8 +89,20 @@ and overlay radii and colours), and the slider takes the shared look, with a tar
 
 ### 3. The shell and the shared widgets
 
-Where the app has its own scaffold with navigation, move it onto `BifrostScaffold`, passing each existing key
-through `BifrostDestination.key`. Use `BifrostPageHeader`, the state views, `BifrostAdaptiveCollection`,
+Where the app has its own scaffold with navigation, move it onto `BifrostScaffold`. Which shell depends on
+the navigation:
+
+- Navigation that is a fixed list of places (an icon and a label each) takes the default constructor, passing
+  each existing key through `BifrostDestination.key`.
+- Navigation that is a list that grows (an entry per library), has groups or a divider, or has entries with
+  badges or menus of their own takes `BifrostScaffold.withNavigation`. The app keeps its widget and its width
+  (`navigation:`, `navigationWidth:`), passes its brand as `brand:` rather than at the head of its widget, and
+  styles its entries from the theme and the tokens: `BifrostSizes.navItem` for a row with its label beside
+  the icon, the selected entry on `BifrostColors.container`. The shell draws it in a floating panel at every
+  window size and never folds it into a bottom bar, so it is for an app whose window is never compact (a
+  desktop app with a minimum size). See [components.md](components.md#an-apps-own-navigation).
+
+ Use `BifrostPageHeader`, the state views, `BifrostAdaptiveCollection`,
 `showBifrostDialog` (or `showBifrostDialogRoute` with `BifrostDialogLayout` for a dialog whose actions
 follow its content), `BifrostToast` and `BifrostStatusPill` where the app has an equivalent. They are all in
 [components.md](components.md).

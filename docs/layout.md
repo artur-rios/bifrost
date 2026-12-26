@@ -37,7 +37,8 @@ which wins over the scope. A dialog's route is built outside the shell, so `show
 | Part | Compact | Medium | Expanded and wide |
 |---|---|---|---|
 | Navigation (`BifrostScaffold`) | Bottom bar, at most 5 items; more go behind a More item that opens a sheet | Rail, icons with labels under them, in a floating panel | Wider rail with labels beside the icons, and a `brand` slot |
-| Footer (`BifrostScaffold.footer`) | Across the window above the bottom bar, a line above it and another above the bar; without a bar it keeps clear of the bottom inset itself | A floating panel under the rail and the content, as wide as both, `BifrostSizes.panelGap` from them and from the window's edges | Same |
+| An app's own navigation (`BifrostScaffold.withNavigation`) | The same floating panel as from medium up: the shell does not fold it into a bar, and the constructor is for windows that are never compact | A floating panel `navigationWidth` wide, the `brand` at its head where the sidebar's sits | Same |
+| Footer (`BifrostScaffold.footer`) | Across the window above the bottom bar, a line above it and another above the bar; without a bar it keeps clear of the bottom inset itself | A floating panel under the navigation and the content, as wide as both, `BifrostSizes.panelGap` from them and from the window's edges; a footer that takes no height takes no gap either (the gap under it is its height, up to `panelGap`) | Same |
 | Panels | Edge to edge, no gap | Float on the `ground` tone with a gap of `BifrostSizes.panelGap` (8 px) and rounded corners | Same |
 | Page title (the app bar's title) | Headline (21/28), in the standard toolbar | Display, medium size, in the display toolbar | Display, full size, in the display toolbar |
 | Page inset (`bifrostPageInset`) | `BifrostSizes.pageInsetCompact` (16 px) | `BifrostSizes.pageInsetMedium` (24 px) | `BifrostSizes.pageInsetExpanded` (40 px) |
@@ -149,7 +150,8 @@ These are tokens and conventions. An app applies them with its own widgets:
 - Controls are `BifrostSizes.control` (44 px) with a mouse and keyboard and `BifrostSizes.controlTouch` (48 px)
   on touch platforms: Android, iOS and the web. The height follows the platform, not the window: a desktop
   app in a compact window keeps 44 px controls. Rows are `BifrostSizes.row` (60 px).
-- `BifrostSizes.navItem` (46 px) is for navigation an app draws itself; the rail and the bar of
+- `BifrostSizes.navItem` (46 px) is for navigation an app draws itself (the entries of
+  `BifrostScaffold.withNavigation`'s widget), inside a 48 px target; the rail and the bar of
   `BifrostScaffold` keep Material's own item sizes.
 - Every touch target is at least `BifrostSizes.minTarget` (48 x 48 px) even when the visible control is
   smaller, on desktop too: the theme pads Material's targets on every platform.

@@ -14,6 +14,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   it too; from medium up a floating panel of its own under the rail and the content. Its State is kept when
   the window changes class, snack bars float above it, and it paints no background of its own. Null, the
   default, draws the shell as before. The gallery captures its Shell page with one.
+- `BifrostScaffold.withNavigation`, the shell for an app whose navigation is a widget of its own (a list that
+  grows, groups with a divider, entries with badges or menus of their own), which a list of destinations
+  cannot carry. It takes the widget and its `navigationWidth`, and draws the floating layout at every window
+  class: the navigation in a panel of that width under the `brand` (where the sidebar's sits, staying while
+  the navigation scrolls), the page's panel with its `appBar` and `body`, the `footer` across both, toasts
+  above it, the ground's status-bar style and the window class scope. No rail and no bottom bar: it is for a
+  window that is never compact. The default constructor is unchanged; two new fields, `navigation` and
+  `navigationWidth`, are null there. The gallery's Shell page has a case (`shell_own_navigation` goldens).
 - The theme covers sliders: Material's classic round thumb and the filled part in the accent on a 4 px track
   with round ends (`BifrostSizes.sliderTrack`, `--bf-size-slider-track`), the unfilled part in `fieldBorder`,
   the focus overlay around a focused thumb, a 48 px target, a `muted` thumb when disabled, the value as a
@@ -74,6 +82,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   dialogs are also opened from just outside the bar, past
   the icon and text themes Material's `AppBar` puts around its actions, so their close button is drawn in the
   same colour as from anywhere else.
+- A footer that is there but takes no height (a playback bar with nothing loaded, kept mounted) no longer
+  leaves a gap under it: from medium up the gap under the footer's panel is the footer's own height up to
+  `BifrostSizes.panelGap`, so the panels end one gap from the window's bottom instead of two. A footer of 8 px
+  or more is drawn as before; Orpheus' footer, whose playback bar is always 72 px, does not move.
 
 ## [0.2.0] - 2026-12-25
 
