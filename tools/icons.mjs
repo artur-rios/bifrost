@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, rmdirSync, l
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadTokens, APPS } from './lib/tokens.mjs';
-import { loadLogos, markSvg, symbolSvg, monoSvg } from './lib/logos.mjs';
+import { loadLogos, markSvg, symbolSvg, monoSvg, notificationSvg } from './lib/logos.mjs';
 import { renderPng } from './lib/render.mjs';
 import { encodeIco } from './lib/ico.mjs';
 import { isEntryPoint, runCli } from './lib/entry.mjs';
@@ -14,13 +14,14 @@ const XMLNS = 'http://www.w3.org/2000/svg';
 // One declarative table: planFor lists it and the renderer draws from it.
 // kind: tile (rounded tile mark), full (square full-bleed mark), maskable (full, symbol at 0.8),
 // tile-svg (the tile mark's SVG text), ico (sizes), foreground / monochrome (Android layers, size of
-// the 108 dp layer), adaptive-xml, background-xml, contact-sheet.
+// the 108 dp layer), adaptive-xml, background-xml, contact-sheet, notification (Android's 24 dp
+// notification icon, only for an app marked "notification" in logos.json).
 const DENSITIES = [
-  { name: 'mdpi', legacy: 48, layer: 108 },
-  { name: 'hdpi', legacy: 72, layer: 162 },
-  { name: 'xhdpi', legacy: 96, layer: 216 },
-  { name: 'xxhdpi', legacy: 144, layer: 324 },
-  { name: 'xxxhdpi', legacy: 192, layer: 432 },
+  { name: 'mdpi', legacy: 48, layer: 108, notification: 24 },
+  { name: 'hdpi', legacy: 72, layer: 162, notification: 36 },
+  { name: 'xhdpi', legacy: 96, layer: 216, notification: 48 },
+  { name: 'xxhdpi', legacy: 144, layer: 324, notification: 72 },
+  { name: 'xxxhdpi', legacy: 192, layer: 432, notification: 96 },
 ];
 const LINUX_SIZES = [16, 24, 32, 48, 64, 128, 256, 512];
 const ICO_SIZES = [16, 20, 24, 32, 40, 48, 64, 256];
@@ -61,6 +62,13 @@ export const OUTPUT_TABLE = {
   tauri: [],
 };
 
+// Not a platform: an Android app marked for it in logos.json gets it too.
+export const NOTIFICATION_FILES = DENSITIES.map(({ name, notification }) => ({
+  path: `android/res/drawable-${name}/ic_notification.png`,
+  kind: 'notification',
+  size: notification,
+}));
+
 // Sizes of this many pixels and under use symbol-small.svg when the app has one.
 const SMALL_MAX = 24;
 const MASKABLE_SCALE = 0.8;
@@ -68,12 +76,16 @@ const MASKABLE_SCALE = 0.8;
 const LAYER_UNITS = 108;
 const LAYER_CANVAS = 72;
 
-export function planFor(app, platforms) {
+export function planFor(app, platforms, { notification = false } = {}) {
   if (typeof app !== 'string' || app === '') throw new Error('planFor needs an app name');
   const plan = [...OUTPUT_TABLE.every];
   for (const p of platforms) {
     if (!(p in OUTPUT_TABLE)) throw new Error(`unknown platform "${p}"`);
     plan.push(...OUTPUT_TABLE[p]);
+  }
+  if (notification) {
+    if (!platforms.includes('android')) throw new Error(`${app}: a notification icon needs the android platform`);
+    plan.push(...NOTIFICATION_FILES);
   }
   const seen = new Set();
   return plan.filter((f) => !seen.has(f.path) && seen.add(f.path));
@@ -133,6 +145,8 @@ function renderFile(entry, app, tokens, logos) {
 <resources>
     <color name="ic_launcher_background">${tokens.color.logoTile.toUpperCase()}</color>
 </resources>`);
+    case 'notification':
+      return renderPng(notificationSvg(app, { logos }), size).png;
     case 'contact-sheet':
       return renderPng(contactSheetSvg(app, tokens, logos), SHEET_WIDTH).png;
     default:
@@ -153,7 +167,23 @@ const SHEET_WIDTH = SHEET_SIZES.reduce((sum, s) => sum + s, 0) + (SHEET_SIZES.le
 const MASK_ITEM = 96; // visible diameter of every masked item
 const MASK_BOX = (MASK_ITEM * LAYER_UNITS) / 72; // the 108 dp layer, drawn so the 72 dp mask is MASK_ITEM wide
 
-function contactSheetSvg(app, tokens, logos) {
+// The notification icon at each density, on a light and a dark strip under the masks: white as drawn on the
+// dark one, in the light theme's text colour on the light one, as the system tints it there.
+const NOTIFICATION_SIZES = NOTIFICATION_FILES.map((f) => f.size);
+export const NOTIFICATION_STRIP = Math.max(...NOTIFICATION_SIZES) + 2 * PAD;
+
+function notificationStrip(app, logos, top, width, bg, color) {
+  let out = rect(0, top, width, NOTIFICATION_STRIP, bg);
+  const bottom = top + PAD + Math.max(...NOTIFICATION_SIZES);
+  let x = PAD;
+  for (const s of NOTIFICATION_SIZES) {
+    out += `<svg x="${x}" y="${bottom - s}" width="${s}" height="${s}" viewBox="0 0 24 24">${inner(notificationSvg(app, { color, logos }))}</svg>`;
+    x += s + PAD;
+  }
+  return out;
+}
+
+export function contactSheetSvg(app, tokens, logos) {
   const { light, dark } = { light: tokens.color.neutral.light.background, dark: tokens.color.neutral.dark.background };
   let out = '';
   [light, dark].forEach((bg, row) => {
@@ -194,8 +224,14 @@ function contactSheetSvg(app, tokens, logos) {
   ];
   const rowWidth = 4 * MASK_BOX + 5 * PAD;
   const width = Math.max(SHEET_WIDTH, rowWidth);
-  const height = top + MASK_BOX + 2 * PAD;
-  return sheet(width, height, `${defs}${rect(0, 0, width, height, light)}${out}${items.join('')}`);
+  let height = top + MASK_BOX + 2 * PAD;
+  let strips = '';
+  if (logos[app].notification) {
+    strips += notificationStrip(app, logos, height, width, light, tokens.color.neutral.light.text);
+    strips += notificationStrip(app, logos, height + NOTIFICATION_STRIP, width, dark, '#ffffff');
+    height += 2 * NOTIFICATION_STRIP;
+  }
+  return sheet(width, height, `${defs}${rect(0, 0, width, height, light)}${out}${items.join('')}${strips}`);
 }
 
 const FAMILY_PITCH = 88;
@@ -226,7 +262,7 @@ export function renderAll({ tokens = loadTokens(), logos = loadLogos(), apps } =
   const files = new Map();
   for (const app of apps) {
     if (!logos[app]) throw new Error(`no logo for app "${app}"`);
-    for (const entry of planFor(app, logos[app].platforms)) {
+    for (const entry of planFor(app, logos[app].platforms, { notification: logos[app].notification })) {
       files.set(`${app}/dist/${entry.path}`, renderFile(entry, app, tokens, logos));
     }
   }

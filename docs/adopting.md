@@ -152,6 +152,7 @@ folder does not exist yet. Paths in a Flutter project:
 | `web/icons/*.png` | `web/icons/`, and match the names in `web/manifest.json` |
 | `windows/app_icon.ico` | `windows/runner/resources/app_icon.ico` |
 | `android/res/*` | `android/app/src/main/res/` (keeps `mipmap-*`, `mipmap-anydpi-v26/ic_launcher.xml` and `values/ic_launcher_background.xml`) |
+| `android/res/drawable-*/ic_notification.png` | `android/app/src/main/res/drawable-*/` (only an app marked for a notification icon has them); the app names `drawable/ic_notification` where it builds its notification, and keeps the resource from shrinking if it is only named in code |
 | `android/play-store-512.png` | The Play Console listing; it is not part of the build |
 | `linux/icon-*.png`, `linux/icon.svg` | Where the app's Linux runner and desktop file load their icon from; Flutter's Linux template has no icon by default, so the app wires it up |
 | `flutter/mark.png`, `2.0x/mark.png`, `3.0x/mark.png` | An assets folder, declared under `flutter: assets:`, for the in-app logo (sidebar brand, sign-in); load it as `Image.asset` |

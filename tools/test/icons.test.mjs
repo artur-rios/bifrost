@@ -6,9 +6,9 @@ import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { loadTokens } from '../lib/tokens.mjs';
-import { loadLogos, markSvg } from '../lib/logos.mjs';
+import { loadLogos, markSvg, notificationSvg } from '../lib/logos.mjs';
 import { renderPng } from '../lib/render.mjs';
-import { planFor, renderAll, writeAll } from '../icons.mjs';
+import { planFor, renderAll, writeAll, contactSheetSvg, NOTIFICATION_STRIP } from '../icons.mjs';
 
 const tokens = loadTokens();
 const logos = loadLogos();
@@ -34,6 +34,92 @@ test('given moneta with only web, when planned, then nothing for android, linux 
   const plan = planFor('moneta', ['web']);
   assert.deepEqual(paths(plan), [...EVERY, ...WEB].sort());
   assert.ok(plan.every((f) => !/^(android|linux|windows)\//.test(f.path)));
+});
+
+const NOTIFICATION = DENSITIES.map((d) => `android/res/drawable-${d}/ic_notification.png`);
+
+test('given an app marked for a notification icon, when planned, then each density has one', () => {
+  const plan = planFor('orpheus', ['android', 'linux', 'windows'], { notification: true });
+  assert.deepEqual(paths(plan), [...EVERY, ...WINDOWS, ...LINUX, ...ANDROID, ...NOTIFICATION].sort());
+  assert.deepEqual(
+    plan.filter((f) => f.kind === 'notification').map((f) => f.size),
+    [24, 36, 48, 72, 96],
+  );
+});
+
+test('given an app not marked for a notification icon, when planned or rendered, then it gets none', () => {
+  assert.ok(planFor('heimdall', ['web', 'android', 'linux', 'windows']).every((f) => !/ic_notification/.test(f.path)));
+  const files = renderAll({ tokens, logos, apps: ['fortuna'] });
+  assert.ok([...files.keys()].every((k) => !/ic_notification/.test(k)));
+  assert.equal(logos.fortuna.notification, false);
+});
+
+test('given a notification icon without android, when planned, then it throws', () => {
+  assert.throws(() => planFor('orpheus', ['linux'], { notification: true }), /android/);
+});
+
+test('given orpheus, when its notification icons are rendered, then each is white on transparent inside the 2 dp margin', () => {
+  assert.equal(logos.orpheus.notification, true);
+  const files = renderAll({ tokens, logos, apps: ['orpheus'] });
+  const svg = notificationSvg('orpheus', { logos });
+  [24, 36, 48, 72, 96].forEach((size, i) => {
+    const path = `orpheus/dist/android/res/drawable-${DENSITIES[i]}/ic_notification.png`;
+    const bytes = files.get(path);
+    assert.ok(bytes, path);
+    const img = renderPng(svg, size);
+    assert.ok(Buffer.compare(Buffer.from(bytes), img.png) === 0, path);
+    assert.equal(img.width, size);
+    assert.equal(img.height, size);
+    const margin = (2 * size) / 24;
+    let drawn = 0;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const [r, g, b, a] = px(img, x, y);
+        if (a === 0) continue;
+        drawn++;
+        assert.deepEqual([r, g, b], [255, 255, 255], `${path} (${x}, ${y}) is not white`);
+        assert.ok(x >= margin && x < size - margin && y >= margin && y < size - margin, `${path} (${x}, ${y}) is in the margin`);
+      }
+    }
+    assert.ok(drawn > size, `${path} has artwork`);
+  });
+});
+
+test('given orpheus, when its notification icon is composed, then it is the small symbol, all white', () => {
+  const svg = notificationSvg('orpheus', { logos });
+  assert.match(svg, /viewBox="0 0 24 24"/);
+  const colours = [...svg.matchAll(/\b(?:fill|stroke)="([^"]+)"/g)].map((m) => m[1]).filter((c) => c !== 'none');
+  assert.ok(colours.length > 0);
+  assert.deepEqual([...new Set(colours)], ['#ffffff']);
+  for (const d of [...logos.orpheus.small.matchAll(/ d="([^"]+)"/g)].map((m) => m[1])) assert.ok(svg.includes(d), d);
+  assert.ok(!svg.includes('M24 38.500 V30'), 'the main symbol\'s bars are not drawn');
+});
+
+test('given orpheus, when the contact sheet is drawn, then it ends with the notification icon on a light and a dark strip', () => {
+  const without = { ...logos, orpheus: { ...logos.orpheus, notification: false } };
+  const draw = (svg) => renderPng(svg, Number(/width="(\d+)"/.exec(svg)[1]));
+  const plain = draw(contactSheetSvg('orpheus', tokens, without));
+  const sheet = draw(contactSheetSvg('orpheus', tokens, logos));
+  assert.equal(sheet.width, plain.width);
+  assert.equal(sheet.height, plain.height + 2 * NOTIFICATION_STRIP);
+  const rows = plain.width * plain.height * 4;
+  assert.ok(Buffer.compare(sheet.rgba.subarray(0, rows), plain.rgba) === 0, 'the rows above are unchanged');
+  const strip = (top, bg) => {
+    const counts = { bg: 0, other: 0 };
+    for (let y = top; y < top + NOTIFICATION_STRIP; y++) {
+      for (let x = 0; x < sheet.width; x++) {
+        const hex = '#' + px(sheet, x, y).slice(0, 3).map((c) => c.toString(16).padStart(2, '0')).join('');
+        counts[hex === bg ? 'bg' : 'other']++;
+      }
+    }
+    return counts;
+  };
+  const light = strip(plain.height, tokens.color.neutral.light.background);
+  const dark = strip(plain.height + NOTIFICATION_STRIP, tokens.color.neutral.dark.background);
+  assert.ok(light.bg > light.other && light.other > 0, JSON.stringify(light));
+  assert.ok(dark.bg > dark.other && dark.other > 0, JSON.stringify(dark));
+  const fortuna = renderAll({ tokens, logos, apps: ['fortuna'] }).get('fortuna/dist/contact-sheet.png');
+  assert.ok(Buffer.compare(Buffer.from(fortuna), readFileSync(fileURLToPath(new URL('../../logos/fortuna/dist/contact-sheet.png', import.meta.url)))) === 0);
 });
 
 test('given tauri, when planned, then it adds no file in this release', () => {

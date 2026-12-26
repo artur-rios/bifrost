@@ -27,6 +27,7 @@ test('given the logo config, when loaded, then the nine apps have a symbol and a
     assert.match(logos[app].mono, /^<svg /, app);
     assert.ok(logos[app].platforms.length > 0, app);
     assert.equal(logos[app].render, ['heimdall', 'moneta', 'fortuna', 'cerberus'].includes(app), app);
+    assert.equal(logos[app].notification, app === 'orpheus', app);
   }
   assert.deepEqual(logos.mosaic.platforms, ['web', 'android', 'linux', 'windows', 'tauri']);
   assert.deepEqual(logos.moneta.platforms, ['web']);
@@ -120,5 +121,16 @@ test('given a missing source file, when loaded, then the error names the path', 
   const root = tempRoot({ heimdall: { platforms: ['web'], render: false } }, { 'heimdall/symbol.svg': '<svg/>' });
   try {
     assert.throws(() => loadLogos(root), (e) => e.message.includes(join(root, 'heimdall', 'mono.svg')));
+  } finally { rmSync(root, { recursive: true }); }
+});
+
+test('given a notification icon for an app without android, when loaded, then the error names the app', () => {
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"/>';
+  const root = tempRoot(
+    { orpheus: { platforms: ['linux'], render: false, notification: true } },
+    { 'orpheus/symbol.svg': svg, 'orpheus/mono.svg': svg },
+  );
+  try {
+    assert.throws(() => loadLogos(root), (e) => /orpheus/.test(e.message) && /android/.test(e.message));
   } finally { rmSync(root, { recursive: true }); }
 });
