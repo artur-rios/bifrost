@@ -937,4 +937,171 @@ void main() {
       },
     );
   });
+
+  group('a form that refuses to close', () {
+    testWidgets('GivenAFullScreenFormUnderAPopScopeThatRefuses_'
+        'WhenCloseIsTapped_ThenTheFormStaysAndTheScopeIsAsked', (t) async {
+      sizeWindow(t, 360);
+      final asked = <bool>[];
+      Object? result = 'unset';
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.form,
+        onResult: (value) => result = value,
+        builder: (context) => PopScope<String>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) => asked.add(didPop),
+          child: const BifrostDialogLayout(
+            title: 'Edit tags',
+            content: Text('Fields'),
+          ),
+        ),
+      );
+      await t.tap(find.byTooltip('Close'));
+      await t.pumpAndSettle();
+
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(asked, [false]);
+      expect(result, 'unset');
+    });
+
+    testWidgets('GivenAFullScreenFormUnderAPopScopeThatPopsWithAResult_'
+        'WhenCloseIsTapped_ThenTheRouteCompletesWithWhatTheScopeGives', (
+      t,
+    ) async {
+      sizeWindow(t, 360);
+      Object? result = 'unset';
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.form,
+        onResult: (value) => result = value,
+        builder: (context) => PopScope<String>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) Navigator.pop(context, 'written 3');
+          },
+          child: const BifrostDialogLayout(
+            title: 'Edit tags',
+            content: Text('Fields'),
+          ),
+        ),
+      );
+      await t.tap(find.byTooltip('Close'));
+      await t.pumpAndSettle();
+
+      expect(find.byType(Dialog), findsNothing);
+      expect(result, 'written 3');
+    });
+
+    testWidgets('GivenAFullScreenFormThatCannotClose_WhenItIsDrawn_'
+        'ThenItsCloseButtonIsDisabledAndATapDoesNothing', (t) async {
+      sizeWindow(t, 360);
+      final semantics = t.ensureSemantics();
+      Object? result = 'unset';
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.form,
+        onResult: (value) => result = value,
+        builder: (context) => const BifrostDialogLayout(
+          title: 'Edit tags',
+          content: Text('Fields'),
+          canClose: false,
+        ),
+      );
+
+      final close = find.widgetWithIcon(IconButton, Icons.close);
+      expect(t.widget<IconButton>(close).onPressed, isNull);
+      expect(
+        t.getSemantics(close),
+        matchesSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          tooltip: 'Close',
+        ),
+      );
+      await t.tap(close, warnIfMissed: false);
+      await t.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(result, 'unset');
+      semantics.dispose();
+    });
+
+    testWidgets('GivenTheFormCanCloseAgain_WhenItIsRebuilt_'
+        'ThenTheButtonIsEnabled', (t) async {
+      sizeWindow(t, 360);
+      Object? result = 'unset';
+      late StateSetter setBusy;
+      var busy = true;
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.form,
+        onResult: (value) => result = value,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setState) {
+            setBusy = setState;
+            return BifrostDialogLayout(
+              title: 'Edit tags',
+              content: const Text('Fields'),
+              canClose: !busy,
+            );
+          },
+        ),
+      );
+      final close = find.widgetWithIcon(IconButton, Icons.close);
+      expect(t.widget<IconButton>(close).onPressed, isNull);
+
+      setBusy(() => busy = false);
+      await t.pump();
+
+      expect(t.widget<IconButton>(close).onPressed, isNotNull);
+      await t.tap(close);
+      await t.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(result, isNull);
+    });
+  });
+}
+
+/// Pumps an app with a button that opens [builder] in a
+/// [showBifrostDialogRoute] of [size] and stores its result.
+Future<void> _openRoute(
+  WidgetTester t, {
+  required BifrostDialogSize size,
+  required WidgetBuilder builder,
+  double textScale = 1,
+  ValueSetter<Object?>? onResult,
+}) async {
+  await t.pumpWidget(const SizedBox());
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lightTheme(),
+      builder: (context, app) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: app!,
+      ),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              final result = await showBifrostDialogRoute<String>(
+                context: context,
+                size: size,
+                builder: builder,
+              );
+              onResult?.call(result);
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.tap(find.text('open'));
+  await t.pumpAndSettle();
 }

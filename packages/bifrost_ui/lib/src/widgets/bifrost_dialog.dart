@@ -140,6 +140,14 @@ Future<T?> showBifrostDialog<T>({
 /// Inside a [showBifrostDialogRoute] the route's size wins over [size], since
 /// the route already has that form. [windowClass] null reads the class from
 /// the context: the route's scope, which is the caller's.
+///
+/// The full-screen form's close button asks the route, as the system's back
+/// does (`Navigator.maybePop`): a [PopScope] above the layout has its say,
+/// and its `onPopInvokedWithResult` runs. [canClose] false disables that
+/// button, which is announced as disabled and keeps its tooltip: the route
+/// tells no one when a scope's `canPop` changes, so the app says it here
+/// (`canClose: !busy`, with `PopScope(canPop: !busy)`). It has no effect on
+/// the centred dialog and the sheet, which have no close button.
 class BifrostDialogLayout extends StatelessWidget {
   const BifrostDialogLayout({
     super.key,
@@ -148,6 +156,7 @@ class BifrostDialogLayout extends StatelessWidget {
     this.actions,
     this.size = BifrostDialogSize.form,
     this.windowClass,
+    this.canClose = true,
   });
 
   final String title;
@@ -155,6 +164,9 @@ class BifrostDialogLayout extends StatelessWidget {
   final List<Widget>? actions;
   final BifrostDialogSize size;
   final BifrostWindowClass? windowClass;
+
+  /// False disables the full-screen form's close button.
+  final bool canClose;
 
   @override
   Widget build(BuildContext context) {
@@ -180,6 +192,7 @@ class BifrostDialogLayout extends StatelessWidget {
           title: title,
           content: content,
           actions: actions,
+          canClose: canClose,
         ),
       );
     }
@@ -193,11 +206,13 @@ class _FullScreenForm extends StatelessWidget {
     required this.title,
     required this.content,
     required this.actions,
+    required this.canClose,
   });
 
   final String title;
   final Widget content;
   final List<Widget>? actions;
+  final bool canClose;
 
   /// The toolbar's height for a bar [width] wide: the theme's, which holds
   /// two lines of the title at the normal text size, or the title's own
@@ -242,7 +257,8 @@ class _FullScreenForm extends StatelessWidget {
           leading: IconButton(
             icon: const Icon(Icons.close),
             tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-            onPressed: () => Navigator.of(context).pop(),
+            // As the system's back: a PopScope above the layout decides.
+            onPressed: canClose ? () => Navigator.maybePop(context) : null,
           ),
           // A title too long for one line wraps onto a second before it is
           // cut, as Fortuna's "New recurring commitment" does at 360 px.
