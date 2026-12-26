@@ -213,6 +213,7 @@ Future<void> _open(
   double textScale = 1,
   WidgetBuilder? content,
   String title = 'Delete user',
+  bool? barrierDismissible,
   ValueSetter<Object?>? onResult,
 }) async {
   await t.pumpWidget(
@@ -227,18 +228,28 @@ Future<void> _open(
         body: Builder(
           builder: (context) => TextButton(
             onPressed: () async {
-              final result = await showBifrostDialog<String>(
-                context: context,
-                title: title,
-                size: size,
-                content: content ?? (_) => const Text('This cannot be undone'),
-                actions: (context) => [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop('confirmed'),
-                    child: const Text('Confirm'),
-                  ),
-                ],
+              Widget confirm(BuildContext context) => TextButton(
+                onPressed: () => Navigator.of(context).pop('confirmed'),
+                child: const Text('Confirm'),
               );
+              final result = barrierDismissible == null
+                  ? await showBifrostDialog<String>(
+                      context: context,
+                      title: title,
+                      size: size,
+                      content:
+                          content ?? (_) => const Text('This cannot be undone'),
+                      actions: (context) => [confirm(context)],
+                    )
+                  : await showBifrostDialog<String>(
+                      context: context,
+                      title: title,
+                      size: size,
+                      barrierDismissible: barrierDismissible,
+                      content:
+                          content ?? (_) => const Text('This cannot be undone'),
+                      actions: (context) => [confirm(context)],
+                    );
               onResult?.call(result);
             },
             child: const Text('open'),
@@ -1064,8 +1075,82 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
       expect(result, isNull);
     });
+
+    for (final dismissible in [false, true]) {
+      testWidgets(
+        dismissible
+            ? 'GivenTheDefault_WhenTheBarrierIsTappedOrTheSheetDragged_'
+                  'ThenItClosesWithNull'
+            : 'GivenBarrierDismissibleFalse_WhenTheBarrierIsTapped_'
+                  'ThenTheDialogStays',
+        (t) async {
+          for (final (width, size, dismiss) in _dismissals) {
+            final reason = '$width $size $dismiss';
+            sizeWindow(t, width);
+            Object? result = 'unset';
+            await t.pumpWidget(const SizedBox());
+
+            await _open(
+              t,
+              size: size,
+              barrierDismissible: dismissible ? null : false,
+              onResult: (value) => result = value,
+            );
+            await dismiss(t);
+            await t.pumpAndSettle();
+
+            if (dismissible) {
+              expect(find.text('Confirm'), findsNothing, reason: reason);
+              expect(result, isNull, reason: reason);
+            } else {
+              expect(find.text('Confirm'), findsOneWidget, reason: reason);
+              expect(result, 'unset', reason: reason);
+            }
+          }
+        },
+      );
+    }
+
+    testWidgets('GivenBarrierDismissibleFalse_WhenACompactConfirmationIsShown_'
+        'ThenItHasNoDragHandle', (t) async {
+      sizeWindow(t, 360);
+
+      await _open(t, size: BifrostDialogSize.confirmation);
+      expect(
+        t.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
+        isTrue,
+      );
+
+      await t.tap(find.text('Confirm'));
+      await t.pumpAndSettle();
+      await _open(
+        t,
+        size: BifrostDialogSize.confirmation,
+        barrierDismissible: false,
+      );
+      final sheet = t.widget<BottomSheet>(find.byType(BottomSheet));
+      expect(sheet.showDragHandle, isFalse);
+      expect(sheet.enableDrag, isFalse);
+    });
   });
 }
+
+/// The ways a dialog is dismissed: a tap outside the centred dialog, and a
+/// tap on the barrier above a compact sheet and a drag down of it.
+final _dismissals =
+    <(double, BifrostDialogSize, Future<void> Function(WidgetTester))>[
+      (1440, BifrostDialogSize.form, (t) => t.tapAt(const Offset(20, 20))),
+      (
+        360,
+        BifrostDialogSize.confirmation,
+        (t) => t.tapAt(const Offset(180, 20)),
+      ),
+      (
+        360,
+        BifrostDialogSize.confirmation,
+        (t) => t.drag(find.byType(BottomSheet), const Offset(0, 500)),
+      ),
+    ];
 
 /// Pumps an app with a button that opens [builder] in a
 /// [showBifrostDialogRoute] of [size] and stores its result.

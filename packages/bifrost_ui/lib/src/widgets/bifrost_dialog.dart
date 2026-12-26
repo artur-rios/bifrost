@@ -56,11 +56,19 @@ class _DialogRouteScope extends InheritedWidget {
 ///
 /// Closing with the close button or by dismissing completes with null; an
 /// action completes with what it passes to `Navigator.pop`.
+///
+/// [barrierDismissible] false keeps a tap outside a centred dialog, and a tap
+/// on the barrier or a drag down of a compact confirmation's sheet (which
+/// then shows no drag handle), from closing it. The full-screen form has no
+/// barrier. A form that must not close while it works pairs it with a
+/// [PopScope] whose `canPop` is false, for the system's back, and with
+/// [BifrostDialogLayout.canClose] false.
 Future<T?> showBifrostDialogRoute<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   BifrostDialogSize size = BifrostDialogSize.form,
   bool useRootNavigator = true,
+  bool barrierDismissible = true,
 }) {
   final windowClass = context.bifrostWindowClass;
   Widget scoped(BuildContext context) => BifrostWindowClassScope(
@@ -74,6 +82,7 @@ Future<T?> showBifrostDialogRoute<T>({
   if (windowClass != BifrostWindowClass.compact) {
     return showDialog<T>(
       context: context,
+      barrierDismissible: barrierDismissible,
       useRootNavigator: useRootNavigator,
       builder: scoped,
     );
@@ -81,6 +90,7 @@ Future<T?> showBifrostDialogRoute<T>({
   if (size == BifrostDialogSize.form) {
     return showDialog<T>(
       context: context,
+      barrierDismissible: barrierDismissible,
       useSafeArea: false,
       useRootNavigator: useRootNavigator,
       builder: scoped,
@@ -88,11 +98,15 @@ Future<T?> showBifrostDialogRoute<T>({
   }
 
   // A sheet taller than the window takes its whole height: without the safe
-  // area its handle and title would go under the status bar.
+  // area its handle and title would go under the status bar. A sheet that
+  // cannot be dragged away shows no drag handle: the handle follows
+  // enableDrag.
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
+    isDismissible: barrierDismissible,
+    enableDrag: barrierDismissible,
     useRootNavigator: useRootNavigator,
     builder: scoped,
   );
@@ -101,7 +115,9 @@ Future<T?> showBifrostDialogRoute<T>({
 /// Shows a dialog that adapts to the window: [showBifrostDialogRoute] with a
 /// [BifrostDialogLayout] of [title], [content] and [actions]. The route opens
 /// on the root navigator unless [useRootNavigator] is false, as
-/// [showDialog]'s does.
+/// [showDialog]'s does. [barrierDismissible] false keeps a tap on the
+/// barrier, or a drag of the compact sheet, from closing it, as in
+/// [showBifrostDialogRoute].
 ///
 /// Closing with the close button or by dismissing completes with null; an
 /// action completes with what it passes to `Navigator.pop`.
@@ -112,11 +128,13 @@ Future<T?> showBifrostDialog<T>({
   List<Widget> Function(BuildContext)? actions,
   BifrostDialogSize size = BifrostDialogSize.form,
   bool useRootNavigator = true,
+  bool barrierDismissible = true,
 }) {
   return showBifrostDialogRoute<T>(
     context: context,
     size: size,
     useRootNavigator: useRootNavigator,
+    barrierDismissible: barrierDismissible,
     builder: (context) => BifrostDialogLayout(
       title: title,
       content: content(context),
@@ -147,7 +165,9 @@ Future<T?> showBifrostDialog<T>({
 /// button, which is announced as disabled and keeps its tooltip: the route
 /// tells no one when a scope's `canPop` changes, so the app says it here
 /// (`canClose: !busy`, with `PopScope(canPop: !busy)`). It has no effect on
-/// the centred dialog and the sheet, which have no close button.
+/// the centred dialog and the sheet, which have no close button: there the
+/// app pairs `PopScope(canPop: false)` with `barrierDismissible: false` on
+/// the route.
 class BifrostDialogLayout extends StatelessWidget {
   const BifrostDialogLayout({
     super.key,
