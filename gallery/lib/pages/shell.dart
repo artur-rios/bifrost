@@ -134,10 +134,9 @@ const double shellNavigationInset = BifrostSpace.s12 + BifrostSpace.s16;
 
 /// A navigation an app draws itself, as a library app's left menu does: the
 /// gallery's pages in two groups with a divider between them and a badge on
-/// one entry, which a list of destinations cannot carry. Each entry is a row
-/// of [BifrostSizes.navItem] with its label beside the icon, styled from the
-/// rail's theme, the selected one on [BifrostColors.container]; its target
-/// is [BifrostSizes.minTarget] high.
+/// one entry, which a list of destinations cannot carry. Each entry is a
+/// [ShellNavigationEntry]. The list counts its places for a screen reader,
+/// not the divider.
 class ShellNavigation extends StatelessWidget {
   const ShellNavigation({
     super.key,
@@ -160,57 +159,86 @@ class ShellNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListView(
+    // Separated: the separators take no semantic index, and the list's
+    // semantic child count is the places'.
+    return ListView.separated(
       padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s4),
-      children: <Widget>[
-        for (var i = 0; i < places.length; i++) ...<Widget>[
-          _entry(context, i),
-          if (i == _firstGroupEnd)
-            const Padding(
+      itemCount: places.length,
+      separatorBuilder: (context, i) => i == _firstGroupEnd
+          ? const Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: BifrostSpace.s12,
                 vertical: BifrostSpace.s8,
               ),
               child: Divider(),
-            ),
-        ],
-      ],
+            )
+          : const SizedBox.shrink(),
+      itemBuilder: (context, i) => ShellNavigationEntry(
+        place: places[i],
+        selected: i == selected,
+        onTap: () => onSelected(i),
+        badge: i == _badged ? Badge.count(count: _badgeCount) : null,
+      ),
     );
   }
+}
 
-  Widget _entry(BuildContext context, int index) {
+/// One entry of an app's own navigation: its icon and label beside it, and
+/// a [badge] at its end when given.
+///
+/// The row is one [InkWell] [BifrostSizes.minTarget] high, the tap target,
+/// the click cursor, the focus and its highlight, [BifrostSpace.s12] in from
+/// the panel's sides. The selected entry's fill, [BifrostColors.container],
+/// is [BifrostSizes.navItem] high inside it, an [Ink] so that the ink of a
+/// tap shows on it. The icon and label take the rail's theme. It is one
+/// node for a screen reader, a button that says whether it is selected,
+/// wherever the app lays it out.
+class ShellNavigationEntry extends StatelessWidget {
+  const ShellNavigationEntry({
+    super.key,
+    required this.place,
+    required this.selected,
+    required this.onTap,
+    this.badge,
+  });
+
+  final BifrostDestination place;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? badge;
+
+  @override
+  Widget build(BuildContext context) {
     final rail = NavigationRailTheme.of(context);
-    final place = places[index];
-    final isSelected = index == selected;
-    void select() => onSelected(index);
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(BifrostRadius.field),
+    );
+    final badge = this.badge;
 
-    // The 48 px target holds the 46 px row: the strip above and below it
-    // selects too, without ink of its own.
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      excludeFromSemantics: true,
-      onTap: select,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: BifrostSpace.s12,
-          vertical: (BifrostSizes.minTarget - BifrostSizes.navItem) / 2,
-        ),
-        child: Semantics(
-          selected: isSelected,
-          button: true,
-          child: Material(
-            color: isSelected
-                ? BifrostColors.of(context).container
-                : Colors.transparent,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(BifrostRadius.field),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: select,
-              child: SizedBox(
-                height: BifrostSizes.navItem,
-                child: Padding(
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: BifrostSpace.s12),
+      child: Semantics(
+        container: true,
+        button: true,
+        selected: selected,
+        // Its own surface: the ink is painted, and clipped, with the entry
+        // where a scrolling list puts it.
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            customBorder: shape,
+            child: SizedBox(
+              height: BifrostSizes.minTarget,
+              child: Center(
+                child: Ink(
+                  height: BifrostSizes.navItem,
+                  decoration: ShapeDecoration(
+                    shape: shape,
+                    color: selected
+                        ? BifrostColors.of(context).container
+                        : null,
+                  ),
                   padding: const EdgeInsetsDirectional.only(
                     start: shellNavigationInset - BifrostSpace.s12,
                     end: BifrostSpace.s12,
@@ -219,12 +247,12 @@ class ShellNavigation extends StatelessWidget {
                     children: <Widget>[
                       IconTheme.merge(
                         data:
-                            (isSelected
+                            (selected
                                 ? rail.selectedIconTheme
                                 : rail.unselectedIconTheme) ??
                             const IconThemeData(),
                         child: Icon(
-                          isSelected
+                          selected
                               ? place.selectedIcon ?? place.icon
                               : place.icon,
                         ),
@@ -233,14 +261,14 @@ class ShellNavigation extends StatelessWidget {
                       Expanded(
                         child: Text(
                           place.label,
-                          style: isSelected
+                          style: selected
                               ? rail.selectedLabelTextStyle
                               : rail.unselectedLabelTextStyle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (index == _badged) Badge.count(count: _badgeCount),
+                      ?badge,
                     ],
                   ),
                 ),
