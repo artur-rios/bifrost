@@ -25,19 +25,28 @@ const double _noticeMaxShare = 1 / 3;
 /// How much a dialog holds: a short [confirmation] or a [form].
 enum BifrostDialogSize { confirmation, form }
 
-/// The route a [showBifrostDialogRoute] opened, and its size, for the layout
-/// built inside it.
+/// The route a [showBifrostDialogRoute] opened, its size and whether it
+/// holds against its barrier, for the layout built inside it.
 class _DialogRouteScope extends InheritedWidget {
-  const _DialogRouteScope({required this.size, required super.child});
+  const _DialogRouteScope({
+    required this.size,
+    required this.barrierDismissible,
+    required super.child,
+  });
 
   final BifrostDialogSize size;
 
-  static BifrostDialogSize? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_DialogRouteScope>()?.size;
+  /// False when the barrier and the sheet's drag do not close the route: the
+  /// sheet then has no drag handle above its title.
+  final bool barrierDismissible;
+
+  static _DialogRouteScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_DialogRouteScope>();
 
   @override
   bool updateShouldNotify(_DialogRouteScope oldWidget) =>
-      size != oldWidget.size;
+      size != oldWidget.size ||
+      barrierDismissible != oldWidget.barrierDismissible;
 }
 
 /// Opens the route a dialog of [size] takes in the caller's window class: a
@@ -79,6 +88,7 @@ Future<T?> showBifrostDialogRoute<T>({
     windowClass: windowClass,
     child: _DialogRouteScope(
       size: size,
+      barrierDismissible: barrierDismissible,
       child: Builder(builder: builder),
     ),
   );
@@ -205,7 +215,8 @@ class BifrostDialogLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final windowClass = this.windowClass ?? context.bifrostWindowClass;
-    final size = _DialogRouteScope.maybeOf(context) ?? this.size;
+    final route = _DialogRouteScope.maybeOf(context);
+    final size = route?.size ?? this.size;
     final notice = this.notice;
 
     if (windowClass != BifrostWindowClass.compact) {
@@ -254,15 +265,21 @@ class BifrostDialogLayout extends StatelessWidget {
       );
     }
 
+    // A sheet that cannot be dragged shows no handle, whose band would
+    // have held the title clear of the rounded top edge.
+    final sheetTitle = _SheetTitle(
+      title: title,
+      belowHandle: route?.barrierDismissible ?? true,
+    );
     if (notice == null) {
       return _ConfirmationSheet(
-        title: title,
+        title: sheetTitle,
         content: content,
         actions: actions,
       );
     }
     return _ConfirmationSheetWithNotice(
-      title: title,
+      title: sheetTitle,
       content: content,
       notice: notice,
       actions: actions,
@@ -408,6 +425,30 @@ class _FullScreenForm extends StatelessWidget {
   }
 }
 
+/// A compact sheet's title. Under the drag handle it starts at the sheet's
+/// top, the handle's 48 px band above it; with no handle it keeps
+/// [BifrostSpace.s24] from the rounded top edge, the inset the sheet keeps on
+/// its sides and bottom and a centred dialog keeps above its title.
+class _SheetTitle extends StatelessWidget {
+  const _SheetTitle({required this.title, required this.belowHandle});
+
+  final String title;
+  final bool belowHandle;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Semantics(
+      header: true,
+      child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+    );
+    if (belowHandle) return text;
+    return Padding(
+      padding: const EdgeInsets.only(top: BifrostSpace.s24),
+      child: text,
+    );
+  }
+}
+
 class _ConfirmationSheet extends StatelessWidget {
   const _ConfirmationSheet({
     required this.title,
@@ -415,7 +456,7 @@ class _ConfirmationSheet extends StatelessWidget {
     required this.actions,
   });
 
-  final String title;
+  final Widget title;
   final Widget content;
   final List<Widget>? actions;
 
@@ -436,13 +477,7 @@ class _ConfirmationSheet extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
+              title,
               const SizedBox(height: BifrostSpace.s12),
               content,
               if (actions != null)
@@ -468,7 +503,7 @@ class _ConfirmationSheetWithNotice extends StatelessWidget {
     required this.actions,
   });
 
-  final String title;
+  final Widget title;
   final Widget content;
   final Widget notice;
   final List<Widget>? actions;
@@ -493,13 +528,7 @@ class _ConfirmationSheetWithNotice extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        title,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
+                    title,
                     const SizedBox(height: BifrostSpace.s12),
                     content,
                   ],

@@ -1133,6 +1133,51 @@ void main() {
       expect(sheet.showDragHandle, isFalse);
       expect(sheet.enableDrag, isFalse);
     });
+
+    for (final withNotice in [false, true]) {
+      testWidgets('GivenASheetThatCannotBeDragged_WhenItIsShown_'
+          'ThenItsTitleSitsInsideItsTopEdge'
+          '${withNotice ? '_WithANotice' : ''}', (t) async {
+        sizeWindow(t, 360, 640);
+
+        await _openRoute(
+          t,
+          size: BifrostDialogSize.confirmation,
+          barrierDismissible: false,
+          builder: (context) => BifrostDialogLayout(
+            title: 'Restore backup?',
+            size: BifrostDialogSize.confirmation,
+            content: const Text('This replaces the library.'),
+            notice: withNotice ? const Text(_notice) : null,
+          ),
+        );
+
+        final sheet = t.getRect(find.byType(BottomSheet));
+        final title = t.getRect(find.text('Restore backup?'));
+        expect(title.top - sheet.top, closeTo(BifrostSpace.s24, 0.01));
+      });
+    }
+
+    testWidgets('GivenASheetThatCanBeDragged_WhenItIsShown_'
+        'ThenItsTitleSitsUnderTheHandle', (t) async {
+      sizeWindow(t, 360, 640);
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.confirmation,
+        builder: (context) => const BifrostDialogLayout(
+          title: 'Restore backup?',
+          size: BifrostDialogSize.confirmation,
+          content: Text('This replaces the library.'),
+          notice: Text(_notice),
+        ),
+      );
+
+      final sheet = t.getRect(find.byType(BottomSheet));
+      final title = t.getRect(find.text('Restore backup?'));
+      // Under the handle's 48 px band, as in 0.2.0.
+      expect(title.top - sheet.top, closeTo(48, 0.01));
+    });
   });
 
   group('a notice', () {
@@ -1318,6 +1363,7 @@ Future<void> _openRoute(
   required BifrostDialogSize size,
   required WidgetBuilder builder,
   double textScale = 1,
+  bool barrierDismissible = true,
   ValueSetter<Object?>? onResult,
 }) async {
   await t.pumpWidget(const SizedBox());
@@ -1336,6 +1382,7 @@ Future<void> _openRoute(
               final result = await showBifrostDialogRoute<String>(
                 context: context,
                 size: size,
+                barrierDismissible: barrierDismissible,
                 builder: builder,
               );
               onResult?.call(result);

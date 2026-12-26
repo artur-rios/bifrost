@@ -7,11 +7,12 @@ import 'common.dart';
 const double _stateViewWidth = 340;
 
 class FeedbackPage extends StatelessWidget {
-  const FeedbackPage({super.key, this.noticeForm = false});
+  const FeedbackPage({super.key, this.heldDialogs = false});
 
-  /// Adds a form whose notice, a refusal with a link, is pinned above its
-  /// actions.
-  final bool noticeForm;
+  /// Adds the dialogs that hold: a form whose notice, a refusal with a link,
+  /// is pinned above its actions, and a confirmation whose barrier does not
+  /// close it.
+  final bool heldDialogs;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +79,7 @@ class FeedbackPage extends StatelessWidget {
                 ),
                 child: const Text('Open form'),
               ),
-              if (noticeForm)
+              if (heldDialogs) ...<Widget>[
                 OutlinedButton(
                   onPressed: () => showBifrostDialogRoute<void>(
                     context: context,
@@ -87,6 +88,30 @@ class FeedbackPage extends StatelessWidget {
                   ),
                   child: const Text('Open form with notice'),
                 ),
+                OutlinedButton(
+                  onPressed: () => showBifrostDialog<void>(
+                    context: context,
+                    title: 'Restore backup?',
+                    size: BifrostDialogSize.confirmation,
+                    barrierDismissible: false,
+                    content: (_) => const Text(
+                      'The library is replaced by the backup. '
+                      'This cannot be undone.',
+                    ),
+                    actions: (dialogContext) => <Widget>[
+                      TextButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        child: const Text('Cancel'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(dialogContext).pop(),
+                        child: const Text('Restore'),
+                      ),
+                    ],
+                  ),
+                  child: const Text('Open held dialog'),
+                ),
+              ],
             ],
           ),
         ),

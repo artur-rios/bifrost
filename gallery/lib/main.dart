@@ -36,7 +36,7 @@ class GalleryApp extends StatelessWidget {
     this.oneDestination = false,
     this.pageOwnsBar = false,
     this.footer = false,
-    this.noticeForm = false,
+    this.heldDialogs = false,
   });
 
   final ThemeMode themeMode;
@@ -67,9 +67,10 @@ class GalleryApp extends StatelessWidget {
   /// its playback bar.
   final bool footer;
 
-  /// Adds to the Feedback page a form with a notice pinned above its
-  /// actions: a refusal with a link, as a music player's tag editor shows.
-  final bool noticeForm;
+  /// Adds to the Feedback page the dialogs that hold: a form with a notice
+  /// pinned above its actions (a refusal with a link, as a music player's tag
+  /// editor shows) and a confirmation whose barrier does not close it.
+  final bool heldDialogs;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +88,7 @@ class GalleryApp extends StatelessWidget {
         oneDestination: oneDestination,
         pageOwnsBar: pageOwnsBar,
         footer: footer,
-        noticeForm: noticeForm,
+        heldDialogs: heldDialogs,
       ),
     );
   }
@@ -102,7 +103,7 @@ class _Gallery extends StatefulWidget {
     required this.oneDestination,
     required this.pageOwnsBar,
     required this.footer,
-    required this.noticeForm,
+    required this.heldDialogs,
   });
 
   final int initial;
@@ -112,7 +113,7 @@ class _Gallery extends StatefulWidget {
   final bool oneDestination;
   final bool pageOwnsBar;
   final bool footer;
-  final bool noticeForm;
+  final bool heldDialogs;
 
   @override
   State<_Gallery> createState() => _GalleryState();
@@ -136,7 +137,7 @@ class _GalleryState extends State<_Gallery> {
       'actions' => ActionsPage(focusNode: widget.buttonFocus),
       'inputs' => InputsPage(focusNode: widget.fieldFocus),
       'data' => const DataPage(),
-      'feedback' => FeedbackPage(noticeForm: widget.noticeForm),
+      'feedback' => FeedbackPage(heldDialogs: widget.heldDialogs),
       'shell' => ShellPage(themeMode: widget.themeMode),
       _ => const FoundationsPage(),
     };

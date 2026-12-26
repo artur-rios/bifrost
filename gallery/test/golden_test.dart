@@ -83,7 +83,7 @@ Future<void> _pumpGallery(
   bool oneDestination = false,
   bool pageOwnsBar = false,
   bool footer = false,
-  bool noticeForm = false,
+  bool heldDialogs = false,
 }) async {
   await t.pumpWidget(
     GalleryApp(
@@ -96,7 +96,7 @@ Future<void> _pumpGallery(
       oneDestination: oneDestination,
       pageOwnsBar: pageOwnsBar,
       footer: footer,
-      noticeForm: noticeForm,
+      heldDialogs: heldDialogs,
     ),
   );
   await _decodeImages(t);
@@ -208,7 +208,7 @@ void main() {
           mode: mode,
           page: 'feedback',
           width: width,
-          noticeForm: true,
+          heldDialogs: true,
         );
 
         await t.tap(find.text('Open form with notice'));
@@ -223,6 +223,32 @@ void main() {
         );
       });
     }
+  }
+
+  // A confirmation whose barrier holds: a sheet with no drag handle, its
+  // title clear of the rounded top edge.
+  for (final mode in _modes) {
+    _golden('GivenAHeldConfirmation_WhenOpened${_title(mode.name)}At360_'
+        'ThenItMatchesItsGolden', (t) async {
+      _window(t, 360, 760);
+      await _pumpGallery(
+        t,
+        mode: mode,
+        page: 'feedback',
+        width: 360,
+        heldDialogs: true,
+      );
+
+      await t.tap(find.text('Open held dialog'));
+      await _settle(t);
+
+      await expectLater(
+        find.byType(GalleryApp),
+        matchesGoldenFile(
+          'goldens/confirmation_sheet_held_${mode.name}_360.png',
+        ),
+      );
+    });
   }
 
   // The sliders, at the end of the Inputs page: under the first screen,
