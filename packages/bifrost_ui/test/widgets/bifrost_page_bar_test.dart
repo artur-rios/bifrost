@@ -244,20 +244,21 @@ Future<(_Metrics, _Metrics)> _both(
   AppBar Function() bar, {
   double textScale = 1,
   List<BifrostDestination> destinations = _destinations,
+  String title = 'Title',
 }) async {
   await _pump(
     t,
     _shell(bar, screenOwnsBar: false, destinations: destinations),
     textScale: textScale,
   );
-  final shell = _measure(t);
+  final shell = _measure(t, title: title);
   await _pump(
     t,
     _shell(bar, screenOwnsBar: true, destinations: destinations),
     textScale: textScale,
   );
 
-  return (_measure(t), shell);
+  return (_measure(t, title: title), shell);
 }
 
 void main() {
@@ -1065,6 +1066,438 @@ void main() {
           expect(after, same(fieldState));
           expect(after.textEditingValue.text, 'kept');
           expect(after.widget.focusNode.hasFocus, isTrue);
+        },
+      );
+    }
+  });
+
+  group('a compact title that does not fit', () {
+    setUpAll(loadBifrostFonts);
+
+    // Widths at the headline (21 on 28), measured: 46, 174, 227, 266, 334.
+    // At 360 the bar leaves its title 328 px, 280 beside a back button, 232
+    // beside two actions and 184 beside both.
+    const short = 'Title';
+    const settings = 'Account settings';
+    const monthly = 'Monthly commitments';
+    const twoFactor = 'Two-factor authentication';
+    const dotNet = 'Test .NET Projects with Coverage';
+    // Four lines beside a back button.
+    const household =
+        'Review every recurring commitment of the household budget for the '
+        'whole year ahead and its categories';
+    final line = BifrostTypeScale.headline.height;
+
+    List<Widget> twoActions() => <Widget>[
+      IconButton(
+        onPressed: () {},
+        tooltip: 'Search',
+        icon: const Icon(Icons.search),
+      ),
+      IconButton(
+        onPressed: () {},
+        tooltip: 'More',
+        icon: const Icon(Icons.more_vert),
+      ),
+    ];
+
+    AppBar backBar(
+      Widget title, {
+      List<Widget>? actions,
+      double? toolbarHeight,
+      TextStyle? titleTextStyle,
+      bool tabs = false,
+    }) => AppBar(
+      leading: const BackButton(),
+      title: title,
+      actions: actions,
+      toolbarHeight: toolbarHeight,
+      titleTextStyle: titleTextStyle,
+      bottom: tabs
+          ? const TabBar(
+              tabs: <Widget>[
+                Tab(text: 'One'),
+                Tab(text: 'Two'),
+              ],
+            )
+          : null,
+    );
+
+    Future<void> pumpBar(
+      WidgetTester t,
+      AppBar Function() bar, {
+      bool screenOwnsBar = false,
+      double textScale = 1,
+    }) => _pump(
+      t,
+      _shell(bar, screenOwnsBar: screenOwnsBar),
+      textScale: textScale,
+    );
+
+    RenderParagraph paragraph(WidgetTester t, String text) =>
+        t.renderObject<RenderParagraph>(_inBar(find.text(text)));
+
+    Rect toolbar(WidgetTester t) =>
+        t.getRect(_inBar(find.byType(NavigationToolbar)));
+
+    double contentTop(WidgetTester t) =>
+        t.getRect(find.byKey(_contentKey).last).top;
+
+    /// The height of one line of the bar's title at [textScale], clamped as
+    /// AppBar clamps it.
+    double oneLine(WidgetTester t, double textScale) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: short,
+          style: Theme.of(t.element(find.byType(AppBar).last))
+              .appBarTheme
+              .titleTextStyle,
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: TextScaler.linear(textScale).clamp(maxScaleFactor: 1.34),
+      )..layout();
+      final height = painter.height;
+      painter.dispose();
+
+      return height;
+    }
+
+    /// The title's rect is inside the toolbar's.
+    void expectInside(WidgetTester t, String text) {
+      final bar = toolbar(t);
+      final title = t.getRect(_inBar(find.text(text)));
+      expect(title.top, greaterThanOrEqualTo(bar.top), reason: 'top');
+      expect(title.bottom, lessThanOrEqualTo(bar.bottom), reason: 'bottom');
+      expect(title.left, greaterThanOrEqualTo(bar.left), reason: 'left');
+      expect(title.right, lessThanOrEqualTo(bar.right), reason: 'right');
+    }
+
+    for (final screenOwnsBar in <bool>[false, true]) {
+      final owner = screenOwnsBar ? 'AScreensBar' : 'TheShellsBar';
+
+      testWidgets(
+        'Given${owner}At360WithABackButton_WhenTheTitleNeedsTwoLines_ThenBothAreInsideA56Bar',
+        (t) async {
+          _size(t, 360, 760);
+          await pumpBar(
+            t,
+            () => backBar(const Text(dotNet)),
+            screenOwnsBar: screenOwnsBar,
+          );
+
+          final p = paragraph(t, dotNet);
+          expect(p.didExceedMaxLines, isFalse, reason: 'no ellipsis');
+          expect(p.size.height, 2 * line);
+          expect(toolbar(t).height, kToolbarHeight);
+          expectInside(t, dotNet);
+          expect(contentTop(t), toolbar(t).bottom);
+        },
+      );
+
+      testWidgets(
+        'Given${owner}At360WithABackButton_WhenTheTitleNeedsFourLines_ThenItIsTwoEndingInAnEllipsis',
+        (t) async {
+          _size(t, 360, 760);
+          await pumpBar(
+            t,
+            () => backBar(const Text(household)),
+            screenOwnsBar: screenOwnsBar,
+          );
+
+          final p = paragraph(t, household);
+          expect(p.didExceedMaxLines, isTrue);
+          expect(p.overflow, TextOverflow.ellipsis);
+          expect(p.size.height, 2 * line);
+          expect(toolbar(t).height, kToolbarHeight);
+          expectInside(t, household);
+        },
+      );
+
+      for (final textScale in <double>[1, 1.3, 2]) {
+        testWidgets(
+          'Given${owner}At360AndText${textScale}x_WhenTheTitleFitsOneLine_ThenTheBarAndTitleAreAsBefore',
+          (t) async {
+            _size(t, 360, 760);
+            await pumpBar(
+              t,
+              () => backBar(const Text(short), actions: twoActions()),
+              screenOwnsBar: screenOwnsBar,
+              textScale: textScale,
+            );
+
+            final scaled = oneLine(t, textScale);
+            final title = t.getRect(_inBar(find.text(short)));
+            expect(toolbar(t), const Rect.fromLTRB(4, 0, 356, kToolbarHeight));
+            expect(title.left, 64);
+            expect(title.height, closeTo(scaled, 0.001));
+            expect(title.center.dy, closeTo(kToolbarHeight / 2, 0.001));
+            expect(paragraph(t, short).didExceedMaxLines, isFalse);
+            expect(contentTop(t), kToolbarHeight);
+          },
+        );
+      }
+
+      for (final textScale in <double>[1.3, 2]) {
+        testWidgets(
+          'Given${owner}At360AndText${textScale}x_WhenTheTitleWrapsOntoTwoLines_ThenTheBarGrowsByWhatTheyNeed',
+          (t) async {
+            _size(t, 360, 760);
+            await pumpBar(
+              t,
+              () => backBar(
+                const Text(twoFactor),
+                actions: <Widget>[],
+                tabs: true,
+              ),
+              screenOwnsBar: screenOwnsBar,
+              textScale: textScale,
+            );
+
+            expect(t.takeException(), isNull);
+            final lines = 2 * oneLine(t, textScale);
+            final p = paragraph(t, twoFactor);
+            expect(p.didExceedMaxLines, isFalse, reason: 'no ellipsis');
+            expect(p.size.height, closeTo(lines, 0.001));
+            final bar = toolbar(t);
+            expect(bar.height, closeTo(lines, 0.001));
+            expectInside(t, twoFactor);
+            final back = t.getRect(_inBar(find.byType(BackButton)));
+            expect(back.center.dy, closeTo(bar.center.dy, 0.001));
+            final tabs = t.getRect(_inBar(find.byType(TabBar)));
+            expect(tabs.top, bar.bottom, reason: 'the tabs under the row');
+            expect(contentTop(t), tabs.bottom);
+          },
+        );
+      }
+
+      testWidgets(
+        'Given${owner}At360AndText2xWithTwoActions_WhenTheTitleFitsBesideTheBackButtonAlone_ThenItWrapsAndTheBarGrows',
+        (t) async {
+          _size(t, 360, 760);
+          // 233 at 1.34: one line in 280, two in 184.
+          await pumpBar(
+            t,
+            () => backBar(const Text(settings)),
+            screenOwnsBar: screenOwnsBar,
+            textScale: 2,
+          );
+          expect(
+            paragraph(t, settings).size.height,
+            closeTo(oneLine(t, 2), 1e-3),
+          );
+          expect(toolbar(t).height, kToolbarHeight);
+
+          await pumpBar(
+            t,
+            () => backBar(const Text(settings), actions: twoActions()),
+            screenOwnsBar: screenOwnsBar,
+            textScale: 2,
+          );
+          final p = paragraph(t, settings);
+          expect(p.didExceedMaxLines, isFalse);
+          expect(p.size.height, closeTo(2 * oneLine(t, 2), 0.001));
+          final bar = toolbar(t);
+          expect(bar.height, closeTo(2 * oneLine(t, 2), 0.001));
+          expectInside(t, settings);
+          final more = t.getRect(_inBar(find.byIcon(Icons.more_vert)));
+          expect(more.center.dy, closeTo(bar.center.dy, 0.001));
+          expect(contentTop(t), bar.bottom);
+        },
+      );
+
+      testWidgets(
+        'Given${owner}OnAPushedRouteAt360AndText2x_WhenTheBackButtonIsImplied_ThenItsRoomIsMeasuredAndTheBarGrows',
+        (t) async {
+          _size(t, 360, 760);
+          // 304 at 1.34: one line in 328, two in 280.
+          AppBar bar() => AppBar(title: const Text(monthly));
+          await pumpBar(t, bar, screenOwnsBar: screenOwnsBar, textScale: 2);
+          expect(toolbar(t).height, kToolbarHeight, reason: 'the root route');
+          expect(paragraph(t, monthly).didExceedMaxLines, isFalse);
+
+          t
+              .state<NavigatorState>(find.byType(Navigator))
+              .push(
+                MaterialPageRoute<void>(
+                  builder: (_) => _shell(bar, screenOwnsBar: screenOwnsBar),
+                ),
+              );
+          await t.pumpAndSettle();
+
+          expect(_inBar(find.byType(BackButton)), findsOne);
+          final p = paragraph(t, monthly);
+          expect(p.didExceedMaxLines, isFalse);
+          expect(p.size.height, closeTo(2 * oneLine(t, 2), 0.001));
+          expect(toolbar(t).height, closeTo(2 * oneLine(t, 2), 0.001));
+          expectInside(t, monthly);
+        },
+      );
+    }
+
+    for (final textScale in <double>[1, 2]) {
+      testWidgets(
+        'GivenTheStockShellsBarAndAScreensAt360AndText${textScale}x_WhenTheTitleWraps_ThenTheyAreTheSame',
+        (t) async {
+          _size(t, 360, 760);
+          final (screen, shell) = await _both(
+            t,
+            () => _bar(title: dotNet),
+            textScale: textScale,
+            title: dotNet,
+          );
+
+          expect(paragraph(t, dotNet).maxLines, 2);
+          expect(shell.title.height, greaterThan(line * textScale));
+          expect(shell.contentTop, shell.toolbar.bottom);
+          _expectSame(screen, shell);
+        },
+      );
+    }
+
+    testWidgets(
+      'GivenAShortLandscapeWindow_WhenTheTitleIsTooLongForOneLine_ThenItWrapsInTheStandardForm',
+      (t) async {
+        // 644 px of room in the panel beside the rail: two lines hold it.
+        _size(t, 844, 390);
+        await pumpBar(t, () => backBar(const Text(household)));
+
+        final p = paragraph(t, household);
+        expect(p.text.style?.fontSize, BifrostTypeScale.headline.size);
+        expect(p.didExceedMaxLines, isFalse);
+        expect(p.size.height, 2 * line);
+        expect(toolbar(t).height, kToolbarHeight);
+        expectInside(t, household);
+      },
+    );
+
+    testWidgets(
+      'GivenABarNarrowerThanTheWindowAtText2x_WhenItsTwoLinesWouldNotFitTheBar_ThenTheTitleIsOneLineCutAsBefore',
+      (t) async {
+        // The bar is measured before layout from the window (748 px of room
+        // at 844), but drawn in the panel beside the rail (644): one line
+        // there at 1.34 times, about 700 px, the bar does not hold two of.
+        const review = 'Review every recurring commitment of the household';
+        _size(t, 844, 390);
+        await pumpBar(t, () => backBar(const Text(review)), textScale: 2);
+
+        expect(t.takeException(), isNull);
+        final p = paragraph(t, review);
+        expect(p.didExceedMaxLines, isTrue);
+        expect(p.size.height, closeTo(oneLine(t, 2), 0.001));
+        expect(toolbar(t).height, kToolbarHeight);
+        expectInside(t, review);
+      },
+    );
+
+    testWidgets(
+      'GivenAMediumWindow_WhenTheTitleIsTooLongEvenForTheHeadline_ThenItIsStillOneLineCutInA96Bar',
+      (t) async {
+        _size(t, 768, 1024);
+        await pumpBar(t, () => backBar(const Text(household)));
+
+        final p = paragraph(t, household);
+        expect(p.text.style?.fontSize, BifrostTypeScale.headline.size);
+        expect(p.didExceedMaxLines, isTrue);
+        expect(p.size.height, line);
+        expect(toolbar(t).height, 96);
+      },
+    );
+
+    testWidgets(
+      'GivenAWrappedTitle_WhenReadBySemantics_ThenItIsOneHeaderWithTheWholeLabel',
+      (t) async {
+        final semantics = t.ensureSemantics();
+        _size(t, 360, 760);
+        await pumpBar(t, () => backBar(const Text(household)));
+
+        expect(paragraph(t, household).size.height, 2 * line);
+        final headers = find.semantics.byPredicate(
+          (node) => node.getSemanticsData().flagsCollection.isHeader,
+        );
+        expect(headers, findsOne);
+        expect(headers.evaluate().single.label, household);
+        semantics.dispose();
+      },
+    );
+
+    final exclusions = <(String, AppBar Function())>[
+      (
+        'ATitleThatIsNotAText',
+        () => backBar(
+          const Padding(padding: EdgeInsets.zero, child: Text(household)),
+        ),
+      ),
+      (
+        'ARichTitleHoldingAWidgetSpan',
+        () => backBar(
+          const Text.rich(
+            TextSpan(
+              text: household,
+              children: <InlineSpan>[
+                WidgetSpan(child: Icon(Icons.lock_outline)),
+              ],
+            ),
+          ),
+        ),
+      ),
+      (
+        'ATextWithItsOwnFontSize',
+        () => backBar(const Text(household, style: TextStyle(fontSize: 18))),
+      ),
+      (
+        'ATextWhoseStyleDoesNotInherit',
+        () => backBar(
+          const Text(
+            household,
+            style: TextStyle(inherit: false, fontSize: 21, height: 28 / 21),
+          ),
+        ),
+      ),
+      (
+        'ATextWithItsOwnMaxLines',
+        () => backBar(const Text(household, maxLines: 1)),
+      ),
+      (
+        'ATextWithItsOwnOverflow',
+        () => backBar(const Text(household, overflow: TextOverflow.fade)),
+      ),
+      (
+        'ATextWithItsOwnSoftWrap',
+        () => backBar(const Text(household, softWrap: false)),
+      ),
+      (
+        'ABarWithItsOwnToolbarHeight',
+        () => backBar(const Text(household), toolbarHeight: 64),
+      ),
+      (
+        'ABarWithItsOwnTitleTextStyle',
+        () => backBar(
+          const Text(household),
+          titleTextStyle: const TextStyle(fontSize: 21),
+        ),
+      ),
+    ];
+    for (final (name, bar) in exclusions) {
+      testWidgets(
+        'Given${name}At360_WhenItIsTooLongForOneLine_ThenItIsLeftAsBefore',
+        (t) async {
+          _size(t, 360, 760);
+          final given = bar();
+          await pumpBar(t, () => given, textScale: 2);
+
+          final built = t.widget<AppBar>(find.byType(AppBar).last);
+          expect(built.title, same(given.title));
+          expect(built.toolbarHeight, given.toolbarHeight);
+          expect(toolbar(t).height, given.toolbarHeight ?? kToolbarHeight);
+          expect(
+            find.descendant(
+              of: _inBar(find.byType(NavigationToolbar)),
+              matching: find.byWidgetPredicate(
+                (w) => w is DefaultTextStyle && w.maxLines == 2,
+              ),
+            ),
+            findsNothing,
+          );
         },
       );
     }

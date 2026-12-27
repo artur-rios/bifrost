@@ -11,14 +11,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../layout/window_class.dart';
 import '../tokens.g.dart';
+import 'app_bar_title.dart';
 import 'page_bar_scope.dart';
-
-/// The largest text scale [AppBar] draws its title at.
-const double _appBarTitleMaxScale = 1.34;
-
-/// The most lines a full-screen form's title takes before it ends in an
-/// ellipsis.
-const int _formTitleMaxLines = 2;
 
 /// The largest share of the room a dialog's body has that its notice takes;
 /// a taller notice scrolls within it.
@@ -582,7 +576,8 @@ class _FullScreenForm extends StatelessWidget {
   /// The toolbar's height for a bar [width] wide: the theme's, which holds
   /// two lines of the title at the normal text size, or the title's own
   /// when a larger text size wraps it taller than that. A one-line title
-  /// never grows the bar.
+  /// never grows the bar. The page bar's standard form follows the same
+  /// rule ([appBarToolbarHeightFor]).
   double _toolbarHeight(BuildContext context, double width) {
     final bar = AppBarTheme.of(context);
     final height = bar.toolbarHeight ?? kToolbarHeight;
@@ -594,21 +589,18 @@ class _FullScreenForm extends StatelessWidget {
         MediaQuery.paddingOf(context).horizontal -
         (bar.leadingWidth ?? kToolbarHeight) -
         2 * spacing;
-    final painter = TextPainter(
-      text: TextSpan(
-        text: title,
-        style: bar.titleTextStyle ?? Theme.of(context).textTheme.titleLarge,
-      ),
-      textDirection: Directionality.of(context),
-      textScaler: MediaQuery.textScalerOf(context)
-          .clamp(maxScaleFactor: _appBarTitleMaxScale),
-      maxLines: _formTitleMaxLines,
-      ellipsis: '\u2026',
-    )..layout(maxWidth: max(0, titleWidth));
-    final titleHeight = painter.height;
+    final style = bar.titleTextStyle ?? Theme.of(context).textTheme.titleLarge;
+    if (style == null) return height;
+    final painter = appBarTitlePainter(
+      context,
+      Text(title),
+      style,
+      maxLines: appBarTitleMaxLines,
+    );
+    final toolbarHeight = appBarToolbarHeightFor(painter, titleWidth, height);
     painter.dispose();
 
-    return max(height, titleHeight);
+    return toolbarHeight;
   }
 
   /// The content, the notice and the actions, above the keyboard and the
@@ -677,7 +669,7 @@ class _FullScreenForm extends StatelessWidget {
           // cut, as Fortuna's "New recurring commitment" does at 360 px.
           title: Text(
             title,
-            maxLines: _formTitleMaxLines,
+            maxLines: appBarTitleMaxLines,
             softWrap: true,
             overflow: TextOverflow.ellipsis,
           ),

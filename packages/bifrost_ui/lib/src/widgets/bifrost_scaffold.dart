@@ -8,6 +8,7 @@ import '../layout/window_class.dart';
 import '../theme/bifrost_colors.dart';
 import '../theme/type_style.dart';
 import '../tokens.g.dart';
+import 'app_bar_title.dart';
 import 'bifrost_panel.dart';
 import 'page_bar_scope.dart';
 
@@ -37,9 +38,6 @@ const double _railLabelGap = 16;
 /// drawn at: Material's own NavigationBar clamps its labels the same way.
 const int _railLabelLines = 2;
 const double _railLabelMaxScale = 1.3;
-
-/// The largest text scale [AppBar] draws its title at.
-const double _appBarTitleMaxScale = 1.34;
 
 /// The size Material draws an app bar's icons at, and the room between an
 /// icon button's edge and its glyph: the theme pads every target to
@@ -849,12 +847,12 @@ class _BifrostScaffoldState extends State<BifrostScaffold> {
 /// down, measured at that clamped scale: in the expanded and wide classes to
 /// the medium display size, then, as in the medium class, to the standard
 /// bar's title style (the theme's `appBarTheme.titleTextStyle`, the
-/// headline), where a title that still does not fit is cut with an ellipsis.
-/// The toolbar keeps its height and the title stays centred in it. A title
-/// that is another widget (or a [Text.rich] holding a [WidgetSpan]), a
-/// [Text] whose own style sets a font size or does not inherit, and an
-/// [AppBar] with its own `titleTextStyle` are the app's to fit, and are not
-/// stepped.
+/// headline), where a title that still does not fit is cut with an ellipsis
+/// on its one line. The toolbar keeps its height and the title stays
+/// centred in it. A title that is another widget (or a [Text.rich] holding
+/// a [WidgetSpan]), a [Text] whose own style sets a font size or does not
+/// inherit, and an [AppBar] with its own `titleTextStyle` are the app's to
+/// fit, and are not stepped.
 ///
 /// In every form the [AppBar] drawn is a copy of [appBar], with the same key
 /// and arguments and the bar's metrics as its own arguments where [appBar]
@@ -863,12 +861,29 @@ class _BifrostScaffoldState extends State<BifrostScaffold> {
 /// action, which captures the themes around that action, does not draw with
 /// them.
 ///
-/// A compact window keeps the standard form, the theme's toolbar height and
+/// A compact window keeps the standard form, the theme's toolbar height
+/// (taller only for a title on two lines at a larger text size, below) and
 /// headline title. So does a short window (a phone on its side, a tablet
 /// with the keyboard up), where the display form would leave the body a few
 /// dozen pixels: one whose visible height, the window's less the keyboard,
 /// is under [BifrostSizes.shortWindow]. Below the shell that reading is the
 /// shell's: a [Scaffold] takes the keyboard out of its body's view insets.
+///
+/// In the standard form a [Text] title too wide for one line in the room
+/// the bar gives it wraps onto a second line before it is cut, and ends in
+/// an ellipsis after the second. Two lines of the headline fill the 56 px
+/// toolbar, so the toolbar keeps the theme's height and a title on one line
+/// is drawn as before; only when the title's two lines are taller than the
+/// toolbar (at a larger text size, measured at the clamped scale) does the
+/// toolbar grow to hold them. Its height is read before layout, from the
+/// window: its width less the safe area, the page inset, the leading box
+/// (the implied back button included) and one target per action. A bar
+/// narrower than that (beside the rail of a short window, say) keeps its
+/// title on the lines its height holds. The exclusions of the display form
+/// apply, and a [Text] that sets its own `maxLines`, `overflow` or
+/// `softWrap`, and an [AppBar] with its own `toolbarHeight`, are not
+/// wrapped either. The leading widget and the actions stay centred on the
+/// grown toolbar, and a `bottom` stays under it.
 ///
 /// An [AppBar] that sets its own `titleSpacing`, `leadingWidth`,
 /// `actionsPadding`, `toolbarHeight` or `titleTextStyle` keeps that value,
@@ -878,7 +893,11 @@ PreferredSizeWidget bifrostPageBar(BuildContext context, AppBar appBar) {
   final inset = bifrostPageInset(windowClass);
   final short = _ShortWindowScope.maybeOf(context) ?? _isShortWindow(context);
   if (windowClass == BifrostWindowClass.compact || short) {
-    return _ShellAppBar(appBar: appBar, inset: inset);
+    return _ShellAppBar(
+      appBar: appBar,
+      inset: inset,
+      toolbarHeight: _standardToolbarHeight(context, appBar, inset),
+    );
   }
 
   final style = _displayTitleStyle(context, windowClass);
@@ -886,7 +905,7 @@ PreferredSizeWidget bifrostPageBar(BuildContext context, AppBar appBar) {
   // size: AppBar centres the smaller title where the large one was.
   final line = (style?.fontSize ?? 0) * (style?.height ?? 1);
   final scaled = MediaQuery.textScalerOf(context)
-      .clamp(maxScaleFactor: _appBarTitleMaxScale)
+      .clamp(maxScaleFactor: appBarTitleMaxScale)
       .scale(line);
   final toolbarHeight = max(
     _displayToolbarHeight,
@@ -970,9 +989,112 @@ List<TextStyle> _smallerTitleStyles(
   ];
 }
 
+/// The toolbar height of the standard form, read before layout as the
+/// [Scaffold] needs it: null, the theme's, unless the title wraps (see
+/// [_WrappingTitle]) onto lines taller than that, as two lines are at a
+/// larger text size; then theirs. It is measured in the bar's title style,
+/// at the text scale [AppBar] clamps its title to, in the room
+/// [_standardTitleRoom] reads from the window.
+double? _standardToolbarHeight(
+  BuildContext context,
+  AppBar appBar,
+  double inset,
+) {
+  final title = _wrappableTitle(appBar);
+  final style =
+      AppBarTheme.of(context).titleTextStyle ??
+      Theme.of(context).textTheme.titleLarge;
+  if (title == null || style == null) return null;
+  final height = AppBarTheme.of(context).toolbarHeight ?? kToolbarHeight;
+  final painter = appBarTitlePainter(
+    context,
+    title,
+    style,
+    maxLines: appBarTitleMaxLines,
+  );
+  final needed = appBarToolbarHeightFor(
+    painter,
+    _standardTitleRoom(context, appBar, inset),
+    height,
+  );
+  painter.dispose();
+
+  return needed > height ? needed : null;
+}
+
+/// The width [AppBar] gives the standard form's title, read from the window
+/// before layout: the window's width less its sides' safe area and the
+/// shell's move to the page [inset] (both read by the bar's own [SafeArea],
+/// so not with `primary: false`), the leading box (the app's leading widget,
+/// or the back button [AppBar] implies on a pushed route), one target per
+/// action, the padding after the actions and the title spacing on both
+/// sides.
+///
+/// A bar narrower than the window (in the panel of a short window from
+/// medium up, beside a drawer button, with an action wider than a target)
+/// gives its title less: there [_WrappingTitle] wraps it only onto the
+/// lines the bar's height holds.
+double _standardTitleRoom(BuildContext context, AppBar appBar, double inset) {
+  var width = MediaQuery.sizeOf(context).width;
+  if (appBar.primary) {
+    width -=
+        MediaQuery.paddingOf(context).horizontal + 2 * (inset - _glyphMargin);
+  }
+  final implied =
+      appBar.automaticallyImplyLeading &&
+      (ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
+  if (appBar.leading != null || implied) {
+    width -= appBar.leadingWidth ?? _leadingWidth;
+  }
+  final actions = appBar.actions;
+  if (actions != null && actions.isNotEmpty) {
+    width -=
+        (appBar.actionsPadding ?? EdgeInsets.zero).horizontal +
+        actions.length * BifrostSizes.minTarget;
+  }
+
+  return width - 2 * (appBar.titleSpacing ?? _glyphMargin);
+}
+
+/// The app bar's title when it is a [Text] whose text can be measured and
+/// whose size is the bar's to give: the app bar keeps the shell's title
+/// style, and the [Text]'s own style, if any, inherits and sets no font
+/// size. Null for any other title, which is the app's to fit.
+Text? _measurableTitle(AppBar appBar) {
+  final title = appBar.title;
+  final own = title is Text ? title.style : null;
+  if (appBar.titleTextStyle != null ||
+      title is! Text ||
+      (own != null && (!own.inherit || own.fontSize != null)) ||
+      !_canMeasure(title)) {
+    return null;
+  }
+
+  return title;
+}
+
+/// The app bar's title when the standard form may wrap it: a measurable
+/// [Text] (see [_measurableTitle]) that sets none of `maxLines`, `overflow`
+/// and `softWrap`, in a bar that keeps the theme's toolbar height. Null
+/// otherwise: the title is drawn as given.
+Text? _wrappableTitle(AppBar appBar) {
+  final title = _measurableTitle(appBar);
+  if (title == null ||
+      appBar.toolbarHeight != null ||
+      title.maxLines != null ||
+      title.overflow != null ||
+      title.softWrap != null) {
+    return null;
+  }
+
+  return title;
+}
+
 /// Wraps an [AppBar] so that its toolbar row lines up with the page inset,
 /// and in the display form gives it a display title and a toolbar
 /// [toolbarHeight] high, reporting the height the [Scaffold] must reserve.
+/// In the standard form [toolbarHeight] is null, the theme's, unless the
+/// title's two lines need a taller toolbar.
 ///
 /// One rule in every form: the toolbar's metrics are a 48 px leading box, a
 /// title spacing of 12 and no padding after the actions, so in the row an
@@ -997,7 +1119,9 @@ List<TextStyle> _smallerTitleStyles(
 /// wrapped in [_FittingTitle], which measures it in the room the bar gives
 /// it. The rebuilt bar is the same [AppBar], with the same key, whichever
 /// size the title takes, so nothing in it is remounted when the window
-/// crosses a step.
+/// crosses a step. In the standard form a [Text] title is wrapped in
+/// [_WrappingTitle] instead, which takes a second line when the title does
+/// not fit on one.
 class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _ShellAppBar({
     required this.appBar,
@@ -1012,7 +1136,7 @@ class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// The page inset of the window class: see [bifrostPageInset].
   final double inset;
 
-  /// Null keeps the theme's: the standard form.
+  /// Null keeps the theme's: the standard form, whose title wraps.
   final TextStyle? titleStyle;
 
   /// What a display title that does not fit in [titleStyle] steps down to,
@@ -1051,7 +1175,7 @@ class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
         child: _copyAppBar(
           appBar,
-          title: titleStyle == null ? appBar.title : _fittingTitle(),
+          title: titleStyle == null ? _wrappingTitle(context) : _fittingTitle(),
           toolbarHeight: appBar.toolbarHeight ?? toolbarHeight,
           titleTextStyle: appBar.titleTextStyle ?? titleStyle,
           titleSpacing: appBar.titleSpacing ?? _glyphMargin,
@@ -1062,22 +1186,31 @@ class _ShellAppBar extends StatelessWidget implements PreferredSizeWidget {
     );
   }
 
-  /// The app bar's title, wrapped to step down when it is a [Text] whose
-  /// text can be measured and whose size is the bar's to give: the app bar
-  /// keeps the shell's title style, and the [Text]'s own style, if any,
-  /// inherits and sets no font size. Any other title is the app's to fit,
-  /// and is passed through as it is: stepping could not change its size.
+  /// The app bar's title in the display form, wrapped to step down when it
+  /// is a measurable [Text] (see [_measurableTitle]). Any other title is
+  /// the app's to fit, and is passed through as it is: stepping could not
+  /// change its size.
   Widget? _fittingTitle() {
-    final title = appBar.title;
-    final own = title is Text ? title.style : null;
-    if (appBar.titleTextStyle != null ||
-        title is! Text ||
-        (own != null && (!own.inherit || own.fontSize != null)) ||
-        !_canMeasure(title)) {
-      return title;
-    }
+    final title = _measurableTitle(appBar);
+    if (title == null) return appBar.title;
 
     return _FittingTitle(styles: smallerTitleStyles, child: title);
+  }
+
+  /// The app bar's title in the standard form, wrapped to take a second
+  /// line when it is a [Text] the form may wrap (see [_wrappableTitle]).
+  /// Any other title is passed through as it is.
+  Widget? _wrappingTitle(BuildContext context) {
+    final title = _wrappableTitle(appBar);
+    if (title == null) return appBar.title;
+
+    return _WrappingTitle(
+      toolbarHeight:
+          toolbarHeight ??
+          AppBarTheme.of(context).toolbarHeight ??
+          kToolbarHeight,
+      child: title,
+    );
   }
 }
 
@@ -1193,62 +1326,20 @@ class _FittingTitle extends StatelessWidget {
       : step.copyWith(color: bar.color);
 
   /// Whether [child] fits on one line [width] wide in the default style
-  /// [style], measured as [Text.build] draws it: its own style merged in,
-  /// bold text, the accessibility text-spacing overrides (which a web build
-  /// takes from the page's text-spacing styles) and its text scaler.
+  /// [style], measured as [Text.build] draws it (see [appBarTitlePainter]).
   bool _fits(
     BuildContext context,
     DefaultTextStyle bar,
     TextStyle style,
     double width,
   ) {
-    final text = child;
-    final own = text.style;
-    var effective = own == null || own.inherit ? style.merge(own) : own;
-    if (MediaQuery.boldTextOf(context)) {
-      effective = effective.merge(const TextStyle(fontWeight: FontWeight.bold));
-    }
-    final lineHeight = MediaQuery.maybeLineHeightScaleFactorOverrideOf(context);
-    final letterSpacing = MediaQuery.maybeLetterSpacingOverrideOf(context);
-    final wordSpacing = MediaQuery.maybeWordSpacingOverrideOf(context);
-    var span = TextSpan(
-      style: effective,
-      text: text.data,
-      locale: text.locale,
-      children: text.textSpan == null ? null : <InlineSpan>[text.textSpan!],
-    );
-    if (lineHeight != null || letterSpacing != null || wordSpacing != null) {
-      span = _withSpacingOverrides(
-        TextStyle(
-          height: lineHeight,
-          letterSpacing: letterSpacing,
-          wordSpacing: wordSpacing,
-        ),
-        span,
-      );
-    }
-    // Text draws a title that has no scaler of its own but the deprecated
-    // factor at that factor, past the bar's clamp.
-    // ignore: deprecated_member_use
-    final factor = text.textScaleFactor;
-    final painter = TextPainter(
-      text: span,
-      textDirection: text.textDirection ?? Directionality.of(context),
-      textScaler:
-          text.textScaler ??
-          (factor != null
-              ? TextScaler.linear(factor)
-              : MediaQuery.textScalerOf(context)
-                    .clamp(maxScaleFactor: _appBarTitleMaxScale)),
-      locale: text.locale ?? Localizations.maybeLocaleOf(context),
-      strutStyle: text.strutStyle?.merge(StrutStyle(height: lineHeight)),
-      textWidthBasis: text.textWidthBasis ?? bar.textWidthBasis,
-      textHeightBehavior:
-          text.textHeightBehavior ??
-          bar.textHeightBehavior ??
-          DefaultTextHeightBehavior.maybeOf(context),
+    final painter = appBarTitlePainter(
+      context,
+      child,
+      style,
       maxLines: 1,
-      ellipsis: '\u2026',
+      textWidthBasis: bar.textWidthBasis,
+      textHeightBehavior: bar.textHeightBehavior,
     )..layout(maxWidth: width);
     final fits = !painter.didExceedMaxLines;
     painter.dispose();
@@ -1257,20 +1348,56 @@ class _FittingTitle extends StatelessWidget {
   }
 }
 
-/// [span] with [overrides] merged into its style and into every plain
-/// [TextSpan] under it, as [Text] applies the accessibility text-spacing
-/// overrides of [MediaQuery] to what it draws (its private helper,
-/// `_OverridingTextStyleTextSpanUtils`, in Flutter 3.50).
-TextSpan _withSpacingOverrides(TextStyle overrides, TextSpan span) => TextSpan(
-  text: span.text,
-  children: span.children
-      ?.map(
-        (child) => child is TextSpan && child.runtimeType == TextSpan
-            ? _withSpacingOverrides(overrides, child)
-            : child,
-      )
-      .toList(),
-  style: span.style?.merge(overrides) ?? overrides,
-  locale: span.locale,
-  spellOut: span.spellOut,
-);
+/// A standard-form app bar's [Text] title that wraps onto a second line
+/// before it is cut, and ends in an ellipsis after the second.
+///
+/// It is the bar's title, so it is laid out in the room [AppBar] gives its
+/// title. There it measures [child] as drawn, in the bar's title style and
+/// text scale, and wraps it when it does not fit on one line and its lines
+/// fit in [toolbarHeight], the bar's: two lines of the headline fill the
+/// standard 56 px bar, and [bifrostPageBar] grows the bar for taller ones.
+/// A title on one line is drawn as the bar draws it. In a bar narrower than
+/// [bifrostPageBar] measured from the window, whose height holds one line
+/// at a larger text size, the title stays on one line, cut as before.
+///
+/// It builds the same widgets whether it wraps or not, so the title's
+/// element is kept when the room changes.
+class _WrappingTitle extends StatelessWidget {
+  const _WrappingTitle({required this.toolbarHeight, required this.child});
+
+  final double toolbarHeight;
+  final Text child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final bar = DefaultTextStyle.of(context);
+        final painter = appBarTitlePainter(
+          context,
+          child,
+          bar.style,
+          maxLines: appBarTitleMaxLines,
+          textWidthBasis: bar.textWidthBasis,
+          textHeightBehavior: bar.textHeightBehavior,
+        );
+        final fits =
+            appBarToolbarHeightFor(
+              painter,
+              constraints.maxWidth,
+              toolbarHeight,
+            ) <=
+            toolbarHeight;
+        final wraps = fits && painter.computeLineMetrics().length > 1;
+        painter.dispose();
+
+        // Null keeps the bar's: one line, cut with an ellipsis.
+        return DefaultTextStyle.merge(
+          softWrap: wraps ? true : null,
+          maxLines: wraps ? appBarTitleMaxLines : null,
+          child: child,
+        );
+      },
+    );
+  }
+}

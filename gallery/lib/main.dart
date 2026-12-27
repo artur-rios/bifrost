@@ -38,6 +38,7 @@ class GalleryApp extends StatelessWidget {
     this.footer = false,
     this.ownNavigation = false,
     this.heldDialogs = false,
+    this.longTitle = false,
   });
 
   final ThemeMode themeMode;
@@ -78,6 +79,10 @@ class GalleryApp extends StatelessWidget {
   /// editor shows) and a confirmation whose barrier does not close it.
   final bool heldDialogs;
 
+  /// Gives the Shell page's app bar a title too long for one line in a
+  /// compact window, which wraps onto a second.
+  final bool longTitle;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -96,6 +101,7 @@ class GalleryApp extends StatelessWidget {
         footer: footer,
         ownNavigation: ownNavigation,
         heldDialogs: heldDialogs,
+        longTitle: longTitle,
       ),
     );
   }
@@ -112,6 +118,7 @@ class _Gallery extends StatefulWidget {
     required this.footer,
     required this.ownNavigation,
     required this.heldDialogs,
+    required this.longTitle,
   });
 
   final int initial;
@@ -123,6 +130,7 @@ class _Gallery extends StatefulWidget {
   final bool footer;
   final bool ownNavigation;
   final bool heldDialogs;
+  final bool longTitle;
 
   @override
   State<_Gallery> createState() => _GalleryState();
@@ -218,7 +226,7 @@ class _GalleryState extends State<_Gallery> {
       tooltip: 'Back',
       icon: const Icon(Icons.arrow_back),
     ),
-    title: const Text('Shell'),
+    title: Text(widget.longTitle ? 'A long page title on two lines' : 'Shell'),
     actions: <Widget>[
       IconButton(
         onPressed: () {},

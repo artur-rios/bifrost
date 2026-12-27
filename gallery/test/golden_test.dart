@@ -86,6 +86,7 @@ Future<void> _pumpGallery(
   bool footer = false,
   bool ownNavigation = false,
   bool heldDialogs = false,
+  bool longTitle = false,
 }) async {
   await t.pumpWidget(
     GalleryApp(
@@ -100,6 +101,7 @@ Future<void> _pumpGallery(
       footer: footer,
       ownNavigation: ownNavigation,
       heldDialogs: heldDialogs,
+      longTitle: longTitle,
     ),
   );
   await _decodeImages(t);
@@ -346,6 +348,41 @@ void main() {
         );
       });
     }
+  }
+
+  // A compact page whose title is too long for one line: it wraps onto a
+  // second in the standard 56 px bar, beside the back button and two
+  // actions.
+  for (final mode in _modes) {
+    _golden('GivenALongPageTitle_WhenRendered${_title(mode.name)}At360_'
+        'ThenItTakesTwoLinesAndMatchesItsGolden', (t) async {
+      _window(t, 360, 760);
+      await _pumpGallery(
+        t,
+        mode: mode,
+        page: 'shell',
+        width: 360,
+        longTitle: true,
+      );
+      await _settle(t);
+
+      final title = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('A long page title on two lines'),
+      );
+      final bar = t.getRect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(NavigationToolbar),
+        ),
+      );
+      expect(bar.height, kToolbarHeight);
+      expect(t.getRect(title).height, 2 * BifrostTypeScale.headline.height);
+      await expectLater(
+        find.byType(GalleryApp),
+        matchesGoldenFile('goldens/shell_long_title_${mode.name}_360.png'),
+      );
+    });
   }
 
   // The shell with an app's own navigation, its brand and a footer: the same
