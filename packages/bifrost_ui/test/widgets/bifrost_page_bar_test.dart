@@ -1370,6 +1370,56 @@ void main() {
       },
     );
 
+    for (final (name, bar, dependsOnRoute)
+        in <(String, AppBar Function(), bool)>[
+          (
+            'AnExplicitLeading',
+            () => AppBar(leading: const BackButton(), title: const Text(short)),
+            false,
+          ),
+          (
+            'NoImpliedLeading',
+            () => AppBar(
+              automaticallyImplyLeading: false,
+              title: const Text(short),
+            ),
+            false,
+          ),
+          // The probe's control: an implied back button is read from the route.
+          ('AnImpliedLeading', () => AppBar(title: const Text(short)), true),
+        ]) {
+      testWidgets(
+        'GivenABarWith${name}At360_WhenARouteIsPushedAboveIt_ThenItsCaller${dependsOnRoute ? 'IsRebuilt' : 'IsNotRebuilt'}',
+        (t) async {
+          _size(t, 360, 760);
+          var builds = 0;
+          await _pump(
+            t,
+            Builder(
+              builder: (context) {
+                builds++;
+
+                return Scaffold(
+                  appBar: bifrostPageBar(context, bar()),
+                  body: const SizedBox.expand(key: _contentKey),
+                );
+              },
+            ),
+          );
+          final before = builds;
+
+          t
+              .state<NavigatorState>(find.byType(Navigator))
+              .push(
+                MaterialPageRoute<void>(builder: (_) => const Placeholder()),
+              );
+          await t.pumpAndSettle();
+
+          expect(builds > before, dependsOnRoute);
+        },
+      );
+    }
+
     testWidgets(
       'GivenABarNarrowerThanTheWindowAtText2x_WhenItsTwoLinesWouldNotFitTheBar_ThenTheTitleIsOneLineCutAsBefore',
       (t) async {

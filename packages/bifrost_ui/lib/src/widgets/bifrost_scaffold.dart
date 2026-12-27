@@ -1040,10 +1040,13 @@ double _standardTitleRoom(BuildContext context, AppBar appBar, double inset) {
     width -=
         MediaQuery.paddingOf(context).horizontal + 2 * (inset - _glyphMargin);
   }
-  final implied =
-      appBar.automaticallyImplyLeading &&
-      (ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
-  if (appBar.leading != null || implied) {
+  // The route is read only for an implied back button: a caller that reads
+  // it is rebuilt whenever a route is pushed or popped over it.
+  final leads =
+      appBar.leading != null ||
+      (appBar.automaticallyImplyLeading &&
+          (ModalRoute.of(context)?.impliesAppBarDismissal ?? false));
+  if (leads) {
     width -= appBar.leadingWidth ?? _leadingWidth;
   }
   final actions = appBar.actions;
