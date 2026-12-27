@@ -40,7 +40,7 @@ which wins over the scope. A dialog's route is built outside the shell, so `show
 | An app's own navigation (`BifrostScaffold.withNavigation`) | The same floating panel as from medium up: the shell does not fold it into a bar, and the constructor is for windows that are never compact | A floating panel `navigationWidth` wide, the `brand` at its head where the sidebar's sits | Same |
 | Footer (`BifrostScaffold.footer`) | Across the window above the bottom bar, a line above it and another above the bar; without a bar it keeps clear of the bottom inset itself | A floating panel under the navigation and the content, as wide as both, `BifrostSizes.panelGap` from them and from the window's edges; a footer that takes no height takes no gap either (the gap under it is its height, up to `panelGap`) | Same |
 | Panels | Edge to edge, no gap | Float on the `ground` tone with a gap of `BifrostSizes.panelGap` (8 px) and rounded corners | Same |
-| Page title (the app bar's title) | Headline (21/28), in the standard toolbar | Display, medium size, in the display toolbar | Display, full size, in the display toolbar |
+| Page title (the app bar's title) | Headline (21/28), in the standard toolbar, on a second line when it does not fit one | Display, medium size, in the display toolbar | Display, full size, in the display toolbar |
 | Page inset (`bifrostPageInset`) | `BifrostSizes.pageInsetCompact` (16 px) | `BifrostSizes.pageInsetMedium` (24 px) | `BifrostSizes.pageInsetExpanded` (40 px) |
 | Tables (`BifrostAdaptiveCollection`) | One card per item | Table, columns marked `hideInMedium` dropped | Full table |
 | Dialogs (`showBifrostDialog`, `showBifrostDialogRoute`) | A form is a full-screen dialog with its actions full width at the bottom; a confirmation is a bottom sheet | Centred dialog, at least 280 px (Material's minimum) and at most `BifrostSizes.dialogMax` (560 px) wide | Centred dialog |
@@ -117,7 +117,8 @@ from medium up):
   px target inside the surface. A long title ends 24 px before the first action's glyph, or at the inset
   without actions: from medium up it first steps down to a smaller size (see
   [How each part adapts](#how-each-part-adapts)), and only a title too long for the headline is cut there
-  with an ellipsis.
+  with an ellipsis; in a compact or short window it wraps onto a second line, and only a title too long for
+  two lines ends in an ellipsis.
 - Right to left, the same holds mirrored. The text scale does not move any of it.
 
 Consequences of the rule:

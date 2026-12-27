@@ -70,6 +70,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - A compact confirmation's actions stay at the bottom of its sheet when its content is taller than the
   window, as the full-screen form's do; the title and the content scroll above them. In 0.2.0 they scrolled
   with the content.
+- In a compact window, and in a short one, a page bar's `Text` title too wide for one line (the shell's own
+  `appBar:` and `bifrostPageBar` alike) wraps onto a second line before it is cut, and ends in an ellipsis
+  after the second, as the full-screen form's title does. In 0.2.0 it was cut on one line ("Test .NET
+  Projects with Covera…" at 360 px). The bar keeps its 56 px, which two lines fill at the normal text size,
+  so a title that fits one line draws as before; at a larger text size a title on two lines grows the bar to
+  hold them, the leading widget and the actions centred on it. A title that is another widget, a `Text` with
+  its own font size, a style that does not inherit, or its own `maxLines`, `overflow` or `softWrap`, and an
+  `AppBar` with its own `toolbarHeight` or `titleTextStyle` are drawn as before. From medium up nothing changes. The gallery's Shell page has a case
+  (`shell_long_title` goldens).
 
 ### Fixed
 

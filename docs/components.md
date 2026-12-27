@@ -185,6 +185,19 @@ in an ellipsis. The toolbar keeps its height. A title that is another widget (or
 `titleTextStyle` are drawn as given: fitting them is the app's part. See
 [layout](layout.md#how-each-part-adapts).
 
+In a compact window, and in a short one, the bar keeps the standard form, and a `Text` title too wide for one
+line in the room the bar leaves it wraps onto a second line before it is cut; only a title too long for two
+lines ends in an ellipsis, after the second. Two lines of the headline fill the standard 56 px toolbar, so the
+bar keeps its height and a title that fits one line draws as it always did; only at a larger text size, when
+the title's two lines are taller than the toolbar, does the toolbar grow to hold them, and only for a title
+that wraps. The leading widget and the actions stay centred on it, and a `bottom:` (a `TabBar`) stays under
+it. The height is read before layout, from the window: its width less the safe area, the page inset, the
+leading box (an implied back button included), one 48 px target per action and the title spacing. A bar
+narrower than that (in the panel beside the rail of a short window, or with an action wider than a target)
+wraps its title only onto the lines its height holds. The same titles are drawn as given as from medium up,
+and so are a `Text` that sets its own `maxLines`, `overflow` or `softWrap` and an `AppBar` with its own
+`toolbarHeight`. The full-screen form of a dialog wraps its title by the same rule.
+
 To do this the shell draws, in every window class, a copy of the app's `AppBar`, with the same key and
 arguments, the bar's metrics (toolbar height, title style, spacing, leading width, padding after the actions)
 as its own arguments where the app set none, and from the medium class up the title wrapped. A test that
@@ -306,7 +319,8 @@ Scaffold(
 
 It is what the shell does to its own `appBar:`, the same function: the title, the leading glyph (an implied
 back button included) and the last action's glyph on the page inset; the display title, stepped down when it
-does not fit, and the taller toolbar from medium up; the standard form in a compact window and in a short one.
+does not fit, and the taller toolbar from medium up; the standard form in a compact window and in a short one,
+its long title on two lines.
 Call it with a `context` under the shell, the screen's `build` context: it reads the window class from the
 shell's `BifrostWindowClassScope`, and whether the window is short (the keyboard counted) from the shell too,
 since a `Scaffold` hides the keyboard from its body. Outside a shell it reads the width's class and the
@@ -416,7 +430,8 @@ another in their order, `BifrostSpace.s8` apart, the primary (the last) lowest, 
 A full-screen form's title wraps onto a second line before it is cut, and ends in an ellipsis after the
 second. Two lines of the headline fill the standard 56 px bar, so the bar keeps its height and a one-line
 title draws as it always did; only a larger text size, which makes two lines taller than the bar, grows the
-bar to hold them. The close button stays centred on the bar.
+bar to hold them. The close button stays centred on the bar. A page bar in a compact window wraps its title
+the same way (see [BifrostScaffold](#bifrostscaffold)).
 
 ```dart
 final confirmed = await showBifrostDialog<bool>(
