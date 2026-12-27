@@ -879,7 +879,19 @@ class _BifrostScaffoldState extends State<BifrostScaffold> {
 /// window: its width less the safe area, the page inset, the leading box
 /// (the implied back button included) and one target per action. A bar
 /// narrower than that (beside the rail of a short window, say) keeps its
-/// title on the lines its height holds. The exclusions of the display form
+/// title on the lines its height holds.
+///
+/// The estimate can be too generous: a screen's own `Scaffold(drawer:)`
+/// menu button, the end-drawer button [AppBar] adds when it has no
+/// `actions`, and the sides a notched device's screen bar loses under the
+/// shell's [SafeArea] are not counted, so at a larger text size such a
+/// title stays on one line, cut as before. It can also be too cautious: an
+/// action narrower than a target (a spacer, a small avatar) is counted as
+/// one, so at a larger text size the bar may grow for two lines while the
+/// title in fact fits one. Either way an app that needs the exact bar gives
+/// the [AppBar] its own `toolbarHeight`, which is then left alone.
+///
+/// The exclusions of the display form
 /// apply, and a [Text] that sets its own `maxLines`, `overflow` or
 /// `softWrap`, and an [AppBar] with its own `toolbarHeight`, are not
 /// wrapped either. The leading widget and the actions stay centred on the
@@ -1362,6 +1374,10 @@ class _FittingTitle extends StatelessWidget {
 /// A title on one line is drawn as the bar draws it. In a bar narrower than
 /// [bifrostPageBar] measured from the window, whose height holds one line
 /// at a larger text size, the title stays on one line, cut as before.
+///
+/// It sits under a [LayoutBuilder], so an intrinsic or dry-layout query on
+/// it would assert; nothing in [AppBar], [NavigationToolbar] or [Scaffold]
+/// makes one.
 ///
 /// It builds the same widgets whether it wraps or not, so the title's
 /// element is kept when the room changes.

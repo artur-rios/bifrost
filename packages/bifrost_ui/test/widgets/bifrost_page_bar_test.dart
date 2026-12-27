@@ -1421,6 +1421,34 @@ void main() {
     }
 
     testWidgets(
+      'GivenActionsNarrowerThanATargetAtText2x_WhenTheTitleFitsOneLine_ThenTheBarGrowsForTwoAndTheTitleIsOneLineInside',
+      (t) async {
+        // The estimate counts 48 px per action, 184 px of room, where the
+        // title has 248: 233 px at 1.34 fit one line in the bar it grew.
+        _size(t, 360, 760);
+        await pumpBar(
+          t,
+          () => backBar(
+            const Text(settings),
+            actions: const <Widget>[
+              SizedBox(width: 8),
+              SizedBox.square(dimension: 24, child: CircleAvatar()),
+            ],
+          ),
+          textScale: 2,
+        );
+
+        expect(t.takeException(), isNull);
+        final p = paragraph(t, settings);
+        expect(p.didExceedMaxLines, isFalse);
+        expect(p.size.height, closeTo(oneLine(t, 2), 0.001));
+        expect(toolbar(t).height, closeTo(2 * oneLine(t, 2), 0.001));
+        expectInside(t, settings);
+        expect(contentTop(t), toolbar(t).bottom);
+      },
+    );
+
+    testWidgets(
       'GivenABarNarrowerThanTheWindowAtText2x_WhenItsTwoLinesWouldNotFitTheBar_ThenTheTitleIsOneLineCutAsBefore',
       (t) async {
         // The bar is measured before layout from the window (748 px of room

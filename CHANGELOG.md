@@ -77,11 +77,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   so a title that fits one line draws as before; at a larger text size a title on two lines grows the bar to
   hold them, the leading widget and the actions centred on it. A title that is another widget, a `Text` with
   its own font size, a style that does not inherit, or its own `maxLines`, `overflow` or `softWrap`, and an
-  `AppBar` with its own `toolbarHeight` or `titleTextStyle` are drawn as before. From medium up nothing changes. The gallery's Shell page has a case
-  (`shell_long_title` goldens).
+  `AppBar` with its own `toolbarHeight` or `titleTextStyle` are drawn as before. From medium up nothing
+  changes. The gallery's Shell page has a case (`shell_long_title` goldens).
 
 ### Fixed
 
+- The full-screen form's bar measures its title as the title is drawn: with bold text, the platform's
+  text-spacing overrides (letter, word and line spacing) and the locale. Before, it measured the plain title,
+  so with those settings a title that wrapped onto two lines at a larger text size could be taller than the
+  bar, which did not grow enough to hold it.
 - A glyph Geist lacks (✓, ⋮, ✕) is drawn from the bundled JetBrains Mono: every style of the theme, the text
   theme's, Material's own text themes and `BifrostTextStyles`, names it as its `fontFamilyFallback`. Before,
   the platform's fonts drew it on a device, and on the web Flutter fetched a fallback font from a CDN.

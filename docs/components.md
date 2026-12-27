@@ -194,7 +194,13 @@ that wraps. The leading widget and the actions stay centred on it, and a `bottom
 it. The height is read before layout, from the window: its width less the safe area, the page inset, the
 leading box (an implied back button included), one 48 px target per action and the title spacing. A bar
 narrower than that (in the panel beside the rail of a short window, or with an action wider than a target)
-wraps its title only onto the lines its height holds. The same titles are drawn as given as from medium up,
+wraps its title only onto the lines its height holds. The estimate is also too generous where it cannot see
+what takes room: a screen's own `Scaffold(drawer:)` menu button, the end-drawer button `AppBar` adds when it
+has no `actions`, and the sides a notched device's screen bar loses under the shell's `SafeArea`; there a
+title at a larger text size stays on one line, cut as before. It is too cautious where an action is narrower
+than a target (a spacer, a small avatar): at a larger text size the bar may grow for two lines while the title
+in fact fits one. Either way, an app that needs the exact bar gives its `AppBar` its own `toolbarHeight`,
+which Bifrost then leaves alone. The same titles are drawn as given as from medium up,
 and so are a `Text` that sets its own `maxLines`, `overflow` or `softWrap` and an `AppBar` with its own
 `toolbarHeight`. The full-screen form of a dialog wraps its title by the same rule.
 
