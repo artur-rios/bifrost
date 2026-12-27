@@ -6,6 +6,6 @@
   "orpheus": { "platforms": ["android", "linux", "windows"], "render": true, "notification": true },
   "alexandria": { "platforms": ["linux", "windows"], "render": true, "msix": true },
   "chimera": { "platforms": ["web", "linux", "windows"], "render": true },
-  "maestro": { "platforms": ["linux", "windows"], "render": false },
+  "maestro": { "platforms": ["linux", "windows"], "render": true, "msix": true },
   "mosaic": { "platforms": ["web", "android", "linux", "windows", "tauri"], "render": false }
 }

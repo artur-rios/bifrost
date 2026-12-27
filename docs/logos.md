@@ -38,14 +38,14 @@ raster.
 |---|---|
 | `symbol.svg` | The symbol alone, on a 64 x 64 canvas, without the tile |
 | `mono.svg` | The same symbol in one colour, for Android's monochrome layer |
-| `symbol-small.svg` | Optional. A simplified drawing used for sizes of 24 px and under, when the main one does not hold. Orpheus, Fortuna and Chimera have one |
+| `symbol-small.svg` | Optional. A simplified drawing used for sizes of 24 px and under, when the main one does not hold. Orpheus, Fortuna, Chimera and Maestro have one |
 
 [`logos/logos.json`](../logos/logos.json) lists each app, the platforms it ships (`web`, `android`, `linux`,
 `windows`, `tauri`), whether the renderer draws its set yet (`"render"`), and whether the app needs Android's
 notification icon (`"notification": true`, only with `android`; Orpheus does, for its media notification) and
 whether it is packaged as MSIX and needs the packager's master logo (`"msix": true`, only with `windows`;
-Alexandria does). The apps adopted so far are rendered; the others have their sources and are rendered when the
-app that needs them is adopted. `tauri` is a valid platform name, but the renderer writes no files for it yet.
+Alexandria and Maestro do). The apps adopted so far are rendered; the others have their sources and are
+rendered when the app that needs them is adopted. `tauri` is a valid platform name, but the renderer writes no files for it yet.
 
 ## What the renderer writes
 
