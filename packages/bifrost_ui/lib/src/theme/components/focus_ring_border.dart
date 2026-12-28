@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:material_ui/material_ui.dart';
 
 import '../../tokens.g.dart';
+import 'control_border.dart';
 
 /// A control's own [shape] and, when [ring] is given, a ring [ringWidth] wide
 /// at [gap] outside it: the design's focus ring, drawn by the component's own
@@ -59,8 +60,14 @@ class FocusRingBorder extends OutlinedBorder {
     final ring = this.ring;
     if (ring == null || ringWidth <= 0) return;
 
-    // The same shape around a rect [gap] larger, stroked outside its edge.
-    shape
+    // The same shape around a rect [gap] larger, stroked outside its edge. A
+    // stadium rounds itself to the larger rect; a control's rounded corners
+    // grow by the gap, so that the ring stays [gap] away round them too.
+    final around = switch (shape) {
+      final ControlBorder control => control.around(gap),
+      _ => shape,
+    };
+    around
         .copyWith(
           side: BorderSide(
             color: ring,

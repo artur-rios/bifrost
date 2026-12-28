@@ -38,12 +38,14 @@ raster.
 |---|---|
 | `symbol.svg` | The symbol alone, on a 64 x 64 canvas, without the tile |
 | `mono.svg` | The same symbol in one colour, for Android's monochrome layer |
-| `symbol-small.svg` | Optional. A simplified drawing used for sizes of 24 px and under, when the main one does not hold. Orpheus and Fortuna have one |
+| `symbol-small.svg` | Optional. A simplified drawing used for sizes of 24 px and under, when the main one does not hold. Orpheus, Fortuna and Chimera have one |
 
 [`logos/logos.json`](../logos/logos.json) lists each app, the platforms it ships (`web`, `android`, `linux`,
-`windows`, `tauri`) and whether the renderer draws its set yet (`"render"`). Heimdall and Moneta are rendered
-so far; the others have their sources and are rendered when the app that needs them is adopted. `tauri` is
-a valid platform name, but the renderer writes no files for it yet.
+`windows`, `tauri`), whether the renderer draws its set yet (`"render"`), and whether the app needs Android's
+notification icon (`"notification": true`, only with `android`; Orpheus does, for its media notification) and
+whether it is packaged as MSIX and needs the packager's master logo (`"msix": true`, only with `windows`;
+Alexandria does). The apps adopted so far are rendered; the others have their sources and are rendered when the
+app that needs them is adopted. `tauri` is a valid platform name, but the renderer writes no files for it yet.
 
 ## What the renderer writes
 
@@ -58,10 +60,24 @@ ships:
 | Windows | `windows/app_icon.ico` with 16, 20, 24, 32, 40, 48, 64 and 256 px |
 | Linux | `linux/icon-<size>.png` for 16, 24, 32, 48, 64, 128, 256 and 512, and `linux/icon.svg` |
 | Android | An adaptive icon: `res/mipmap-<density>/ic_launcher.png`, `ic_launcher_foreground.png` and `ic_launcher_monochrome.png` for mdpi to xxxhdpi, `res/mipmap-anydpi-v26/ic_launcher.xml`, `res/values/ic_launcher_background.xml`, and `play-store-512.png` |
+| Android notification | Only for an app marked `"notification": true`: `res/drawable-<density>/ic_notification.png` at 24, 36, 48, 72 and 96 px (mdpi to xxxhdpi) |
+| Windows MSIX | Only for an app marked `"msix": true`: `windows/msix-logo.png`, 1240 x 1240 px |
 
 The Android symbol layers keep the symbol inside the 66/108 safe zone. The store icon and
 `apple-touch-icon.png` are the square, full-bleed mark: the stores and the OS apply their own mask. Sizes of 24
 px and under use `symbol-small.svg` where the app has one.
+
+The notification icon is the symbol's silhouette: every shape white on a transparent ground, because Android
+draws only its alpha and tints it. It is seen at 24 dp, so it is drawn from `symbol-small.svg` (from `mono.svg`
+when the app has no small drawing), with the symbol's 12 to 52 box on 2 to 22 dp: inside Android's 2 dp margin.
+The contact sheet of such an app ends with it at every density, on a light strip (tinted as the system tints
+it there) and on a dark one.
+
+The MSIX logo is the master the MSIX packager derives every tile and store asset from. Its largest tile is
+1240 px (the 310 px tile at 400 % scale), more than twice the set's largest PNG (512 px), so the master is
+drawn at 1240 and the packager never upscales it. It is the same drawing as the `.ico`'s frames: the rounded
+tile, edge to edge on a clear ground, with the main symbol (as in the frames above 24 px). The contact sheet
+does not show it.
 
 The contact sheet is for pull requests: attach it to show every size at once. Heimdall's is
 [here](../logos/heimdall/dist/contact-sheet.png).

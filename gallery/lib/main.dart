@@ -8,7 +8,7 @@ import 'pages/foundations.dart';
 import 'pages/inputs.dart';
 import 'pages/shell.dart';
 
-void main() => runApp(const GalleryApp());
+void main() => runApp(const GalleryApp(heldDialogs: true));
 
 /// The in-app mark the gallery's brand shows.
 const String galleryMark = '../logos/heimdall/dist/flutter/mark.png';
@@ -35,6 +35,10 @@ class GalleryApp extends StatelessWidget {
     this.fieldFocus,
     this.oneDestination = false,
     this.pageOwnsBar = false,
+    this.footer = false,
+    this.ownNavigation = false,
+    this.heldDialogs = false,
+    this.longTitle = false,
   });
 
   final ThemeMode themeMode;
@@ -61,6 +65,24 @@ class GalleryApp extends StatelessWidget {
   /// the page's own scaffold. The pixels are the shell's own.
   final bool pageOwnsBar;
 
+  /// Shows the shell's footer: a bar under the page, as a music player keeps
+  /// its playback bar.
+  final bool footer;
+
+  /// Draws the shell an app with its own navigation takes
+  /// (`BifrostScaffold.withNavigation`): the gallery's [ShellNavigation],
+  /// [shellNavigationWidth] wide, under the brand.
+  final bool ownNavigation;
+
+  /// Adds to the Feedback page the dialogs that hold: a form with a notice
+  /// pinned above its actions (a refusal with a link, as a music player's tag
+  /// editor shows) and a confirmation whose barrier does not close it.
+  final bool heldDialogs;
+
+  /// Gives the Shell page's app bar a title too long for one line in a
+  /// compact window, which wraps onto a second.
+  final bool longTitle;
+
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -76,6 +98,10 @@ class GalleryApp extends StatelessWidget {
         fieldFocus: fieldFocus,
         oneDestination: oneDestination,
         pageOwnsBar: pageOwnsBar,
+        footer: footer,
+        ownNavigation: ownNavigation,
+        heldDialogs: heldDialogs,
+        longTitle: longTitle,
       ),
     );
   }
@@ -89,6 +115,10 @@ class _Gallery extends StatefulWidget {
     required this.fieldFocus,
     required this.oneDestination,
     required this.pageOwnsBar,
+    required this.footer,
+    required this.ownNavigation,
+    required this.heldDialogs,
+    required this.longTitle,
   });
 
   final int initial;
@@ -97,6 +127,10 @@ class _Gallery extends StatefulWidget {
   final FocusNode? fieldFocus;
   final bool oneDestination;
   final bool pageOwnsBar;
+  final bool footer;
+  final bool ownNavigation;
+  final bool heldDialogs;
+  final bool longTitle;
 
   @override
   State<_Gallery> createState() => _GalleryState();
@@ -120,13 +154,58 @@ class _GalleryState extends State<_Gallery> {
       'actions' => ActionsPage(focusNode: widget.buttonFocus),
       'inputs' => InputsPage(focusNode: widget.fieldFocus),
       'data' => const DataPage(),
-      'feedback' => const FeedbackPage(),
+      'feedback' => FeedbackPage(heldDialogs: widget.heldDialogs),
       'shell' => ShellPage(themeMode: widget.themeMode),
       _ => const FoundationsPage(),
     };
 
     final page = galleryPages[_index];
     final text = Theme.of(context).textTheme;
+    // The Shell page shows the app bar an app keeps: restyled as the display
+    // toolbar of the content panel from medium up.
+    final appBar = page == 'shell' && !widget.pageOwnsBar ? _shellBar() : null;
+    final brand = Padding(
+      padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s16),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Image.asset(galleryMark, semanticLabel: 'Heimdall'),
+          const SizedBox(width: BifrostSpace.s12),
+          Text('Bifrost', style: text.titleMedium),
+        ],
+      ),
+    );
+    final footer = widget.footer ? const ShellFooter() : null;
+    final shown = page == 'shell' && widget.pageOwnsBar
+        ? Builder(
+            builder: (context) => Scaffold(
+              appBar: bifrostPageBar(context, _shellBar()),
+              body: body,
+            ),
+          )
+        : body;
+
+    if (widget.ownNavigation) {
+      return BifrostScaffold.withNavigation(
+        navigation: ShellNavigation(
+          places: _destinations,
+          selected: _index,
+          onSelected: (i) => setState(() => _index = i),
+        ),
+        navigationWidth: shellNavigationWidth,
+        appBar: appBar,
+        // The shell lays the brand out as wide as the panel: the mark starts
+        // over the navigation's icons.
+        brand: Padding(
+          padding: const EdgeInsetsDirectional.only(
+            start: shellNavigationInset,
+          ),
+          child: brand,
+        ),
+        footer: footer,
+        body: shown,
+      );
+    }
 
     return BifrostScaffold(
       destinations: widget.oneDestination
@@ -134,28 +213,10 @@ class _GalleryState extends State<_Gallery> {
           : _destinations,
       selectedIndex: widget.oneDestination ? 0 : _index,
       onDestinationSelected: (i) => setState(() => _index = i),
-      // The Shell page shows the app bar an app keeps: restyled as the display
-      // toolbar of the content panel from medium up.
-      appBar: page == 'shell' && !widget.pageOwnsBar ? _shellBar() : null,
-      brand: Padding(
-        padding: const EdgeInsets.symmetric(vertical: BifrostSpace.s16),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            Image.asset(galleryMark, semanticLabel: 'Heimdall'),
-            const SizedBox(width: BifrostSpace.s12),
-            Text('Bifrost', style: text.titleMedium),
-          ],
-        ),
-      ),
-      body: page == 'shell' && widget.pageOwnsBar
-          ? Builder(
-              builder: (context) => Scaffold(
-                appBar: bifrostPageBar(context, _shellBar()),
-                body: body,
-              ),
-            )
-          : body,
+      appBar: appBar,
+      brand: brand,
+      footer: footer,
+      body: shown,
     );
   }
 
@@ -165,7 +226,7 @@ class _GalleryState extends State<_Gallery> {
       tooltip: 'Back',
       icon: const Icon(Icons.arrow_back),
     ),
-    title: const Text('Shell'),
+    title: Text(widget.longTitle ? 'A long page title on two lines' : 'Shell'),
     actions: <Widget>[
       IconButton(
         onPressed: () {},
