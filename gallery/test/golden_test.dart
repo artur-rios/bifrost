@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:bifrost_gallery/main.dart';
+import 'package:bifrost_gallery/pages/shell.dart' show ShellNavigation;
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart'
@@ -82,6 +83,10 @@ Future<void> _pumpGallery(
   FocusNode? field,
   bool oneDestination = false,
   bool pageOwnsBar = false,
+  bool footer = false,
+  bool ownNavigation = false,
+  bool heldDialogs = false,
+  bool longTitle = false,
 }) async {
   await t.pumpWidget(
     GalleryApp(
@@ -93,6 +98,10 @@ Future<void> _pumpGallery(
       fieldFocus: field,
       oneDestination: oneDestination,
       pageOwnsBar: pageOwnsBar,
+      footer: footer,
+      ownNavigation: ownNavigation,
+      heldDialogs: heldDialogs,
+      longTitle: longTitle,
     ),
   );
   await _decodeImages(t);
@@ -162,6 +171,139 @@ void main() {
     }
   }
 
+  // A dialog with no notice draws as before: the dialogs of the Feedback
+  // page, opened with every new parameter at its default, match the goldens
+  // they had in 0.2.0.
+  _golden('GivenNoNotice_WhenADialogIsDrawn_ThenItIsAsBefore', (t) async {
+    for (final name in const <String>['confirmation_dialog', 'form_dialog']) {
+      for (final mode in _modes) {
+        for (final (width, height) in _ends) {
+          _window(t, width, height);
+          await t.pumpWidget(const SizedBox());
+          await _pumpGallery(t, mode: mode, page: 'feedback', width: width);
+
+          await t.tap(
+            find.text(name == 'form_dialog' ? 'Open form' : 'Open dialog'),
+          );
+          await _settle(t);
+
+          final layout = t.widget<BifrostDialogLayout>(
+            find.byType(BifrostDialogLayout),
+          );
+          expect(layout.notice, isNull);
+          expect(layout.canClose, isTrue);
+          await expectLater(
+            find.byType(GalleryApp),
+            matchesGoldenFile('goldens/${name}_${mode.name}_$width.png'),
+          );
+        }
+      }
+    }
+  });
+
+  // A form whose notice, a refusal with a link, stays above its actions
+  // while its fields fill the dialog.
+  for (final mode in _modes) {
+    for (final (width, height) in _sizes) {
+      _golden('GivenANoticeForm_WhenOpened${_title(mode.name)}At${width}_'
+          'ThenItMatchesItsGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(
+          t,
+          mode: mode,
+          page: 'feedback',
+          width: width,
+          heldDialogs: true,
+        );
+
+        await t.tap(find.text('Open form with notice'));
+        await _settle(t);
+
+        final settings = t.getRect(find.text('Open settings'));
+        expect(settings.top, greaterThanOrEqualTo(0));
+        expect(settings.bottom, lessThanOrEqualTo(height));
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile('goldens/dialog_notice_${mode.name}_$width.png'),
+        );
+      });
+    }
+  }
+
+  // A confirmation whose barrier holds: a sheet with no drag handle, its
+  // title clear of the rounded top edge.
+  for (final mode in _modes) {
+    _golden('GivenAHeldConfirmation_WhenOpened${_title(mode.name)}At360_'
+        'ThenItMatchesItsGolden', (t) async {
+      _window(t, 360, 760);
+      await _pumpGallery(
+        t,
+        mode: mode,
+        page: 'feedback',
+        width: 360,
+        heldDialogs: true,
+      );
+
+      await t.tap(find.text('Open held dialog'));
+      await _settle(t);
+
+      await expectLater(
+        find.byType(GalleryApp),
+        matchesGoldenFile(
+          'goldens/confirmation_sheet_held_${mode.name}_360.png',
+        ),
+      );
+    });
+  }
+
+  // The sliders, at the end of the Inputs page: under the first screen,
+  // so the page is scrolled to them.
+  for (final mode in _modes) {
+    for (final (width, height) in _ends) {
+      _golden('GivenTheSliders_WhenRendered${_title(mode.name)}At${width}_'
+          'ThenTheyMatchTheirGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(t, mode: mode, page: 'inputs', width: width);
+
+        await t.ensureVisible(find.text('Sliders'));
+        await _settle(t);
+
+        expect(find.byType(Slider), findsNWidgets(6));
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile('goldens/sliders_${mode.name}_$width.png'),
+        );
+      });
+    }
+  }
+
+  // The controls taller than one line, at the end of the Actions page: two
+  // buttons whose labels wrap and a vertical segmented button, their corners
+  // those of a one-line control.
+  for (final mode in _modes) {
+    for (final (width, height) in _ends) {
+      _golden('GivenControlsTallerThanOneLine_WhenRendered'
+          '${_title(mode.name)}At${width}_ThenTheyMatchTheirGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(t, mode: mode, page: 'actions', width: width);
+
+        await t.ensureVisible(find.text('Taller than one line'));
+        await _settle(t);
+
+        expect(
+          find.byWidgetPredicate(
+            (w) => w is SegmentedButton<String> && w.direction == Axis.vertical,
+          ),
+          findsOneWidget,
+        );
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile('goldens/tall_controls_${mode.name}_$width.png'),
+        );
+      });
+    }
+  }
+
   for (final mode in _modes) {
     _golden('GivenOneDestination_WhenRendered${_title(mode.name)}At1440_'
         'ThenItMatchesItsGolden', (t) async {
@@ -182,6 +324,95 @@ void main() {
         ),
       );
     });
+  }
+
+  // The shell with a footer: above the bar in a compact window, a panel
+  // under the rail and the content from medium up.
+  for (final mode in _modes) {
+    for (final (width, height) in _sizes) {
+      _golden('GivenAFooter_WhenRendered${_title(mode.name)}At${width}_'
+          'ThenItMatchesItsGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(
+          t,
+          mode: mode,
+          page: 'shell',
+          width: width,
+          footer: true,
+        );
+        await _settle(t);
+
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile('goldens/shell_footer_${mode.name}_$width.png'),
+        );
+      });
+    }
+  }
+
+  // A compact page whose title is too long for one line: it wraps onto a
+  // second in the standard 56 px bar, beside the back button and two
+  // actions.
+  for (final mode in _modes) {
+    _golden('GivenALongPageTitle_WhenRendered${_title(mode.name)}At360_'
+        'ThenItTakesTwoLinesAndMatchesItsGolden', (t) async {
+      _window(t, 360, 760);
+      await _pumpGallery(
+        t,
+        mode: mode,
+        page: 'shell',
+        width: 360,
+        longTitle: true,
+      );
+      await _settle(t);
+
+      final title = find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('A long page title on two lines'),
+      );
+      final bar = t.getRect(
+        find.descendant(
+          of: find.byType(AppBar),
+          matching: find.byType(NavigationToolbar),
+        ),
+      );
+      expect(bar.height, kToolbarHeight);
+      expect(t.getRect(title).height, 2 * BifrostTypeScale.headline.height);
+      await expectLater(
+        find.byType(GalleryApp),
+        matchesGoldenFile('goldens/shell_long_title_${mode.name}_360.png'),
+      );
+    });
+  }
+
+  // The shell with an app's own navigation, its brand and a footer: the same
+  // floating layout at 768 as at 1440, no rail. None at 360: the shell is
+  // for a window that is never compact.
+  for (final mode in _modes) {
+    for (final (width, height) in <(int, int)>[(768, 1024), (1440, 900)]) {
+      _golden('GivenAnAppsOwnNavigation_WhenRendered${_title(mode.name)}'
+          'At${width}_ThenItMatchesItsGolden', (t) async {
+        _window(t, width, height);
+        await _pumpGallery(
+          t,
+          mode: mode,
+          page: 'shell',
+          width: width,
+          footer: true,
+          ownNavigation: true,
+        );
+        await _settle(t);
+
+        expect(find.byType(NavigationRail), findsNothing);
+        expect(find.byType(ShellNavigation), findsOneWidget);
+        await expectLater(
+          find.byType(GalleryApp),
+          matchesGoldenFile(
+            'goldens/shell_own_navigation_${mode.name}_$width.png',
+          ),
+        );
+      });
+    }
   }
 
   // A screen that builds its own Scaffold in the shell's body, its bar from

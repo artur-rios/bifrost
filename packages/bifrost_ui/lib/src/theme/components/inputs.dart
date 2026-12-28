@@ -13,15 +13,24 @@ const double _checkboxOutline = 2;
 /// three quarters of it.
 const double _floatingLabelSize = 16;
 
-/// Themes the text fields, the select, the search bar and the checkbox,
-/// radio and switch.
+/// Themes the text fields, the select, the search bar, the checkbox, radio
+/// and switch, and the slider.
 ThemeData applyInputs(
   ThemeData base,
   BifrostColors c, {
   required double control,
+  required List<String> fontFamilyFallback,
 }) {
-  final small = bifrostTypeStyle(BifrostTypeScale.small, c.text);
-  final body = bifrostTypeStyle(BifrostTypeScale.body, c.text);
+  final small = bifrostTypeStyle(
+    BifrostTypeScale.small,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final body = bifrostTypeStyle(
+    BifrostTypeScale.body,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
   // The label sits on the outline at three quarters of its size: 16 floats at
   // 12, the size of the label token (13.5 floated at 10, too small to read).
   final label = small.copyWith(
@@ -80,6 +89,16 @@ ThemeData applyInputs(
   final faint = c.text.withValues(alpha: disabledFillOpacity);
   // Material 3's toggles ignore ThemeData.focusColor: the overlay is theirs.
   final focus = focusedOverlay(c.focusOverlay);
+  // A slider's overlay is one colour per state: the focus overlay when it
+  // has keyboard focus, the accent at the tint opacity under a pointer.
+  final pointed = c.accent.withValues(alpha: bifrostTint);
+  final sliderOverlay = WidgetStateColor.resolveWith((s) {
+    if (s.contains(WidgetState.dragged)) return pointed;
+    if (s.contains(WidgetState.focused)) return c.focusOverlay;
+    if (s.contains(WidgetState.hovered)) return pointed;
+
+    return Colors.transparent;
+  });
 
   return base.copyWith(
     inputDecorationTheme: inputTheme,
@@ -145,6 +164,49 @@ ThemeData applyInputs(
 
         return s.contains(WidgetState.selected) ? c.accent : c.fieldBorder;
       }),
+    ),
+    // Material's classic slider, its shapes named so that it stays so
+    // whatever the deprecated Slider.year2023 comes to default to: a round
+    // thumb on a thin track with round ends.
+    sliderTheme: SliderThemeData(
+      trackHeight: BifrostSizes.sliderTrack,
+      trackShape: const RoundedRectSliderTrackShape(),
+      thumbShape: const RoundSliderThumbShape(),
+      // The overlay is the slider's target, minTarget across.
+      overlayShape: const RoundSliderOverlayShape(
+        overlayRadius: BifrostSizes.minTarget / 2,
+      ),
+      tickMarkShape: const RoundSliderTickMarkShape(),
+      activeTrackColor: c.accent,
+      thumbColor: c.accent,
+      // The field outline's tone, the unchecked checkbox's and radio's, so
+      // every unfilled control reads alike: 3:1 or more on the panel tones a
+      // slider sits on, 2.90:1 on the light container as those outlines are.
+      inactiveTrackColor: c.fieldBorder,
+      // A secondary value (a buffered range) is halfway between the unfilled
+      // part and the fill: told from both, as far as a tone between them
+      // can be. Disabled, it is halfway between the dimmed parts.
+      secondaryActiveTrackColor: Color.lerp(c.fieldBorder, c.accent, 0.5),
+      // The marks of divisions are cut out of the track.
+      activeTickMarkColor: c.onAccent,
+      inactiveTickMarkColor: c.background,
+      disabledActiveTickMarkColor: c.background,
+      disabledInactiveTickMarkColor: c.background,
+      // Disabled, the thumb is muted, still 3:1 where the slider sits; the
+      // track takes the dimmed toggles' opacities.
+      disabledThumbColor: c.muted,
+      disabledActiveTrackColor: dimmed,
+      disabledInactiveTrackColor: faint,
+      disabledSecondaryActiveTrackColor: Color.lerp(faint, dimmed, 0.5),
+      overlayColor: sliderOverlay,
+      // The value shows as a tooltip does.
+      valueIndicatorShape: const RectangularSliderValueIndicatorShape(),
+      valueIndicatorColor: c.inverse,
+      valueIndicatorTextStyle: bifrostTypeStyle(
+        BifrostTypeScale.small,
+        c.onInverse,
+        fontFamilyFallback: fontFamilyFallback,
+      ),
     ),
     switchTheme: SwitchThemeData(
       overlayColor: focus,

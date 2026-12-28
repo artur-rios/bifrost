@@ -61,6 +61,7 @@ const String bifrostCss = r''':root{
 --bf-size-page-inset-compact:16px;
 --bf-size-page-inset-medium:24px;
 --bf-size-page-inset-expanded:40px;
+--bf-size-slider-track:4px;
 --bf-type-display-size:52px;
 --bf-type-display-size-compact:34px;
 --bf-type-display-size-medium:40px;

@@ -13,11 +13,24 @@ ThemeData applyNavigation(
   ThemeData base,
   BifrostColors c, {
   required double control,
+  required List<String> fontFamilyFallback,
 }) {
   const transparent = Colors.transparent;
-  final headline = bifrostTypeStyle(BifrostTypeScale.headline, c.text);
-  final strong = bifrostTypeStyle(BifrostTypeScale.bodyStrong, c.text);
-  final label = bifrostTypeStyle(BifrostTypeScale.navLabel, c.text);
+  final headline = bifrostTypeStyle(
+    BifrostTypeScale.headline,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final strong = bifrostTypeStyle(
+    BifrostTypeScale.bodyStrong,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final label = bifrostTypeStyle(
+    BifrostTypeScale.navLabel,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
 
   // The ellipsis is a guard: a label longer than its destination ends there
   // instead of wrapping mid-word.

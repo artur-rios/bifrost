@@ -9,6 +9,51 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `fontFamilyFallback` on `BifrostTheme.light` and `.dark`, an app's own font families (an emoji font it
+  bundles for the web, where a glyph no font has is fetched from a CDN): every text style of the theme, its
+  text themes, component themes and the collapsed rail's labels included, falls back to them after the
+  bundled JetBrains Mono, exactly as given. Equal lists return the same theme. Empty, the default, draws as
+  before. `BifrostTextStyles.mono` and `.bodyStrong` take the app's families with `copyWith`, after their own
+  (see `docs/adopting.md`).
+- `BifrostScaffold`'s `footer`, a bar the shell keeps under the page at every window size (a music player's
+  playback bar): in a compact window across the window above the bottom bar, with the bar's top line above
+  it too; from medium up a floating panel of its own under the rail and the content. Its State is kept when
+  the window changes class, snack bars float above it, and it paints no background of its own. Null, the
+  default, draws the shell as before. The gallery captures its Shell page with one.
+- `BifrostScaffold.withNavigation`, the shell for an app whose navigation is a widget of its own (a list that
+  grows, groups with a divider, entries with badges or menus of their own), which a list of destinations
+  cannot carry. It takes the widget and its `navigationWidth`, and draws the floating layout at every window
+  class: the navigation in a panel of that width under the `brand` (where the sidebar's sits, staying while
+  the navigation scrolls), the page's panel with its `appBar` and `body`, the `footer` across both, toasts
+  above it, the ground's status-bar style and the window class scope. No rail and no bottom bar: it is for a
+  window that is never compact. The default constructor is unchanged; two new fields, `navigation` and
+  `navigationWidth`, are null there. The gallery's Shell page has a case (`shell_own_navigation` goldens).
+- The theme covers sliders: Material's classic round thumb and the filled part in the accent on a 4 px track
+  with round ends (`BifrostSizes.sliderTrack`, `--bf-size-slider-track`), the unfilled part in `fieldBorder`,
+  the focus overlay around a focused thumb, a 48 px target, a `muted` thumb when disabled, the value as a
+  tooltip, and a secondary value (a buffered range) in the tone halfway between the unfilled part and the
+  fill. A `Slider` needs no `SliderTheme` of its own. The gallery's Inputs page ends with sliders, captured in
+  their own goldens. An app's existing `Slider`s take this look on upgrading; a local `SliderTheme` still wins
+  over it, so an app drops its own to take the shared look.
+- `barrierDismissible` on `showBifrostDialog` and `showBifrostDialogRoute`, true by default: false keeps a
+  tap outside a centred dialog, a tap on the barrier or a drag down of a compact confirmation's sheet, and
+  the Escape key in all three forms (the full-screen form included, which has no barrier to tap) from
+  closing it. The sheet then shows no drag handle and keeps its title `BifrostSpace.s24` from its rounded top
+  edge. With the default, a barrier tap and Escape already ask a `PopScope`; whether a `PopScope` holds the
+  sheet's drag depends on the Material library (material_ui 1.13.0 and later ask it, 1.11.x pops the sheet
+  outright), so a form that must not be dragged away passes `barrierDismissible: false`. The gallery's
+  Feedback page has a held confirmation (`confirmation_sheet_held` goldens).
+- `BifrostDialogLayout`'s `notice`, a part pinned between the scrolling content and the actions in all three
+  forms, for a line that must be seen without scrolling (a refusal, a progress line): above the action row in
+  the centred dialog, at the content's keyline, wrapping within the width the other parts set, and read after
+  the content and before the actions as a live region, which a screen reader reads out when it appears or
+  changes. It takes at most a third of the room the dialog's body has (above the keyboard), and less when the
+  content would keep under two touch targets, and scrolls within that when taller. Null draws as before. The
+  gallery's Feedback page has a form with one, and the gallery shows both held dialogs when run.
+- `BifrostDialogLayout`'s `canClose`, true by default: false disables the full-screen form's close button
+  (announced as disabled), for a form that must not close while it works. The route does not tell its
+  widgets when a `PopScope`'s `canPop` changes, so the app says it here, with its `PopScope(canPop: !busy)`.
+  `canClose: false` alone leaves the system's back able to close the form.
 - Fortuna's rendered icon set, `logos/fortuna/dist/`: the web favicons and icons, the Android adaptive
   icon, the Linux icons, the Windows `.ico`, the in-app mark for Flutter (`flutter/mark.png` at 1x, 2x
   and 3x) and the contact sheet.
@@ -30,6 +75,76 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - The MSIX logo in the renderer: an app marked `"msix": true` in `logos/logos.json` gets
   `windows/msix-logo.png`, the `.ico`'s rounded tile at 1240 px, the master the MSIX packager derives
   every tile from.
+
+### Changed
+
+- The styles of the theme and of `BifrostTextStyles` name Bifrost's families in full
+  (`packages/bifrost_ui/Geist`) and carry no `package`; the fonts drawn are the same. A family an app gives
+  one of them with `copyWith(fontFamily:)` is now used as given (before, it was prefixed with Bifrost's
+  package), and such a style is no longer `==` to a hand-built `TextStyle` with `package: 'bifrost_ui'`.
+- The shell draws a copy of the app's `AppBar` in every window class (before, only from medium up), its
+  metrics (toolbar height, title style, spacing, leading width, padding after the actions) as the copy's own
+  arguments where the app set none. A test that finds the bar by identity (`find.byWidget(bar)`) no longer
+  matches it in a compact window either; one by key or type does. An `AppBar` subclass passed to the shell is
+  copied as a plain `AppBar` in every window class now, as it was from medium up. A widget inside the bar that
+  reads `AppBarTheme.of(context)` now sees the app's theme, not the bar's metrics.
+- A compact confirmation's actions stay at the bottom of its sheet when its content is taller than the
+  window, as the full-screen form's do; the title and the content scroll above them. In 0.2.0 they scrolled
+  with the content.
+- In a compact window, and in a short one, a page bar's `Text` title too wide for one line (the shell's own
+  `appBar:` and `bifrostPageBar` alike) wraps onto a second line before it is cut, and ends in an ellipsis
+  after the second, as the full-screen form's title does. In 0.2.0 it was cut on one line ("Test .NET
+  Projects with Covera…" at 360 px). The bar keeps its 56 px, which two lines fill at the normal text size,
+  so a title that fits one line draws as before; at a larger text size a title on two lines grows the bar to
+  hold them, the leading widget and the actions centred on it. A title that is another widget, a `Text` with
+  its own font size, a style that does not inherit, or its own `maxLines`, `overflow` or `softWrap`, and an
+  `AppBar` with its own `toolbarHeight` or `titleTextStyle` are drawn as before. From medium up nothing
+  changes. The gallery's Shell page has a case (`shell_long_title` goldens).
+
+### Fixed
+
+- The full-screen form's bar measures its title as the title is drawn: with bold text, the platform's
+  text-spacing overrides (letter, word and line spacing) and the locale. Before, it measured the plain title,
+  so with those settings a title that wrapped onto two lines at a larger text size could be taller than the
+  bar, which did not grow enough to hold it.
+- A glyph Geist lacks (✓, ⋮, ✕) is drawn from the bundled JetBrains Mono: every style of the theme, the text
+  theme's, Material's own text themes and `BifrostTextStyles`, names it as its `fontFamilyFallback`. Before,
+  the platform's fonts drew it on a device, and on the web Flutter fetched a fallback font from a CDN.
+- A notice coming or going (a refusal after Save, a progress line) keeps the dialog's content and actions:
+  each form has one tree shape with a notice or without, so typed text, the focus and the scroll offset
+  stay.
+- The full-screen form's close button asks the route, as the system's back does (`Navigator.maybePop`): a
+  `PopScope` above the layout can keep the form open, and its `onPopInvokedWithResult` runs, so an app that
+  pops with its own result there gets it from the close button too. Before, the button popped the route
+  whatever the scope said, with null. This changes behaviour for an app that has one: any `PopScope`,
+  `Form(canPop:)` or `WillPopScope` in the route now governs a tap on the close button, as it does the back.
+- A dialog, a menu or a sheet opened from an action of the page bar (`bifrostPageBar`, and so the shell's
+  `appBar:`) no longer takes the bar's own metrics: the bar set its toolbar height, title style, spacing and
+  leading width through a `Theme` around the `AppBar`, which a route captures from the action that opens it,
+  so a full-screen form opened from a bar's gear drew its close button 4 px further in and its title at
+  another place and size. The metrics are now the `AppBar` copy's own arguments (see Changed). Bifrost's
+  dialogs are also opened from just outside the bar, past
+  the icon and text themes Material's `AppBar` puts around its actions, so their close button is drawn in the
+  same colour as from anywhere else.
+- A footer that is there but takes no height (a playback bar with nothing loaded, kept mounted) no longer
+  leaves a gap under it: from medium up the gap under the footer's panel is the footer's own height up to
+  `BifrostSizes.panelGap`, so the panels end one gap from the window's bottom instead of two. A footer of 8 px
+  or more is drawn as before; Orpheus' footer, whose playback bar is always 72 px, does not move.
+- A button whose label wraps (a long label in a narrow column, or a large text size) and a segmented button
+  with `direction: Axis.vertical` keep the corners of a one-line control, half its height (24 px with touch
+  targets, 22 px without), instead of turning into an oval with the dividers cut across its curved ends. The
+  focus ring follows the corners 2 px out, and the selected first or last segment's tint is clipped to them. A
+  control one line high is drawn exactly as before: the 0.2.0 goldens are unchanged. Chips, the floating
+  action button and the status pill, whose labels never wrap, stay stadiums. The gallery's Actions page ends
+  with such controls, captured in their own goldens (`tall_controls`).
+- A button whose label wraps or is set large keeps room above and below it: the theme's buttons (filled,
+  tonal, elevated, outlined, text, and their icon-and-label forms) are padded `BifrostSpace.s8` above and below
+  the label, where they were padded at the sides only and a wrapped label touched the edges. One line and the
+  room (22 + 16 px) stay under the control's height, so a one-line button at the default text size is as
+  before. From a text scale of about 1.45 with touch targets (48 px), 1.27 without (44 px), one line and the
+  room exceed it, and a one-line button is taller than before: 60 px at twice the text size, where it was 48
+  or 44. An app whose tests measure buttons at a large text size will see it. The segmented button keeps
+  Material's own padding of its segments.
 
 ## [0.2.0] - 2026-12-25
 

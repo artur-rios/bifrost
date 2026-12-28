@@ -254,6 +254,50 @@ void main() {
   );
 
   testWidgets(
+    'GivenAThemeWithAnAppsFallbackFamilies_WhenTheCollapsedRailIsDrawn_ThenItsLabelsFallBackToThem',
+    (t) async {
+      _size(t, 1024);
+      final theme = BifrostTheme.light(
+        accent: BifrostAccents.heimdall,
+        touchTargets: true,
+        fontFamilyFallback: const <String>['Noto Color Emoji'],
+      );
+
+      await _pump(
+        t,
+        destinations: _destinations(3),
+        windowClass: BifrostWindowClass.medium,
+        theme: theme,
+      );
+
+      final label = t.widget<Text>(find.text('Item 1'));
+      expect(
+        label.style!.fontFamilyFallback,
+        theme.textTheme.bodyMedium!.fontFamilyFallback,
+      );
+      expect(label.style!.fontFamilyFallback, contains('Noto Color Emoji'));
+    },
+  );
+
+  testWidgets(
+    'GivenTheDefaultTheme_WhenTheCollapsedRailIsDrawn_ThenItsLabelsFallBackToTheBundledMono',
+    (t) async {
+      _size(t, 1024);
+
+      await _pump(
+        t,
+        destinations: _destinations(3),
+        windowClass: BifrostWindowClass.medium,
+      );
+
+      final label = t.widget<Text>(find.text('Item 1'));
+      expect(label.style!.fontFamilyFallback, <String>[
+        'packages/bifrost_ui/JetBrains Mono',
+      ]);
+    },
+  );
+
+  testWidgets(
     'GivenExpandedWidth_WhenAnAppBarIsGiven_ThenItsTitleUsesTheDisplayStyle',
     (t) async {
       _size(t, 1200);

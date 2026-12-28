@@ -2,7 +2,8 @@ import 'dart:async';
 
 import 'package:bifrost_ui/bifrost_ui.dart';
 import 'package:bifrost_ui/testing.dart';
-import 'package:flutter/rendering.dart' show RenderParagraph;
+import 'package:flutter/rendering.dart'
+    show DebugSemanticsDumpOrder, RenderParagraph, SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -213,6 +214,7 @@ Future<void> _open(
   double textScale = 1,
   WidgetBuilder? content,
   String title = 'Delete user',
+  bool? barrierDismissible,
   ValueSetter<Object?>? onResult,
 }) async {
   await t.pumpWidget(
@@ -227,18 +229,28 @@ Future<void> _open(
         body: Builder(
           builder: (context) => TextButton(
             onPressed: () async {
-              final result = await showBifrostDialog<String>(
-                context: context,
-                title: title,
-                size: size,
-                content: content ?? (_) => const Text('This cannot be undone'),
-                actions: (context) => [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop('confirmed'),
-                    child: const Text('Confirm'),
-                  ),
-                ],
+              Widget confirm(BuildContext context) => TextButton(
+                onPressed: () => Navigator.of(context).pop('confirmed'),
+                child: const Text('Confirm'),
               );
+              final result = barrierDismissible == null
+                  ? await showBifrostDialog<String>(
+                      context: context,
+                      title: title,
+                      size: size,
+                      content:
+                          content ?? (_) => const Text('This cannot be undone'),
+                      actions: (context) => [confirm(context)],
+                    )
+                  : await showBifrostDialog<String>(
+                      context: context,
+                      title: title,
+                      size: size,
+                      barrierDismissible: barrierDismissible,
+                      content:
+                          content ?? (_) => const Text('This cannot be undone'),
+                      actions: (context) => [confirm(context)],
+                    );
               onResult?.call(result);
             },
             child: const Text('open'),
@@ -252,6 +264,8 @@ Future<void> _open(
 }
 
 void main() {
+  group('a dialog opened from the page bar', _pageBarTests);
+
   testWidgets('GivenExpanded_WhenShown_ThenItIsAnAlertDialog', (t) async {
     sizeWindow(t, 1280);
 
@@ -384,6 +398,21 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('GivenTallContentInAConfirmation_WhenShown_'
+      'ThenItsActionsStayInTheWindow', (t) async {
+    sizeWindow(t, 360, 600);
+
+    await _open(
+      t,
+      size: BifrostDialogSize.confirmation,
+      content: (_) => const SizedBox(height: 2000, child: Text('tall')),
+    );
+
+    expect(t.takeException(), isNull);
+    expect(find.text('Confirm').hitTestable(), findsOneWidget);
+    expect(t.getRect(find.text('Confirm')).bottom, lessThanOrEqualTo(600));
   });
 
   testWidgets('GivenTallContentInAnAlertDialog_WhenShown_ThenItScrolls', (
@@ -937,4 +966,845 @@ void main() {
       },
     );
   });
+
+  group('a form that refuses to close', () {
+    testWidgets('GivenAFullScreenFormUnderAPopScopeThatRefuses_'
+        'WhenCloseIsTapped_ThenTheFormStaysAndTheScopeIsAsked', (t) async {
+      sizeWindow(t, 360);
+      final asked = <bool>[];
+      Object? result = 'unset';
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.form,
+        onResult: (value) => result = value,
+        builder: (context) => PopScope<String>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) => asked.add(didPop),
+          child: const BifrostDialogLayout(
+            title: 'Edit tags',
+            content: Text('Fields'),
+          ),
+        ),
+      );
+      await t.tap(find.byTooltip('Close'));
+      await t.pumpAndSettle();
+
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(asked, [false]);
+      expect(result, 'unset');
+    });
+
+    testWidgets('GivenAFullScreenFormUnderAPopScopeThatPopsWithAResult_'
+        'WhenCloseIsTapped_ThenTheRouteCompletesWithWhatTheScopeGives', (
+      t,
+    ) async {
+      sizeWindow(t, 360);
+      Object? result = 'unset';
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.form,
+        onResult: (value) => result = value,
+        builder: (context) => PopScope<String>(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) Navigator.pop(context, 'written 3');
+          },
+          child: const BifrostDialogLayout(
+            title: 'Edit tags',
+            content: Text('Fields'),
+          ),
+        ),
+      );
+      await t.tap(find.byTooltip('Close'));
+      await t.pumpAndSettle();
+
+      expect(find.byType(Dialog), findsNothing);
+      expect(result, 'written 3');
+    });
+
+    testWidgets('GivenAFullScreenFormThatCannotClose_WhenItIsDrawn_'
+        'ThenItsCloseButtonIsDisabledAndATapDoesNothing', (t) async {
+      sizeWindow(t, 360);
+      final semantics = t.ensureSemantics();
+      Object? result = 'unset';
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.form,
+        onResult: (value) => result = value,
+        builder: (context) => const BifrostDialogLayout(
+          title: 'Edit tags',
+          content: Text('Fields'),
+          canClose: false,
+        ),
+      );
+
+      final close = find.widgetWithIcon(IconButton, Icons.close);
+      expect(t.widget<IconButton>(close).onPressed, isNull);
+      expect(
+        t.getSemantics(close),
+        matchesSemantics(
+          isButton: true,
+          hasEnabledState: true,
+          isEnabled: false,
+          tooltip: 'Close',
+        ),
+      );
+      await t.tap(close, warnIfMissed: false);
+      await t.pumpAndSettle();
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(result, 'unset');
+      semantics.dispose();
+    });
+
+    testWidgets('GivenTheFormCanCloseAgain_WhenItIsRebuilt_'
+        'ThenTheButtonIsEnabled', (t) async {
+      sizeWindow(t, 360);
+      Object? result = 'unset';
+      late StateSetter setBusy;
+      var busy = true;
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.form,
+        onResult: (value) => result = value,
+        builder: (context) => StatefulBuilder(
+          builder: (context, setState) {
+            setBusy = setState;
+            return BifrostDialogLayout(
+              title: 'Edit tags',
+              content: const Text('Fields'),
+              canClose: !busy,
+            );
+          },
+        ),
+      );
+      final close = find.widgetWithIcon(IconButton, Icons.close);
+      expect(t.widget<IconButton>(close).onPressed, isNull);
+
+      setBusy(() => busy = false);
+      await t.pump();
+
+      expect(t.widget<IconButton>(close).onPressed, isNotNull);
+      await t.tap(close);
+      await t.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(result, isNull);
+    });
+
+    for (final dismissible in [false, true]) {
+      testWidgets(
+        dismissible
+            ? 'GivenTheDefault_WhenTheBarrierIsTappedOrTheSheetDragged_'
+                  'ThenItClosesWithNull'
+            : 'GivenBarrierDismissibleFalse_WhenTheBarrierIsTappedOrTheSheet'
+                  'Dragged_ThenTheDialogStays',
+        (t) async {
+          for (final (width, size, dismiss) in _dismissals) {
+            final reason = '$width $size $dismiss';
+            sizeWindow(t, width);
+            Object? result = 'unset';
+            await t.pumpWidget(const SizedBox());
+
+            await _open(
+              t,
+              size: size,
+              barrierDismissible: dismissible ? null : false,
+              onResult: (value) => result = value,
+            );
+            await dismiss(t);
+            await t.pumpAndSettle();
+
+            if (dismissible) {
+              expect(find.text('Confirm'), findsNothing, reason: reason);
+              expect(result, isNull, reason: reason);
+            } else {
+              expect(find.text('Confirm'), findsOneWidget, reason: reason);
+              expect(result, 'unset', reason: reason);
+            }
+          }
+        },
+      );
+    }
+
+    for (final dismissible in [false, true]) {
+      testWidgets(
+        dismissible
+            ? 'GivenTheDefault_WhenEscapeIsPressed_ThenItClosesWithNull'
+            : 'GivenBarrierDismissibleFalse_WhenEscapeIsPressed_'
+                  'ThenTheFormStays',
+        (t) async {
+          for (final (width, size) in [
+            (1440.0, BifrostDialogSize.form),
+            (360.0, BifrostDialogSize.form),
+            (360.0, BifrostDialogSize.confirmation),
+          ]) {
+            final reason = '$width $size';
+            sizeWindow(t, width);
+            Object? result = 'unset';
+            await t.pumpWidget(const SizedBox());
+
+            await _open(
+              t,
+              size: size,
+              barrierDismissible: dismissible ? null : false,
+              onResult: (value) => result = value,
+            );
+            await t.sendKeyEvent(LogicalKeyboardKey.escape);
+            await t.pumpAndSettle();
+
+            if (dismissible) {
+              expect(find.text('Confirm'), findsNothing, reason: reason);
+              expect(result, isNull, reason: reason);
+            } else {
+              expect(find.text('Confirm'), findsOneWidget, reason: reason);
+              expect(result, 'unset', reason: reason);
+            }
+          }
+        },
+      );
+    }
+
+    testWidgets('GivenBarrierDismissibleFalse_WhenACompactConfirmationIsShown_'
+        'ThenItHasNoDragHandle', (t) async {
+      sizeWindow(t, 360);
+
+      await _open(t, size: BifrostDialogSize.confirmation);
+      expect(
+        t.widget<BottomSheet>(find.byType(BottomSheet)).showDragHandle,
+        isTrue,
+      );
+
+      await t.tap(find.text('Confirm'));
+      await t.pumpAndSettle();
+      await _open(
+        t,
+        size: BifrostDialogSize.confirmation,
+        barrierDismissible: false,
+      );
+      final sheet = t.widget<BottomSheet>(find.byType(BottomSheet));
+      expect(sheet.showDragHandle, isFalse);
+      expect(sheet.enableDrag, isFalse);
+    });
+
+    for (final withNotice in [false, true]) {
+      testWidgets('GivenASheetThatCannotBeDragged_WhenItIsShown_'
+          'ThenItsTitleSitsInsideItsTopEdge'
+          '${withNotice ? '_WithANotice' : ''}', (t) async {
+        sizeWindow(t, 360, 640);
+
+        await _openRoute(
+          t,
+          size: BifrostDialogSize.confirmation,
+          barrierDismissible: false,
+          builder: (context) => BifrostDialogLayout(
+            title: 'Restore backup?',
+            size: BifrostDialogSize.confirmation,
+            content: const Text('This replaces the library.'),
+            notice: withNotice ? const Text(_notice) : null,
+          ),
+        );
+
+        final sheet = t.getRect(find.byType(BottomSheet));
+        final title = t.getRect(find.text('Restore backup?'));
+        expect(title.top - sheet.top, closeTo(BifrostSpace.s24, 0.01));
+      });
+    }
+
+    testWidgets('GivenASheetThatCanBeDragged_WhenItIsShown_'
+        'ThenItsTitleSitsUnderTheHandle', (t) async {
+      sizeWindow(t, 360, 640);
+
+      await _openRoute(
+        t,
+        size: BifrostDialogSize.confirmation,
+        builder: (context) => const BifrostDialogLayout(
+          title: 'Restore backup?',
+          size: BifrostDialogSize.confirmation,
+          content: Text('This replaces the library.'),
+          notice: Text(_notice),
+        ),
+      );
+
+      final sheet = t.getRect(find.byType(BottomSheet));
+      final title = t.getRect(find.text('Restore backup?'));
+      // Under the handle's 48 px band, as in 0.2.0.
+      expect(title.top - sheet.top, closeTo(48, 0.01));
+    });
+  });
+
+  group('a notice', () {
+    for (final (width, size) in _toggleForms) {
+      for (final appears in [true, false]) {
+        testWidgets('GivenAFieldWithTypedTextAndFocus_'
+            'WhenANotice${appears ? 'Appears' : 'Disappears'}_'
+            'ThenTheTextTheFocusAndTheScrollOffsetAreKept'
+            '_At${width.round()}${_name(size)}', (t) async {
+          sizeWindow(t, width);
+          final toggle = await _openToggling(
+            t,
+            size: size,
+            withNotice: !appears,
+          );
+          await t.enterText(find.byKey(const Key('field')), 'Abbey Road');
+          await t.pump();
+          final scrollable = find
+              .ancestor(
+                of: find.byKey(const Key('field')),
+                matching: find.byType(Scrollable),
+              )
+              .first;
+          t.state<ScrollableState>(scrollable).position.jumpTo(20);
+          await t.pump();
+          final field = t.state<EditableTextState>(find.byType(EditableText));
+
+          toggle(appears);
+          await t.pumpAndSettle();
+
+          expect(find.text(_notice), appears ? findsOneWidget : findsNothing);
+          final after = t.state<EditableTextState>(find.byType(EditableText));
+          expect(after, same(field));
+          expect(after.textEditingValue.text, 'Abbey Road');
+          expect(after.widget.focusNode.hasPrimaryFocus, isTrue);
+          expect(t.state<ScrollableState>(scrollable).position.pixels, 20);
+        });
+      }
+
+      testWidgets('GivenAFocusedAction_WhenANoticeAppears_'
+          'ThenTheActionKeepsFocus_At${width.round()}${_name(size)}', (
+        t,
+      ) async {
+        sizeWindow(t, width);
+        final save = FocusNode(debugLabel: 'Save');
+        addTearDown(save.dispose);
+        final toggle = await _openToggling(
+          t,
+          size: size,
+          withNotice: false,
+          saveFocus: save,
+        );
+        save.requestFocus();
+        await t.pump();
+        final button = t.state(find.byKey(const Key('save')));
+
+        toggle(true);
+        await t.pumpAndSettle();
+
+        expect(find.text(_notice), findsOneWidget);
+        expect(t.state(find.byKey(const Key('save'))), same(button));
+        expect(save.hasPrimaryFocus, isTrue);
+      });
+    }
+
+    for (final (width, height, size) in _noticeWindows) {
+      testWidgets('GivenANotice_WhenTheContentIsLongerThanTheWindow_'
+          'ThenTheNoticeIsInsideTheWindowAboveTheActions'
+          '_At${width.round()}x${height.round()}${_name(size)}', (t) async {
+        sizeWindow(t, width, height);
+
+        await _openNotice(t, size: size);
+
+        expect(t.takeException(), isNull);
+        final notice = t.getRect(find.text(_notice));
+        final confirm = t.getRect(find.text('Confirm'));
+        expect(notice.top, greaterThanOrEqualTo(0));
+        expect(notice.bottom, lessThanOrEqualTo(confirm.top));
+        expect(confirm.bottom, lessThanOrEqualTo(height));
+        // At the content's keyline, and as wide as the content.
+        final content = t.getRect(find.byKey(const Key('content')));
+        expect(notice.left, closeTo(content.left, 0.01));
+        expect(
+          t.getRect(find.byKey(const Key('notice'))).width,
+          closeTo(content.width, 0.01),
+        );
+
+        // The content scrolls under it; the notice stays.
+        await t.drag(find.byKey(const Key('content')), const Offset(0, -300));
+        await t.pumpAndSettle();
+        expect(t.getRect(find.text(_notice)), notice);
+      });
+    }
+
+    for (final (width, height, size) in _noticeWindows) {
+      testWidgets('GivenALongNoticeAtDoubleText_WhenADialogIsShown_'
+          'ThenItTakesAThirdOfTheRoomAndScrollsByItself'
+          '_At${width.round()}x${height.round()}${_name(size)}', (t) async {
+        sizeWindow(t, width, height);
+
+        await _openNotice(t, size: size, textScale: 2, notice: _longNotice);
+
+        expect(t.takeException(), isNull);
+        // The room the dialog's body has: under the full-screen form's bar,
+        // under the sheet's drag handle (its 48 px band), the whole window
+        // for the centred dialog.
+        final bar = find.byType(AppBar);
+        final room = switch (size) {
+          _ when width > 600 => height,
+          BifrostDialogSize.form => height - t.getSize(bar).height,
+          BifrostDialogSize.confirmation => height - 48,
+        };
+        final scrollable = _noticeScrollable();
+        expect(t.getRect(scrollable).height, closeTo(room / 3, 0.01));
+        expect(
+          t.getRect(find.text('Confirm')).bottom,
+          lessThanOrEqualTo(height),
+        );
+        expect(
+          t.state<ScrollableState>(scrollable).position.maxScrollExtent,
+          greaterThan(0),
+        );
+      });
+    }
+
+    for (final size in BifrostDialogSize.values) {
+      testWidgets('GivenTheKeyboardUpWithLargeText_WhenAFormShowsANotice_'
+          'ThenNothingOverflowsAndTheContentKeepsRoom_${_name(size)}', (
+        t,
+      ) async {
+        sizeWindow(t, 360, 640);
+        t.view.viewInsets = const FakeViewPadding(bottom: 270);
+        addTearDown(t.view.resetViewInsets);
+
+        await _openNotice(
+          t,
+          size: size,
+          textScale: 2,
+          notice: _longNotice,
+          actions: const ['Cancel', 'Save'],
+        );
+
+        expect(t.takeException(), isNull);
+        final content = find
+            .ancestor(
+              of: find.byKey(const Key('content')),
+              matching: find.byType(Scrollable),
+            )
+            .first;
+        expect(
+          t.getSize(content).height,
+          greaterThanOrEqualTo(2 * BifrostSizes.minTarget - 0.01),
+        );
+        // Everything stays above the keyboard.
+        expect(t.getRect(find.text('Save')).bottom, lessThanOrEqualTo(370));
+        final notice = t.getRect(_noticeScrollable());
+        expect(notice.top, greaterThanOrEqualTo(t.getRect(content).bottom));
+        expect(
+          notice.bottom,
+          lessThanOrEqualTo(t.getRect(find.text('Cancel')).top),
+        );
+      });
+    }
+
+    for (final (width, height, size) in _noticeWindows) {
+      testWidgets('GivenANotice_WhenItIsShown_ThenItIsALiveRegion'
+          '_At${width.round()}x${height.round()}${_name(size)}', (t) async {
+        sizeWindow(t, width, height);
+        final semantics = t.ensureSemantics();
+
+        await _openNotice(t, size: size, short: true);
+
+        expect(
+          t.getSemantics(find.byKey(const Key('notice'))),
+          isSemantics(label: _notice, isLiveRegion: true),
+        );
+        semantics.dispose();
+      });
+    }
+
+    testWidgets('GivenANotice_WhenTheDialogIsCentred_'
+        'ThenItIsAsWideAsWithout', (t) async {
+      sizeWindow(t, 1440, 900);
+      Future<double> width({required bool withNotice}) async {
+        await _openRoute(
+          t,
+          size: BifrostDialogSize.form,
+          builder: (context) => BifrostDialogLayout(
+            title: 'Edit tags',
+            content: const Text('Fields'),
+            notice: withNotice ? Text(_longNotice) : null,
+            actions: [TextButton(onPressed: () {}, child: const Text('Save'))],
+          ),
+        );
+        // The dialog's surface, inside the window AlertDialog fills.
+        return t
+            .getSize(
+              find
+                  .descendant(
+                    of: find.byType(AlertDialog),
+                    matching: find.byType(Material),
+                  )
+                  .first,
+            )
+            .width;
+      }
+
+      final without = await width(withNotice: false);
+      final with_ = await width(withNotice: true);
+
+      expect(with_, without, reason: "$without");
+      expect(without, lessThan(BifrostSizes.dialogMax));
+      expect(t.takeException(), isNull);
+    });
+
+    testWidgets('GivenAShortNoticeAtDoubleText_WhenADialogIsShown_'
+        'ThenItTakesOnlyItsOwnHeight', (t) async {
+      sizeWindow(t, 360, 640);
+
+      // One line in the test font and in the bundled ones alike.
+      await _openNotice(
+        t,
+        size: BifrostDialogSize.form,
+        textScale: 2,
+        notice: 'Read only',
+      );
+
+      final box = t.getRect(_noticeScrollable());
+      expect(
+        box.height,
+        closeTo(t.getRect(find.byKey(const Key('notice'))).height, 0.01),
+      );
+      expect(box.height, lessThan(640 / 3));
+    });
+
+    for (final (width, height, size) in _noticeWindows) {
+      testWidgets('GivenANotice_WhenTheDialogIsRead_'
+          'ThenItComesAfterTheContentAndBeforeTheActions'
+          '_At${width.round()}x${height.round()}${_name(size)}', (t) async {
+        sizeWindow(t, width, height);
+        final semantics = t.ensureSemantics();
+
+        await _openNotice(t, size: size, short: true);
+
+        final labels = _readingOrder(t);
+        final content = labels.indexOf('Fields');
+        final notice = labels.indexOf(_notice);
+        final confirm = labels.indexOf('Confirm');
+        expect(content, isNonNegative, reason: '$labels');
+        expect(notice, greaterThan(content), reason: '$labels');
+        expect(confirm, greaterThan(notice), reason: '$labels');
+        semantics.dispose();
+      });
+    }
+  });
+}
+
+/// The windows and forms a notice is checked in: the full-screen form and
+/// the sheet of a phone, and the centred dialog of a laptop.
+const _noticeWindows = <(double, double, BifrostDialogSize)>[
+  (360, 640, BifrostDialogSize.form),
+  (360, 640, BifrostDialogSize.confirmation),
+  (1280, 720, BifrostDialogSize.form),
+];
+
+const _notice = 'Orpheus is not allowed to change these files';
+
+final _longNotice = List.filled(12, _notice).join('. ');
+
+/// Opens, at [textScale], a dialog of [size] whose content is taller than
+/// any window (one line when [short]), with [notice] pinned above its one
+/// action.
+Future<void> _openNotice(
+  WidgetTester t, {
+  required BifrostDialogSize size,
+  double textScale = 1,
+  String notice = _notice,
+  bool short = false,
+  List<String> actions = const ['Confirm'],
+}) => _openRoute(
+  t,
+  size: size,
+  textScale: textScale,
+  builder: (context) => BifrostDialogLayout(
+    title: 'Edit tags',
+    size: size,
+    content: SizedBox(
+      key: const Key('content'),
+      height: short ? null : 2000,
+      child: const Align(
+        alignment: AlignmentDirectional.topStart,
+        child: Text('Fields'),
+      ),
+    ),
+    notice: Text(notice, key: const Key('notice')),
+    actions: [
+      for (final label in actions)
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(label)),
+    ],
+  ),
+);
+
+/// The scroll view nearest the notice: its own, when it is pinned.
+Finder _noticeScrollable() => find
+    .ancestor(
+      of: find.byKey(const Key('notice')),
+      matching: find.byType(Scrollable),
+    )
+    .first;
+
+/// The labels of the semantics tree, in the order a screen reader reads
+/// them.
+List<String> _readingOrder(WidgetTester t) {
+  final labels = <String>[];
+  void visit(SemanticsNode node) {
+    if (node.label.isNotEmpty) labels.add(node.label);
+    for (final child in node.debugListChildrenInOrder(
+      DebugSemanticsDumpOrder.traversalOrder,
+    )) {
+      visit(child);
+    }
+  }
+
+  visit(t.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!);
+  return labels;
+}
+
+/// The ways a dialog is dismissed: a tap outside the centred dialog, and a
+/// tap on the barrier above a compact sheet and a drag down of it.
+final _dismissals =
+    <(double, BifrostDialogSize, Future<void> Function(WidgetTester))>[
+      (1440, BifrostDialogSize.form, (t) => t.tapAt(const Offset(20, 20))),
+      (
+        360,
+        BifrostDialogSize.confirmation,
+        (t) => t.tapAt(const Offset(180, 20)),
+      ),
+      (
+        360,
+        BifrostDialogSize.confirmation,
+        (t) => t.drag(find.byType(BottomSheet), const Offset(0, 500)),
+      ),
+    ];
+
+/// The forms a notice comes and goes in: the full-screen form and the sheet
+/// of a phone, and the centred dialog of a laptop.
+const _toggleForms = <(double, BifrostDialogSize)>[
+  (360, BifrostDialogSize.form),
+  (360, BifrostDialogSize.confirmation),
+  (1440, BifrostDialogSize.form),
+];
+
+/// Opens a dialog of [size] whose content is an uncontrolled field above a
+/// tall box, with a Save action focused through [saveFocus], and a notice
+/// when [withNotice]. Returns what shows or hides the notice.
+Future<void Function(bool)> _openToggling(
+  WidgetTester t, {
+  required BifrostDialogSize size,
+  required bool withNotice,
+  FocusNode? saveFocus,
+}) async {
+  var notice = withNotice;
+  late StateSetter setState;
+  await _openRoute(
+    t,
+    size: size,
+    builder: (context) => StatefulBuilder(
+      builder: (context, set) {
+        setState = set;
+        return BifrostDialogLayout(
+          title: 'Edit tags',
+          size: size,
+          content: const Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(key: Key('field')),
+              SizedBox(height: 2000),
+            ],
+          ),
+          notice: notice ? const Text(_notice) : null,
+          actions: [
+            FilledButton(
+              key: const Key('save'),
+              focusNode: saveFocus,
+              onPressed: () {},
+              child: const Text('Save'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
+  return (bool shown) => setState(() => notice = shown);
+}
+
+/// Pumps an app with a button that opens [builder] in a
+/// [showBifrostDialogRoute] of [size] and stores its result.
+Future<void> _openRoute(
+  WidgetTester t, {
+  required BifrostDialogSize size,
+  required WidgetBuilder builder,
+  double textScale = 1,
+  bool barrierDismissible = true,
+  ValueSetter<Object?>? onResult,
+}) async {
+  await t.pumpWidget(const SizedBox());
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lightTheme(),
+      builder: (context, app) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: app!,
+      ),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async {
+              final result = await showBifrostDialogRoute<String>(
+                context: context,
+                size: size,
+                barrierDismissible: barrierDismissible,
+                builder: builder,
+              );
+              onResult?.call(result);
+            },
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.tap(find.text('open'));
+  await t.pumpAndSettle();
+}
+
+/// Two places of a shell, for a page bar's tests.
+const _places = <BifrostDestination>[
+  BifrostDestination(icon: Icons.home_outlined, label: 'Home'),
+  BifrostDestination(icon: Icons.settings_outlined, label: 'Settings'),
+];
+
+/// What a dialog's bar and title draw: the close icon's rect and colour
+/// (none in a centred dialog) and the title's rect and style.
+typedef _Drawn = (Rect?, Color?, Rect, TextStyle?);
+
+/// Pumps a shell whose page bar has a Settings action, opens a dialog of
+/// [size] titled 'Preferences' from that action when [fromBar], else from a
+/// button in the page's body, and returns what its bar and title draw.
+Future<_Drawn> _openFromShell(
+  WidgetTester t, {
+  required BifrostDialogSize size,
+  required bool fromBar,
+}) async {
+  void open(BuildContext context) => showBifrostDialog<void>(
+    context: context,
+    title: 'Preferences',
+    size: size,
+    content: (_) => const Text('Fields'),
+  );
+
+  await t.pumpWidget(const SizedBox());
+  await t.pumpWidget(
+    MaterialApp(
+      theme: lightTheme(),
+      home: BifrostScaffold(
+        destinations: _places,
+        selectedIndex: 0,
+        onDestinationSelected: (_) {},
+        appBar: AppBar(
+          title: const Text('Library'),
+          actions: [
+            Builder(
+              builder: (context) => IconButton(
+                tooltip: 'Settings',
+                onPressed: () => open(context),
+                icon: const Icon(Icons.settings_outlined),
+              ),
+            ),
+          ],
+        ),
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => open(context),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.tap(fromBar ? find.byTooltip('Settings') : find.text('open'));
+  await t.pumpAndSettle();
+
+  final close = find.byIcon(Icons.close);
+  final title = find.text('Preferences');
+  final closeIcon = close.evaluate().isEmpty
+      ? null
+      : t.widget<RichText>(
+          find.descendant(of: close, matching: find.byType(RichText)),
+        );
+  return (
+    close.evaluate().isEmpty ? null : t.getRect(close),
+    closeIcon?.text.style?.color,
+    t.getRect(title),
+    t.renderObject<RenderParagraph>(title).text.style,
+  );
+}
+
+void _pageBarTests() {
+  testWidgets('GivenAnAppsOwnDialogOpenedFromAPageBarsAction_WhenItIsBuilt_'
+      'ThenItSeesTheAppsAppBarTheme', (t) async {
+    sizeWindow(t, 1280);
+    AppBarThemeData? seen;
+    void open(BuildContext context) => showDialog<void>(
+      context: context,
+      builder: (context) {
+        seen = Theme.of(context).appBarTheme;
+        return const SizedBox();
+      },
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        theme: lightTheme(),
+        home: BifrostScaffold(
+          destinations: _places,
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+          appBar: AppBar(
+            title: const Text('Library'),
+            actions: [
+              Builder(
+                builder: (context) => IconButton(
+                  tooltip: 'Settings',
+                  onPressed: () => open(context),
+                  icon: const Icon(Icons.settings_outlined),
+                ),
+              ),
+            ],
+          ),
+          body: const SizedBox(),
+        ),
+      ),
+    );
+
+    await t.tap(find.byTooltip('Settings'));
+    await t.pumpAndSettle();
+
+    expect(seen, lightTheme().appBarTheme);
+  });
+
+  for (final (width, size) in [
+    (360.0, BifrostDialogSize.form),
+    (360.0, BifrostDialogSize.confirmation),
+    (1280.0, BifrostDialogSize.form),
+  ]) {
+    testWidgets(
+      width < 600 && size == BifrostDialogSize.form
+          ? 'GivenAFormOpenedFromAPageBarsAction_WhenItIsDrawnInACompactWindow_'
+                'ThenItsBarIsTheSameAsOneOpenedFromTheBody'
+          : 'GivenA${_name(size)}OpenedFromAPageBarsActionAt${width.round()}_'
+                'WhenItIsDrawn_ThenItIsTheSameAsOneOpenedFromTheBody',
+      (t) async {
+        sizeWindow(t, width);
+
+        final fromBody = await _openFromShell(t, size: size, fromBar: false);
+        final fromBar = await _openFromShell(t, size: size, fromBar: true);
+
+        expect(fromBar.$1, fromBody.$1, reason: 'the close icon');
+        expect(fromBar.$2, fromBody.$2, reason: "the close icon's colour");
+        expect(fromBar.$3, fromBody.$3, reason: 'the title');
+        expect(fromBar.$4, fromBody.$4, reason: "the title's style");
+      },
+    );
+  }
 }
