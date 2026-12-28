@@ -4,6 +4,7 @@ import '../../tokens.g.dart';
 import '../bifrost_colors.dart';
 import '../type_style.dart';
 import 'constants.dart';
+import 'control_border.dart';
 import 'focus_ring_border.dart';
 
 /// Horizontal padding of a button, from the mock stylesheet.
@@ -15,18 +16,41 @@ ThemeData applyActions(
   ThemeData base,
   BifrostColors c, {
   required double control,
+  required List<String> fontFamilyFallback,
 }) {
-  final label = bifrostTypeStyle(BifrostTypeScale.button, c.text);
-  final small = bifrostTypeStyle(BifrostTypeScale.small, c.text);
-  const padding = EdgeInsets.symmetric(horizontal: _buttonPadding);
+  final label = bifrostTypeStyle(
+    BifrostTypeScale.button,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final small = bifrostTypeStyle(
+    BifrostTypeScale.small,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  // Room above and below the label, so that a label that wraps or is set
+  // large never touches the button's edge. One line (22 px) and the room
+  // (16) stay under both control heights (44, 48), so a one-line button at
+  // the default text size keeps its height: the minimum size decides it.
+  const padding = EdgeInsets.symmetric(
+    horizontal: _buttonPadding,
+    vertical: BifrostSpace.s8,
+  );
   final minimum = Size(0, control);
 
+  // The buttons and the segmented button: a pill one line high, and corners
+  // of half that height when the control grows taller (a wrapped label,
+  // stacked segments), never an oval. Not BifrostRadius.pill: a radius past
+  // half the shortest side is cut down to it, the oval again.
+  final rounded = ControlBorder(radius: control / 2);
   // The focus ring is the component's own border, painted 2 px outside it:
   // in the accent, which an accent fill does not hide behind the gap.
-  final pill = ringWhenFocused(const StadiumBorder(), c.accent);
+  final controlShape = ringWhenFocused(rounded, c.accent);
   final circle = ringWhenFocused(const CircleBorder(), c.accent);
   // Chips and the floating action button take a border that resolves itself,
-  // and keeps its stadium through a theme lerp.
+  // and keeps its stadium through a theme lerp. They stay stadiums: a chip's
+  // label is one line, and the action button's size is fixed (a square one
+  // is a circle).
   final ringedPill = FocusRingStateBorder(
     shape: const StadiumBorder(),
     focusRing: c.accent,
@@ -64,7 +88,7 @@ ThemeData applyActions(
         padding: const WidgetStatePropertyAll(padding),
         textStyle: WidgetStatePropertyAll(label),
         elevation: const WidgetStatePropertyAll(0),
-        shape: WidgetStateProperty.resolveWith(pill),
+        shape: WidgetStateProperty.resolveWith(controlShape),
         // Enabled, the colours come from the colour scheme, per variant:
         // accent on onAccent for the filled button, container on text for the
         // tonal one. Forcing one pair here would paint both the same.
@@ -86,7 +110,7 @@ ThemeData applyActions(
         padding: const WidgetStatePropertyAll(padding),
         textStyle: WidgetStatePropertyAll(label),
         elevation: const WidgetStatePropertyAll(0),
-        shape: WidgetStateProperty.resolveWith(pill),
+        shape: WidgetStateProperty.resolveWith(controlShape),
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => disabledFill(s, c.container),
         ),
@@ -100,7 +124,7 @@ ThemeData applyActions(
         minimumSize: WidgetStatePropertyAll(minimum),
         padding: const WidgetStatePropertyAll(padding),
         textStyle: WidgetStatePropertyAll(label),
-        shape: WidgetStateProperty.resolveWith(pill),
+        shape: WidgetStateProperty.resolveWith(controlShape),
         side: WidgetStateProperty.resolveWith(outline),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => disabledText(s, c.text),
@@ -112,7 +136,7 @@ ThemeData applyActions(
         minimumSize: WidgetStatePropertyAll(minimum),
         padding: const WidgetStatePropertyAll(padding),
         textStyle: WidgetStatePropertyAll(label),
-        shape: WidgetStateProperty.resolveWith(pill),
+        shape: WidgetStateProperty.resolveWith(controlShape),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => disabledText(s, c.accent),
         ),
@@ -138,7 +162,7 @@ ThemeData applyActions(
         textStyle: WidgetStatePropertyAll(label),
         // The ring goes round the whole control; the focused segment shows
         // the focus overlay.
-        shape: WidgetStateProperty.resolveWith(pill),
+        shape: WidgetStateProperty.resolveWith(controlShape),
         side: WidgetStateProperty.resolveWith(outline),
         overlayColor: focusedOverlay(c.focusOverlay),
         // The selected segment shows its state by more than the faint tint:

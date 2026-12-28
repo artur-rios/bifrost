@@ -13,8 +13,12 @@ class ActionsPage extends StatefulWidget {
   State<ActionsPage> createState() => _ActionsPageState();
 }
 
+/// Width of the column a wrapped button sits in; no token for it.
+const double _narrowColumn = 160;
+
 class _ActionsPageState extends State<ActionsPage> {
   String _view = 'list';
+  String _appearance = 'dark';
   final Set<String> _filters = <String>{'Active'};
 
   @override
@@ -202,6 +206,42 @@ class _ActionsPageState extends State<ActionsPage> {
                 ],
               ),
             ),
+          ),
+        ),
+        GallerySection(
+          title: 'Taller than one line',
+          // A label that wraps in a narrow column, and segments stacked: the
+          // corners stay those of a one-line control, never an oval.
+          child: Wrap(
+            spacing: BifrostSpace.s24,
+            runSpacing: BifrostSpace.s24,
+            children: <Widget>[
+              SizedBox(
+                width: _narrowColumn,
+                child: FilledButton(
+                  onPressed: noop,
+                  child: const Text('Export every report of the year'),
+                ),
+              ),
+              SizedBox(
+                width: _narrowColumn,
+                child: OutlinedButton(
+                  onPressed: noop,
+                  child: const Text('Archive the projects of last year'),
+                ),
+              ),
+              SegmentedButton<String>(
+                direction: Axis.vertical,
+                segments: const <ButtonSegment<String>>[
+                  ButtonSegment<String>(value: 'system', label: Text('System')),
+                  ButtonSegment<String>(value: 'light', label: Text('Light')),
+                  ButtonSegment<String>(value: 'dark', label: Text('Dark')),
+                ],
+                selected: <String>{_appearance},
+                onSelectionChanged: (value) =>
+                    setState(() => _appearance = value.first),
+              ),
+            ],
           ),
         ),
       ],

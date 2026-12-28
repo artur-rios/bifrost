@@ -1,7 +1,7 @@
 # Adopting Bifrost in an app
 
 This is the checklist for putting an app on Bifrost: a Flutter app, or a web app that uses the CSS. The
-pilot is Heimdall. The examples pin Bifrost 0.2.0 by the tag `0.2.0`; 0.1.0 was its first release.
+pilot is Heimdall. The examples pin Bifrost 0.3.0 by the tag `0.3.0`; 0.1.0 was its first release.
 
 ## The one rule
 
@@ -39,7 +39,7 @@ dependencies:
     git:
       url: https://github.com/artur-rios/bifrost.git
       path: packages/bifrost_ui
-      ref: 0.2.0
+      ref: 0.3.0
 ```
 
 The URL is Bifrost's public mirror on GitHub, not Forgejo: Forgejo refuses a fetch without a sign-in, and
@@ -84,13 +84,76 @@ Use your own app's accent: `BifrostAccents.moneta`, `.fortuna`, `.cerberus`, `.o
 `.chimera`, `.maestro` or `.mosaic`. The default is to follow the system; offer System, Light and Dark with
 `BifrostThemeModeControl` and keep the choice in your own storage. See [components.md](components.md).
 
+The theme covers sliders: remove a `SliderTheme` an app wraps around its `Slider`s (its track height, thumb
+and overlay radii and colours), and the slider takes the shared look, with a target of 48 px.
+
+An app that bundles a font of its own for the glyphs neither Geist nor JetBrains Mono has (an emoji font, a
+script's font) names its families in `fontFamilyFallback`, on both themes. On the web a glyph no font of the
+page has is fetched from a CDN when it is drawn: an app that cannot allow the fetch (it works offline, or its
+tests forbid a network request) must name them. Every text style of the theme then falls back to Bifrost's
+JetBrains Mono first and to the app's families after it, used exactly as given (the family names of the
+app's own `pubspec.yaml`, or a platform's), never prefixed with Bifrost's package:
+
+```dart
+const fallback = <String>['Noto Color Emoji'];
+
+MaterialApp(
+  theme: BifrostTheme.light(
+    accent: BifrostAccents.chimera,
+    fontFamilyFallback: fallback,
+  ),
+  darkTheme: BifrostTheme.dark(
+    accent: BifrostAccents.chimera,
+    fontFamilyFallback: fallback,
+  ),
+  // …
+)
+```
+
+An app that gives none, the default, draws as before. The theme's styles name Bifrost's own families in full
+(`packages/bifrost_ui/Geist`) and carry no `package`, so a family an app gives one of them with
+`copyWith(fontFamily:)` is used as given too, and such a style is not `==` to a hand-built `TextStyle` with
+`package: 'bifrost_ui'` (compare `fontFamily` instead). `BifrostTextStyles.mono` and `.bodyStrong` are
+built outside any theme and fall back to the mono alone, and a style's own fallback replaces the theme's:
+where the app sets text in one of them, it adds its families after the style's own:
+
+```dart
+final mono = BifrostTextStyles.mono.copyWith(
+  fontFamilyFallback: [
+    ...?BifrostTextStyles.mono.fontFamilyFallback,
+    ...fallback,
+  ],
+);
+```
+
 ### 3. The shell and the shared widgets
 
-Where the app has its own scaffold with navigation, move it onto `BifrostScaffold`, passing each existing key
-through `BifrostDestination.key`. Use `BifrostPageHeader`, the state views, `BifrostAdaptiveCollection`,
+Where the app has its own scaffold with navigation, move it onto `BifrostScaffold`. Which shell depends on
+the navigation:
+
+- Navigation that is a fixed list of places (an icon and a label each) takes the default constructor, passing
+  each existing key through `BifrostDestination.key`.
+- Navigation that is a list that grows (an entry per library), has groups or a divider, or has entries with
+  badges or menus of their own takes `BifrostScaffold.withNavigation`. The app keeps its widget and its width
+  (`navigation:`, `navigationWidth:`), passes its brand as `brand:` rather than at the head of its widget, and
+  styles its entries from the theme and the tokens: `BifrostSizes.navItem` for a row with its label beside
+  the icon, the selected entry on `BifrostColors.container`. The shell draws it in a floating panel at every
+  window size and never folds it into a bottom bar, so it is for an app whose window is never compact (a
+  desktop app with a minimum size). See [components.md](components.md#an-apps-own-navigation).
+
+Use `BifrostPageHeader`, the state views, `BifrostAdaptiveCollection`,
 `showBifrostDialog` (or `showBifrostDialogRoute` with `BifrostDialogLayout` for a dialog whose actions
 follow its content), `BifrostToast` and `BifrostStatusPill` where the app has an equivalent. They are all in
 [components.md](components.md).
+
+A form that must not close while it works (a tag editor writing files, a restore) wraps its
+`BifrostDialogLayout` in `PopScope(canPop: !busy)`, passes `canClose: !busy` to the layout and
+`barrierDismissible: false` to `showBifrostDialogRoute`. The back and the close button then do nothing while
+it writes; the barrier, the sheet's drag and Escape never close it, busy or not, so its Cancel is the way out
+when idle. The `PopScope` alone is not enough for the sheet's drag on every Material library (material_ui
+1.11.x pops a dragged sheet outright), one more reason for `barrierDismissible: false`. It closes itself with
+`Navigator.pop(context, result)`. A line that must be seen without scrolling (a refusal, a progress line) is
+the layout's `notice:`, pinned above the actions and read out by a screen reader when it changes. See [components.md](components.md#a-form-that-must-not-close-while-it-works).
 
 An inline action on a keyline, a "Change details" beside a heading or a row of actions under a card's
 text, is a `BifrostLinkButton`: its label starts at the leading edge of its own box, so it lines up with the
@@ -105,6 +168,14 @@ them, gives the shell no `appBar:`, and writes `appBar: bifrostPageBar(context, 
 shell's own would be. Pad the screen's content by `context.bifrostPageInset`, as with the shell's own bar. See
 [components.md](components.md#when-a-screen-owns-its-bar).
 
+An app with a bar it keeps under every page, a music player's playback bar for one, passes it as
+`BifrostScaffold`'s `footer:` rather than stacking it with its own navigation in a `bottomNavigationBar`.
+The shell puts it above the bottom bar in a compact window and in a panel of its own under the rail and the
+content from medium up, keeps its State when the window changes class, and floats snack bars above it. The
+footer sets its own height and paints no background: drop the bar's own `Material` or colour, and the
+`Divider` the app drew between it and the navigation, since the shell draws that line. See
+[components.md](components.md#a-footer).
+
 An app that keeps window-class boundaries of its own passes its class to `BifrostScaffold` as
 `windowClass:`; the scaffold publishes it in a `BifrostWindowClassScope`, so the header, the collections and
 the dialogs follow it. Text set in a monospace family becomes `BifrostTextStyles.mono`.
@@ -112,8 +183,8 @@ the dialogs follow it. Text set in a monospace family becomes `BifrostTextStyles
 From the medium window class up (600 px wide when the scaffold reads the width) the shell nests two
 `Scaffold`s: the outer one holds the rail and the panel, the inner one, in the panel, the app bar, the body
 and the floating action button. `Scaffold.of` from the body reaches the inner one; a snack bar
-(`BifrostToast` included) shows in the outer one: at the bottom of the window, centred on the window rather
-than on the panel. Below the medium class there is one `Scaffold`.
+(`BifrostToast` included) shows in the outer one: at the bottom of the window, above the footer when there is
+one, centred on the window rather than on the panel. Below the medium class there is one `Scaffold`.
 
 The shell sets the status bar's style (its icons dark on the light theme, light on the dark one) for what it
 draws under the status bar: the `ground` from the medium class up, and in a compact window the `background`
@@ -174,6 +245,10 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
 
 Goldens that pin colours or layout change with the redesign: update them, and name them in the pull request.
 
+A glyph Geist lacks is drawn from the bundled JetBrains Mono, the theme's fallback; a glyph neither bundled
+font has falls back to the app's own families when it gave the theme some, then to the system's fonts on a
+device, and draws as a box in a widget test unless the test loads the app's font.
+
 ### 5. CI
 
 Nothing to configure: the pubspec names the public mirror, which Jenkins's checks, the Docker builds and
@@ -211,7 +286,7 @@ dependency pinned to the same tag:
 ```json
 {
   "dependencies": {
-    "bifrost-tokens": "git+https://github.com/artur-rios/bifrost.git#0.2.0"
+    "bifrost-tokens": "git+https://github.com/artur-rios/bifrost.git#0.3.0"
   }
 }
 ```

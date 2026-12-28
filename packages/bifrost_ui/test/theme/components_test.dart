@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:bifrost_ui/bifrost_ui.dart';
+import 'package:bifrost_ui/src/theme/components/control_border.dart';
 import 'package:bifrost_ui/src/theme/components/focus_ring_border.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_test/flutter_test.dart';
@@ -21,17 +22,28 @@ Future<void> _pump(WidgetTester t, Widget child, {ThemeData? theme}) {
   );
 }
 
+/// The light field outline tone (`fieldBorder`) against each tone a control
+/// sits on: 3:1 or more on the panel tones, 2.90:1 on the container.
+const Map<String, double> _lightOutlineRatios = <String, double>{
+  'background': 3.69,
+  'surface': 3.69,
+  'raised': 3.24,
+  'ground': 3.12,
+  'container': 2.90,
+};
+
 Material _materialOf(WidgetTester t, Finder of) {
   return t.widget<Material>(
     find.descendant(of: of, matching: find.byType(Material)).first,
   );
 }
 
-/// A pill: a stadium, inside the theme's focus-ring border.
+/// A pill: a control's shape (a stadium one line high), inside the theme's
+/// focus-ring border.
 final Matcher _isPill = isA<FocusRingBorder>().having(
   (b) => b.shape,
   'shape',
-  isA<StadiumBorder>(),
+  isA<ControlBorder>(),
 );
 
 InputBorder _borderOf(WidgetTester t) {
@@ -939,5 +951,205 @@ void main() {
         }
       },
     );
+  }
+
+  // Sliders: a Slider with no local SliderTheme of its own.
+  const accents = <BifrostAccent>[
+    BifrostAccents.heimdall,
+    BifrostAccents.moneta,
+    BifrostAccents.fortuna,
+    BifrostAccents.cerberus,
+    BifrostAccents.orpheus,
+    BifrostAccents.alexandria,
+    BifrostAccents.chimera,
+    BifrostAccents.maestro,
+    BifrostAccents.mosaic,
+  ];
+  final eitherTheme = <(String, ThemeData)>[
+    ('Light', _light()),
+    ('Dark', _dark()),
+  ];
+
+  test(
+    'GivenEitherTheme_WhenASliderIsDrawn_ThenItsFilledPartAndThumbAreTheAccent',
+    () {
+      for (final (name, theme) in eitherTheme) {
+        final slider = theme.sliderTheme;
+        expect(
+          slider.activeTrackColor,
+          theme.colorScheme.primary,
+          reason: name,
+        );
+        expect(slider.thumbColor, theme.colorScheme.primary, reason: name);
+      }
+    },
+  );
+
+  test('GivenEitherTheme_WhenASliderIsDrawn_ThenItIsMaterialsRoundThumbOnAThinTrackWithATooltipValue', () {
+    for (final (name, theme) in eitherTheme) {
+      final c = theme.extension<BifrostColors>()!;
+      final slider = theme.sliderTheme;
+      expect(slider.trackHeight, BifrostSizes.sliderTrack, reason: name);
+      // Material's own classic shapes, whatever Slider.year2023 defaults to.
+      expect(slider.trackShape, isA<RoundedRectSliderTrackShape>());
+      expect(slider.thumbShape, isA<RoundSliderThumbShape>());
+      expect(slider.overlayShape, isA<RoundSliderOverlayShape>());
+      expect(slider.tickMarkShape, isA<RoundSliderTickMarkShape>());
+      // The value shows as a tooltip does: text on the inverse surface.
+      expect(
+        slider.valueIndicatorShape,
+        isA<RectangularSliderValueIndicatorShape>(),
+      );
+      expect(slider.valueIndicatorColor, c.inverse, reason: name);
+      expect(
+        slider.valueIndicatorTextStyle,
+        theme.tooltipTheme.textStyle,
+        reason: name,
+      );
+    }
+  });
+
+  test('GivenEitherTheme_WhenASliderIsDrawn_ThenItsPartsAreToldFromTheSurfaceAtThreeToOne', () {
+    for (final accent in accents) {
+      for (final theme in [
+        BifrostTheme.light(accent: accent),
+        BifrostTheme.dark(accent: accent),
+      ]) {
+        final c = theme.extension<BifrostColors>()!;
+        final slider = theme.sliderTheme;
+        final light = theme.brightness == Brightness.light;
+        for (final (tone, surface) in [
+          ('background', c.background),
+          ('surface', c.surface),
+          ('raised', c.raised),
+          ('ground', c.ground),
+          ('container', c.container),
+        ]) {
+          final reason = '${theme.brightness.name} $accent on $tone';
+          expect(
+            contrast(slider.activeTrackColor!, surface),
+            greaterThanOrEqualTo(3),
+            reason: reason,
+          );
+          expect(
+            contrast(slider.thumbColor!, surface),
+            greaterThanOrEqualTo(3),
+            reason: reason,
+          );
+          final inactive = contrast(slider.inactiveTrackColor!, surface);
+          if (light) {
+            // The unfilled part is the field outline's tone, the neutral of
+            // an unchecked checkbox's and radio's outline, so that every
+            // unfilled control reads alike. A slider sits on a panel tone,
+            // where it is 3:1 or more; on the light container it is 2.90:1,
+            // as those outlines are.
+            expect(
+              inactive,
+              closeTo(_lightOutlineRatios[tone]!, 0.005),
+              reason: '$reason: the field outline tone, pinned',
+            );
+          } else {
+            expect(inactive, greaterThanOrEqualTo(3), reason: reason);
+          }
+        }
+      }
+    }
+  });
+
+  test('GivenASliderWithASecondaryValue_WhenItIsDrawn_ThenTheSecondaryPartIsToldFromTheFillAndTheTrack', () {
+    for (final accent in accents) {
+      for (final theme in [
+        BifrostTheme.light(accent: accent),
+        BifrostTheme.dark(accent: accent),
+      ]) {
+        final slider = theme.sliderTheme;
+        final reason = '${theme.brightness.name} $accent';
+        final secondary = slider.secondaryActiveTrackColor!;
+        final fill = slider.activeTrackColor!;
+        final track = slider.inactiveTrackColor!;
+        // Opaque, not Material's accent at an alpha over the track.
+        expect(secondary.a, 1, reason: reason);
+        // A tone between the two, in lightness too.
+        final l = secondary.computeLuminance();
+        final lo = min(fill.computeLuminance(), track.computeLuminance());
+        final hi = max(fill.computeLuminance(), track.computeLuminance());
+        expect(l, inExclusiveRange(lo, hi), reason: reason);
+        // Halfway, as far from both as a tone between them can be: the
+        // closest pair, the light fortuna fill, is 1.18:1.
+        expect(
+          contrast(secondary, fill),
+          greaterThanOrEqualTo(1.15),
+          reason: '$reason: from the fill',
+        );
+        expect(
+          contrast(secondary, track),
+          greaterThanOrEqualTo(1.15),
+          reason: '$reason: from the track',
+        );
+
+        // Disabled, it sits between the dimmed fill and the faint track.
+        final disabled = slider.disabledSecondaryActiveTrackColor!;
+        expect(
+          disabled.a,
+          inExclusiveRange(
+            slider.disabledInactiveTrackColor!.a,
+            slider.disabledActiveTrackColor!.a,
+          ),
+          reason: reason,
+        );
+        expect(
+          disabled.withValues(alpha: 1),
+          slider.disabledActiveTrackColor!.withValues(alpha: 1),
+          reason: reason,
+        );
+      }
+    }
+  });
+
+  test('GivenADisabledSlider_WhenItIsDrawn_ThenItIsQuieterButVisible', () {
+    for (final (name, theme) in eitherTheme) {
+      final c = theme.extension<BifrostColors>()!;
+      final slider = theme.sliderTheme;
+      expect(slider.disabledThumbColor, isNotNull, reason: name);
+      expect(slider.disabledThumbColor, isNot(slider.thumbColor), reason: name);
+      expect(
+        slider.disabledActiveTrackColor,
+        isNot(slider.activeTrackColor),
+        reason: name,
+      );
+      expect(
+        slider.disabledInactiveTrackColor,
+        isNot(slider.inactiveTrackColor),
+        reason: name,
+      );
+      // The thumb stays opaque and 3:1 on the panel and the container.
+      expect(slider.disabledThumbColor!.a, 1, reason: name);
+      for (final surface in [c.background, c.container]) {
+        expect(
+          contrast(slider.disabledThumbColor!, surface),
+          greaterThanOrEqualTo(3),
+          reason: name,
+        );
+      }
+    }
+  });
+
+  for (final touch in [false, true]) {
+    testWidgets('GivenASlider_WhenItIsLaidOut_ThenItsTouchTargetIsAtLeast48High'
+        '${touch ? 'ForTouch' : 'ForMouse'}', (t) async {
+      final theme = _light(touch: touch);
+      await _pump(t, Slider(value: 0.5, onChanged: (_) {}), theme: theme);
+
+      // The overlay is the slider's target: its circle is minTarget wide.
+      final overlay = theme.sliderTheme.overlayShape!.getPreferredSize(
+        true,
+        false,
+      );
+      expect(overlay.height, greaterThanOrEqualTo(BifrostSizes.minTarget));
+      expect(
+        t.getSize(find.byType(Slider)).height,
+        greaterThanOrEqualTo(BifrostSizes.minTarget),
+      );
+    });
   }
 }

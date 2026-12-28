@@ -25,11 +25,24 @@ ThemeData applySurfaces(
   ThemeData base,
   BifrostColors c, {
   required double control,
+  required List<String> fontFamilyFallback,
 }) {
   final dark = base.brightness == Brightness.dark;
-  final small = bifrostTypeStyle(BifrostTypeScale.small, c.onInverse);
-  final headline = bifrostTypeStyle(BifrostTypeScale.headline, c.text);
-  final body = bifrostTypeStyle(BifrostTypeScale.body, c.text);
+  final small = bifrostTypeStyle(
+    BifrostTypeScale.small,
+    c.onInverse,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final headline = bifrostTypeStyle(
+    BifrostTypeScale.headline,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
+  final body = bifrostTypeStyle(
+    BifrostTypeScale.body,
+    c.text,
+    fontFamilyFallback: fontFamilyFallback,
+  );
   const transparent = Colors.transparent;
 
   // Floating things step one tone up in dark.
@@ -142,7 +155,11 @@ ThemeData applySurfaces(
     badgeTheme: BadgeThemeData(
       backgroundColor: c.accent,
       textColor: c.onAccent,
-      textStyle: bifrostTypeStyle(BifrostTypeScale.label, c.onAccent),
+      textStyle: bifrostTypeStyle(
+        BifrostTypeScale.label,
+        c.onAccent,
+        fontFamilyFallback: fontFamilyFallback,
+      ),
     ),
   );
 }

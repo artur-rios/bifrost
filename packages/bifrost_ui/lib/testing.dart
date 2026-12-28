@@ -13,9 +13,9 @@ Future<void>? _loading;
 ///
 /// Each family is registered under its manifest name and, when that name has
 /// no `packages/` prefix, also under `packages/bifrost_ui/<name>`: the theme
-/// asks for `Geist` of the package `bifrost_ui`, which an app's manifest
-/// spells `packages/bifrost_ui/Geist` and this package's own manifest spells
-/// `Geist`. Safe to call more than once.
+/// asks for `packages/bifrost_ui/Geist`, which an app's manifest spells so
+/// and this package's own manifest spells `Geist`. Safe to call more than
+/// once.
 Future<void> loadBifrostFonts() => _loading ??= _load();
 
 Future<void> _load() async {

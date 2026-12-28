@@ -10,10 +10,12 @@ Named after the rainbow bridge that links the nine realms.
 
 ## Status
 
-Version 0.2.0, released on 2026-12-25 (tag `0.2.0`). The first release, 0.1.0 (tag `0.1.0`), laid the whole
+Version 0.3.0, released on 2026-12-28 (tag `0.3.0`). The first release, 0.1.0 (tag `0.1.0`), laid the whole
 foundation: the tokens and the generator, the contrast gate, the Flutter package, the CSS, the gallery with its
-goldens, the nine logo sources and Heimdall's rendered icon set. 0.2.0 adds the link button, the page bar for a
-screen that owns its `Scaffold`, and Moneta's icon set, and fixes the shell; see [CHANGELOG.md](CHANGELOG.md).
+goldens, the nine logo sources and Heimdall's rendered icon set. 0.2.0 added the link button, the page bar for a
+screen that owns its `Scaffold`, and Moneta's icon set, and fixed the shell. 0.3.0 adds the shell's footer, a shell
+for an app whose navigation is its own widget, the slider theme, a dialog that can refuse to close, and the icon
+sets of Fortuna, Cerberus, Orpheus, Alexandria and Chimera; see [CHANGELOG.md](CHANGELOG.md).
 The pilot is Heimdall's UI. The design is in
 [docs/superpowers/specs/2026-12-24-bifrost-design.md](docs/superpowers/specs/2026-12-24-bifrost-design.md).
 
