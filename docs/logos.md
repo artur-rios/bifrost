@@ -38,7 +38,7 @@ raster.
 |---|---|
 | `symbol.svg` | The symbol alone, on a 64 x 64 canvas, without the tile |
 | `mono.svg` | The same symbol in one colour, for Android's monochrome layer |
-| `symbol-small.svg` | Optional. A simplified drawing used for sizes of 24 px and under, when the main one does not hold. Orpheus and Fortuna have one |
+| `symbol-small.svg` | Optional. A simplified drawing used for sizes of 24 px and under, when the main one does not hold. Orpheus, Fortuna and Chimera have one |
 
 [`logos/logos.json`](../logos/logos.json) lists each app, the platforms it ships (`web`, `android`, `linux`,
 `windows`, `tauri`), whether the renderer draws its set yet (`"render"`), and whether the app needs Android's
