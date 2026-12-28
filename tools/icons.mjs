@@ -15,7 +15,8 @@ const XMLNS = 'http://www.w3.org/2000/svg';
 // kind: tile (rounded tile mark), full (square full-bleed mark), maskable (full, symbol at 0.8),
 // tile-svg (the tile mark's SVG text), ico (sizes), foreground / monochrome (Android layers, size of
 // the 108 dp layer), adaptive-xml, background-xml, contact-sheet, notification (Android's 24 dp
-// notification icon, only for an app marked "notification" in logos.json).
+// notification icon, only for an app marked "notification" in logos.json). The MSIX logo is a tile, only
+// for an app marked "msix".
 const DENSITIES = [
   { name: 'mdpi', legacy: 48, layer: 108, notification: 24 },
   { name: 'hdpi', legacy: 72, layer: 162, notification: 36 },
@@ -69,6 +70,11 @@ export const NOTIFICATION_FILES = DENSITIES.map(({ name, notification }) => ({
   size: notification,
 }));
 
+// Not a platform either: a Windows app packaged as MSIX and marked for it in logos.json gets the one square
+// master the packager derives every tile from. Its largest tile is 1240 px (310 px at 400 %), so the master is
+// drawn at that size and nothing is upscaled; it is the .ico's rounded tile on a clear ground.
+export const MSIX_FILES = [{ path: 'windows/msix-logo.png', kind: 'tile', size: 1240 }];
+
 // Sizes of this many pixels and under use symbol-small.svg when the app has one.
 const SMALL_MAX = 24;
 const MASKABLE_SCALE = 0.8;
@@ -76,7 +82,7 @@ const MASKABLE_SCALE = 0.8;
 const LAYER_UNITS = 108;
 const LAYER_CANVAS = 72;
 
-export function planFor(app, platforms, { notification = false } = {}) {
+export function planFor(app, platforms, { notification = false, msix = false } = {}) {
   if (typeof app !== 'string' || app === '') throw new Error('planFor needs an app name');
   const plan = [...OUTPUT_TABLE.every];
   for (const p of platforms) {
@@ -86,6 +92,10 @@ export function planFor(app, platforms, { notification = false } = {}) {
   if (notification) {
     if (!platforms.includes('android')) throw new Error(`${app}: a notification icon needs the android platform`);
     plan.push(...NOTIFICATION_FILES);
+  }
+  if (msix) {
+    if (!platforms.includes('windows')) throw new Error(`${app}: an msix logo needs the windows platform`);
+    plan.push(...MSIX_FILES);
   }
   const seen = new Set();
   return plan.filter((f) => !seen.has(f.path) && seen.add(f.path));
@@ -262,7 +272,7 @@ export function renderAll({ tokens = loadTokens(), logos = loadLogos(), apps } =
   const files = new Map();
   for (const app of apps) {
     if (!logos[app]) throw new Error(`no logo for app "${app}"`);
-    for (const entry of planFor(app, logos[app].platforms, { notification: logos[app].notification })) {
+    for (const entry of planFor(app, logos[app].platforms, { notification: logos[app].notification, msix: logos[app].msix })) {
       files.set(`${app}/dist/${entry.path}`, renderFile(entry, app, tokens, logos));
     }
   }

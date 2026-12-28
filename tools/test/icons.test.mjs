@@ -122,6 +122,47 @@ test('given orpheus, when the contact sheet is drawn, then it ends with the noti
   assert.ok(Buffer.compare(Buffer.from(fortuna), readFileSync(fileURLToPath(new URL('../../logos/fortuna/dist/contact-sheet.png', import.meta.url)))) === 0);
 });
 
+test('given an app marked for an msix logo, when planned, then it gets windows/msix-logo.png at 1240 px', () => {
+  const plan = planFor('alexandria', ['linux', 'windows'], { msix: true });
+  assert.deepEqual(paths(plan), [...EVERY, ...WINDOWS, ...LINUX, 'windows/msix-logo.png'].sort());
+  assert.deepEqual(plan.filter((f) => f.path === 'windows/msix-logo.png').map((f) => [f.kind, f.size]), [['tile', 1240]]);
+});
+
+test('given an app not marked for an msix logo, when planned or rendered, then it gets none', () => {
+  assert.ok(planFor('orpheus', ['android', 'linux', 'windows']).every((f) => !/msix/.test(f.path)));
+  const files = renderAll({ tokens, logos, apps: ['orpheus'] });
+  assert.ok([...files.keys()].every((k) => !/msix/.test(k)));
+  assert.equal(logos.orpheus.msix, false);
+});
+
+test('given an msix logo without windows, when planned, then it throws and names the app', () => {
+  assert.throws(() => planFor('alexandria', ['linux'], { msix: true }), (e) => /alexandria/.test(e.message) && /windows/.test(e.message));
+});
+
+test('given alexandria, when its msix logo is rendered, then it is the .ico\'s rounded tile at 1240 px on a clear ground', () => {
+  assert.equal(logos.alexandria.msix, true);
+  const files = renderAll({ tokens, logos, apps: ['alexandria'] });
+  const bytes = files.get('alexandria/dist/windows/msix-logo.png');
+  assert.ok(bytes, 'alexandria/dist/windows/msix-logo.png');
+  const svg = markSvg('alexandria', tokens, { shape: 'tile', logos });
+  const img = renderPng(svg, 1240);
+  assert.ok(Buffer.compare(Buffer.from(bytes), img.png) === 0, 'the tile mark at 1240 px');
+  assert.equal(img.width, 1240);
+  assert.equal(img.height, 1240);
+  assert.equal(px(img, 0, 0)[3], 0, 'the corner is clear');
+  assert.deepEqual(px(img, 0, 620), [0x0a, 0x0a, 0x0a, 255], 'the tile runs to the edge');
+  // The .ico's 256 frame, its last entry and a PNG, is the same drawing.
+  const ico = Buffer.from(files.get('alexandria/dist/windows/app_icon.ico'));
+  const last = 6 + 16 * (ico.readUInt16LE(4) - 1);
+  const frame = ico.subarray(ico.readUInt32LE(last + 12), ico.readUInt32LE(last + 12) + ico.readUInt32LE(last + 8));
+  assert.ok(Buffer.compare(frame, renderPng(svg, 256).png) === 0, 'the .ico\'s 256 frame');
+});
+
+test('given an app marked for an msix logo, when the contact sheet is drawn, then it is unchanged', () => {
+  const without = { ...logos, alexandria: { ...logos.alexandria, msix: false } };
+  assert.equal(contactSheetSvg('alexandria', tokens, logos), contactSheetSvg('alexandria', tokens, without));
+});
+
 test('given tauri, when planned, then it adds no file in this release', () => {
   assert.deepEqual(paths(planFor('mosaic', ['tauri'])), [...EVERY].sort());
 });

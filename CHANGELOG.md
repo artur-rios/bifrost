@@ -18,9 +18,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Orpheus' rendered icon set, `logos/orpheus/dist/`: the Android adaptive icon and notification icon,
   the Linux icons, the Windows `.ico`, the in-app mark for Flutter (`flutter/mark.png` at 1x, 2x and 3x)
   and the contact sheet.
+- Alexandria's rendered icon set, `logos/alexandria/dist/`: the Linux icons, the Windows `.ico` and MSIX
+  logo (`windows/msix-logo.png`, 1240 px), the in-app mark for Flutter (`flutter/mark.png` at 1x, 2x and
+  3x) and the contact sheet.
 - Android's notification icon in the renderer: an app marked `"notification": true` in
   `logos/logos.json` gets `android/res/drawable-<density>/ic_notification.png` at 24 to 96 px, the small
   symbol all white inside the 2 dp margin, shown on a light and a dark strip of its contact sheet.
+- The MSIX logo in the renderer: an app marked `"msix": true` in `logos/logos.json` gets
+  `windows/msix-logo.png`, the `.ico`'s rounded tile at 1240 px, the master the MSIX packager derives
+  every tile from.
 
 ## [0.2.0] - 2026-12-25
 
