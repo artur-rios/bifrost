@@ -1,7 +1,7 @@
 # Adopting Bifrost in an app
 
 This is the checklist for putting an app on Bifrost: a Flutter app, or a web app that uses the CSS. The
-pilot is Heimdall. The examples pin Bifrost 0.2.0 by the tag `0.2.0`; 0.1.0 was its first release.
+pilot is Heimdall. The examples pin Bifrost 0.3.0 by the tag `0.3.0`; 0.1.0 was its first release.
 
 ## The one rule
 
@@ -39,7 +39,7 @@ dependencies:
     git:
       url: https://github.com/artur-rios/bifrost.git
       path: packages/bifrost_ui
-      ref: 0.2.0
+      ref: 0.3.0
 ```
 
 The URL is Bifrost's public mirror on GitHub, not Forgejo: Forgejo refuses a fetch without a sign-in, and
@@ -286,7 +286,7 @@ dependency pinned to the same tag:
 ```json
 {
   "dependencies": {
-    "bifrost-tokens": "git+https://github.com/artur-rios/bifrost.git#0.2.0"
+    "bifrost-tokens": "git+https://github.com/artur-rios/bifrost.git#0.3.0"
   }
 }
 ```
