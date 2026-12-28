@@ -163,8 +163,49 @@ test('given an app marked for an msix logo, when the contact sheet is drawn, the
   assert.equal(contactSheetSvg('alexandria', tokens, logos), contactSheetSvg('alexandria', tokens, without));
 });
 
-test('given tauri, when planned, then it adds no file in this release', () => {
-  assert.deepEqual(paths(planFor('mosaic', ['tauri'])), [...EVERY].sort());
+const TAURI_PNGS = [['32x32', 32], ['128x128', 128], ['128x128@2x', 256], ['icon', 512]];
+const TAURI = [...TAURI_PNGS.map(([name]) => `tauri/${name}.png`), 'tauri/icon.ico'];
+
+test('given tauri, when planned, then it lists the five files tauri\'s bundle names', () => {
+  const plan = planFor('mosaic', ['tauri']);
+  assert.deepEqual(paths(plan), [...EVERY, ...TAURI].sort());
+  const entry = (path) => plan.find((f) => f.path === path);
+  for (const [name, size] of TAURI_PNGS) {
+    assert.deepEqual(entry(`tauri/${name}.png`), { path: `tauri/${name}.png`, kind: 'tile', size });
+  }
+  assert.deepEqual(entry('tauri/icon.ico'), { path: 'tauri/icon.ico', kind: 'ico', sizes: [16, 20, 24, 32, 40, 48, 64, 256] });
+});
+
+test('given mosaic, when planned with its platforms, then it has the web, android and tauri files and none for linux or windows', () => {
+  const plan = planFor('mosaic', logos.mosaic.platforms);
+  assert.deepEqual(paths(plan), [...EVERY, ...WEB, ...ANDROID, ...TAURI].sort());
+  assert.ok(plan.every((f) => !/^(linux|windows)\//.test(f.path)));
+});
+
+test('given mosaic, when its tauri icons are rendered, then each png is 8-bit rgba at its size', () => {
+  const files = renderAll({ tokens, logos, apps: ['mosaic'] });
+  const svg = markSvg('mosaic', tokens, { shape: 'tile', logos });
+  for (const [name, size] of TAURI_PNGS) {
+    const path = `mosaic/dist/tauri/${name}.png`;
+    assert.ok(files.get(path), path);
+    const bytes = Buffer.from(files.get(path));
+    // The PNG's IHDR: width, height, bit depth, colour type (6 is RGBA, the only one Tauri accepts).
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20), bytes[24], bytes[25]], [size, size, 8, 6], path);
+    const img = renderPng(svg, size);
+    assert.ok(Buffer.compare(bytes, img.png) === 0, `${path} is the tile mark`);
+    assert.equal(px(img, 0, 0)[3], 0, `${path}'s corner is clear`);
+  }
+});
+
+test('given mosaic, when its tauri ico is rendered, then it holds eight images and its 256 frame is the tile\'s png', () => {
+  const files = renderAll({ tokens, logos, apps: ['mosaic'] });
+  const bytes = files.get('mosaic/dist/tauri/icon.ico');
+  assert.ok(bytes, 'mosaic/dist/tauri/icon.ico');
+  const ico = Buffer.from(bytes);
+  assert.equal(ico.readUInt16LE(4), 8);
+  const last = 6 + 16 * 7;
+  const frame = ico.subarray(ico.readUInt32LE(last + 12), ico.readUInt32LE(last + 12) + ico.readUInt32LE(last + 8));
+  assert.ok(Buffer.compare(frame, renderPng(markSvg('mosaic', tokens, { shape: 'tile', logos }), 256).png) === 0, 'the 256 frame');
 });
 
 test('given the heimdall mark, when rendered at 16 and at 512, then the corner pixel is transparent and the centre column has accent pixels', () => {

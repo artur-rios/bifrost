@@ -44,8 +44,8 @@ raster.
 `windows`, `tauri`), whether the renderer draws its set yet (`"render"`), and whether the app needs Android's
 notification icon (`"notification": true`, only with `android`; Orpheus does, for its media notification) and
 whether it is packaged as MSIX and needs the packager's master logo (`"msix": true`, only with `windows`;
-Alexandria and Maestro do). The apps adopted so far are rendered; the others have their sources and are
-rendered when the app that needs them is adopted. `tauri` is a valid platform name, but the renderer writes no files for it yet.
+Alexandria and Maestro do). All nine are rendered. An app that ships its desktop builds through Tauri lists
+`tauri` in place of `linux` and `windows`, as Mosaic does: Tauri's bundler makes both from the one set.
 
 ## What the renderer writes
 
@@ -59,6 +59,7 @@ ships:
 | Web | `web/favicon.svg`, `favicon.png` (32), `favicon-16.png`, `favicon-48.png`, `apple-touch-icon.png` (180), `icons/Icon-192.png`, `icons/Icon-512.png`, and the maskable `icons/Icon-maskable-192.png` and `-512.png` (symbol inside the 80 % safe zone) |
 | Windows | `windows/app_icon.ico` with 16, 20, 24, 32, 40, 48, 64 and 256 px |
 | Linux | `linux/icon-<size>.png` for 16, 24, 32, 48, 64, 128, 256 and 512, and `linux/icon.svg` |
+| Tauri | `tauri/32x32.png`, `tauri/128x128.png`, `tauri/128x128@2x.png` (256 px), `tauri/icon.png` (512 px), and `tauri/icon.ico` with the same sizes as Windows' |
 | Android | An adaptive icon: `res/mipmap-<density>/ic_launcher.png`, `ic_launcher_foreground.png` and `ic_launcher_monochrome.png` for mdpi to xxxhdpi, `res/mipmap-anydpi-v26/ic_launcher.xml`, `res/values/ic_launcher_background.xml`, and `play-store-512.png` |
 | Android notification | Only for an app marked `"notification": true`: `res/drawable-<density>/ic_notification.png` at 24, 36, 48, 72 and 96 px (mdpi to xxxhdpi) |
 | Windows MSIX | Only for an app marked `"msix": true`: `windows/msix-logo.png`, 1240 x 1240 px |
