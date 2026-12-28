@@ -1,7 +1,7 @@
 {
   "heimdall": { "platforms": ["web", "android", "linux", "windows"], "render": true },
   "moneta": { "platforms": ["web"], "render": true },
-  "fortuna": { "platforms": ["web", "android", "linux", "windows"], "render": false },
+  "fortuna": { "platforms": ["web", "android", "linux", "windows"], "render": true },
   "cerberus": { "platforms": ["web", "android", "linux", "windows"], "render": false },
   "orpheus": { "platforms": ["android", "linux", "windows"], "render": false },
   "alexandria": { "platforms": ["linux", "windows"], "render": false },
