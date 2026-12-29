@@ -13,6 +13,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   (`windows/msix-logo.png`, 1240 px), the in-app mark for Flutter (`flutter/mark.png` at 1x, 2x and 3x) and
   the contact sheet. Sizes of 24 px and under draw its new small symbol, `logos/maestro/symbol-small.svg`
   (the M at a heavier stroke with the accent dot at its centre).
+- The icon renderer writes the files a Tauri app's bundle names, for an app that lists the `tauri` platform in
+  `logos/logos.json`: `tauri/32x32.png`, `128x128.png`, `128x128@2x.png` (256 px), `icon.png` (512 px) and
+  `icon.ico`. Such an app lists it in place of `linux` and `windows`; `docs/adopting.md` says where a web app
+  copies them.
+- Mosaic's rendered icon set, `logos/mosaic/dist/`: the web, Android and Tauri icons, the in-app mark
+  (`flutter/mark.png` at 1x, 2x and 3x) and the contact sheet.
 
 ## [0.3.0] - 2026-12-28
 

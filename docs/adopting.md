@@ -339,6 +339,19 @@ The names are in [`css/bifrost.css`](../css/bifrost.css) and [`css/accent-mosaic
 [tokens.md](tokens.md) maps them to the token groups. The same rule applies as in Flutter: do not type a token
 value by hand.
 
+### 5. The logo and the icons
+
+Copy the files of `logos/<app>/dist` into the app, as a Flutter app does. Paths in a web project whose desktop
+and Android builds go through Tauri:
+
+| From `dist/` | To |
+|---|---|
+| `tauri/*` | `src-tauri/icons/`, under the names `bundle.icon` lists in `tauri.conf.json` |
+| `android/res/*` | `src-tauri/gen/android/app/src/main/res/` |
+| `web/*` | The web root (`public/` in a Vite project); point `index.html` and the web manifest at them |
+
+The set has no `icon.icns`: Bifrost renders nothing for macOS. An app with no Tauri build copies `web/*` alone.
+
 ## Upgrading
 
 Bump the tag in the pubspec (or `package.json`) and read the changelog first. Before 1.0 a visual or token

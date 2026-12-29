@@ -60,7 +60,14 @@ export const OUTPUT_TABLE = {
     { path: 'android/res/values/ic_launcher_background.xml', kind: 'background-xml' },
     { path: 'android/play-store-512.png', kind: 'full', size: 512 },
   ],
-  tauri: [],
+  // The files a Tauri app's bundle names (tauri.conf.json, `bundle.icon`), for its Linux and Windows builds.
+  tauri: [
+    { path: 'tauri/32x32.png', kind: 'tile', size: 32 },
+    { path: 'tauri/128x128.png', kind: 'tile', size: 128 },
+    { path: 'tauri/128x128@2x.png', kind: 'tile', size: 256 },
+    { path: 'tauri/icon.png', kind: 'tile', size: 512 },
+    { path: 'tauri/icon.ico', kind: 'ico', sizes: ICO_SIZES },
+  ],
 };
 
 // Not a platform: an Android app marked for it in logos.json gets it too.

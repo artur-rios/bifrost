@@ -7,5 +7,5 @@
   "alexandria": { "platforms": ["linux", "windows"], "render": true, "msix": true },
   "chimera": { "platforms": ["web", "linux", "windows"], "render": true },
   "maestro": { "platforms": ["linux", "windows"], "render": true, "msix": true },
-  "mosaic": { "platforms": ["web", "android", "linux", "windows", "tauri"], "render": false }
+  "mosaic": { "platforms": ["web", "android", "tauri"], "render": true }
 }
