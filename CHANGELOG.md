@@ -7,6 +7,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Maestro's rendered icon set, `logos/maestro/dist/`: the Linux icons, the Windows `.ico` and MSIX logo
+  (`windows/msix-logo.png`, 1240 px), the in-app mark for Flutter (`flutter/mark.png` at 1x, 2x and 3x) and
+  the contact sheet. Sizes of 24 px and under draw its new small symbol, `logos/maestro/symbol-small.svg`
+  (the M at a heavier stroke with the accent dot at its centre).
+
 ## [0.3.0] - 2026-12-28
 
 ### Added

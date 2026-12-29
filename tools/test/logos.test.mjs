@@ -26,9 +26,9 @@ test('given the logo config, when loaded, then the nine apps have a symbol and a
     assert.match(logos[app].symbol, /^<svg /, app);
     assert.match(logos[app].mono, /^<svg /, app);
     assert.ok(logos[app].platforms.length > 0, app);
-    assert.equal(logos[app].render, ['heimdall', 'moneta', 'fortuna', 'cerberus', 'orpheus', 'alexandria', 'chimera'].includes(app), app);
+    assert.equal(logos[app].render, ['heimdall', 'moneta', 'fortuna', 'cerberus', 'orpheus', 'alexandria', 'chimera', 'maestro'].includes(app), app);
     assert.equal(logos[app].notification, app === 'orpheus', app);
-    assert.equal(logos[app].msix, app === 'alexandria', app);
+    assert.equal(logos[app].msix, ['alexandria', 'maestro'].includes(app), app);
   }
   assert.deepEqual(logos.mosaic.platforms, ['web', 'android', 'linux', 'windows', 'tauri']);
   assert.deepEqual(logos.moneta.platforms, ['web']);
