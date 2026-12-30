@@ -1,3 +1,25 @@
 {
-  "extends": ["local>artur-rios/yggdrasil//renovate/default"]
+  "extends": [
+    "local>artur-rios/yggdrasil//renovate/default"
+  ],
+  "enabledManagers": [
+    "nuget",
+    "npm",
+    "github-actions",
+    "dockerfile",
+    "docker-compose",
+    "custom.regex",
+    "pub"
+  ],
+  "packageRules": [
+    {
+      "description": "The Dart packages (pubspec.yaml of bifrost_ui and of the gallery) had no Renovate manager: the shared preset does not enable pub. Weekly, like the preset's nuget and npm.",
+      "matchManagers": [
+        "pub"
+      ],
+      "schedule": [
+        "on monday"
+      ]
+    }
+  ]
 }
