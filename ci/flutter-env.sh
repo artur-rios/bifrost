@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Puts the pinned Flutter SDK on PATH. Sourced by the other scripts under ci/, not run.
 #
-# This pins Flutter 3.50.1, the version the apps of the platform use, and fetches the SDK from Flutter's release
+# This pins Flutter 3.50.4, the version the apps of the platform use, and fetches the SDK from Flutter's release
 # archive, checked against its checksum. FLUTTER_SHA256 comes from
 # https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json; change it together with
 # FLUTTER_VERSION (Renovate bumps the version, not the checksum).
@@ -10,8 +10,8 @@
 # bin/flutter, nothing is downloaded.
 
 # renovate: datasource=github-tags depName=flutter/flutter versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)$
-FLUTTER_VERSION=3.50.1
-FLUTTER_SHA256=4ad17fc8462fbcef2ba19ff4a78c0a16b7147fde1add8578e267ea62cdb92678
+FLUTTER_VERSION=3.50.4
+FLUTTER_SHA256=42e2c5ae1fb14b1653570b17d5f7b30d11cc3fb412d03e695ef8150bb8abf468
 
 FLUTTER_SDK_DIR=${FLUTTER_SDK_DIR:-${TMPDIR:-/tmp}/flutter-$FLUTTER_VERSION}
 

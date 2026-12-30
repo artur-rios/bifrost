@@ -21,7 +21,7 @@
 
 checks:
   tools:                                 # generator tests, contrast gate, generated files up to date
-    image: node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389
+    image: node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
     run: ci/tools.sh
   analyze-and-test:                      # format, analyze, tests of the packages and the gallery
     image: ghcr.io/cirruslabs/flutter:3.44.0@sha256:46691e311715845de03a3ba4753a475476936805b29431b1f00f1816981033f8
@@ -29,5 +29,5 @@ checks:
 
 # What the Branch Policy workflow checked: the branching model (yggdrasil's common branch policy) and nothing else.
 branchPolicy:
-  image: alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+  image: alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
   run: sh ci/branch-policy.sh
