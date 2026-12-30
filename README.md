@@ -44,7 +44,7 @@ package.json        exposes css/ to web consumers
 
 ## Run the checks
 
-Node 24 or later and Flutter 3.50.1 on your PATH, from the repository root, one after the other:
+Node 24 or later and Flutter 3.50.4 on your PATH, from the repository root, one after the other:
 
 ```bash
 ci/tools.sh              # generator tests, contrast gate, regenerate, fail if a generated file is stale

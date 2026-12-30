@@ -10,7 +10,7 @@ git clone https://git.techcraftsmen.net/artur-rios/bifrost.git
 ## Prerequisites
 
 - Node.js 24 or later
-- Flutter 3.50.1 (the pin of every app), for the package and the gallery
+- Flutter 3.50.4 (the pin of every app), for the package and the gallery
 - Git
 
 ## Build and test
@@ -27,7 +27,7 @@ These are the scripts CI runs; run them on your machine before pushing, one afte
   new). If it does, commit the regenerated files.
 - `ci/analyze-and-test.sh` checks formatting, runs `flutter analyze` and `flutter test` in
   `packages/bifrost_ui` and then in `gallery`, whose tests are the golden images. It sources `ci/flutter-env.sh`,
-  which uses the Flutter SDK in `FLUTTER_SDK_DIR` when there is one and downloads Flutter 3.50.1 otherwise.
+  which uses the Flutter SDK in `FLUTTER_SDK_DIR` when there is one and downloads Flutter 3.50.4 otherwise.
 - `ci/branch-policy.sh` runs on release pull requests: the version in `packages/bifrost_ui/pubspec.yaml` and in
   `package.json` must be the release's, and `CHANGELOG.md` must have its heading.
 
